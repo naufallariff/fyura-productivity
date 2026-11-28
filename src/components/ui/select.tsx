@@ -16,6 +16,7 @@ export interface SelectOption {
   disabled?: boolean;
 }
 interface SelectProps {
+  maxVisibleOptions?: number;
   id: string;
   options: readonly SelectOption[];
   value?: string;
@@ -30,13 +31,23 @@ interface SelectProps {
 }
 const subscribeCapability = () => () => {};
 
-function positionMenu(trigger: HTMLButtonElement, menu: HTMLDivElement) {
+function positionMenu(
+  trigger: HTMLButtonElement,
+  menu: HTMLDivElement,
+  maxVisibleOptions?: number,
+) {
   const bounds = trigger.getBoundingClientRect();
   if (bounds.bottom < 0 || bounds.top > window.innerHeight) return false;
   const availableBelow = window.innerHeight - bounds.bottom - 12;
   const availableAbove = bounds.top - 12;
   const above = availableBelow < 180 && availableAbove > availableBelow;
-  const height = Math.max(48, Math.min(288, above ? availableAbove : availableBelow));
+  const height = Math.max(
+    48,
+    Math.min(
+      maxVisibleOptions ? maxVisibleOptions * 44 + 12 : 288,
+      above ? availableAbove : availableBelow,
+    ),
+  );
   const width = Math.min(bounds.width, window.innerWidth - 24);
   Object.assign(menu.style, {
     width: `${width}px`,
@@ -59,6 +70,7 @@ export function Select({
   disabled,
   required,
   className = "",
+  maxVisibleOptions,
   ...accessibility
 }: SelectProps) {
   const enhanced = useSyncExternalStore(
@@ -82,7 +94,7 @@ export function Select({
   }
   function show(index = Math.max(0, selectedIndex)) {
     if (disabled || !menu.current || !trigger.current) return;
-    positionMenu(trigger.current, menu.current);
+    positionMenu(trigger.current, menu.current, maxVisibleOptions);
     setActive(
       options[index]?.disabled
         ? Math.max(
@@ -168,7 +180,8 @@ export function Select({
     const reposition = (event: Event) => {
       if (event.target instanceof Node && menu.current?.contains(event.target)) return;
       if (!menu.current || !trigger.current) return;
-      if (!positionMenu(trigger.current, menu.current)) menu.current.hidePopover();
+      if (!positionMenu(trigger.current, menu.current, maxVisibleOptions))
+        menu.current.hidePopover();
     };
     window.addEventListener("resize", reposition);
     document.addEventListener("scroll", reposition, true);
@@ -176,7 +189,7 @@ export function Select({
       window.removeEventListener("resize", reposition);
       document.removeEventListener("scroll", reposition, true);
     };
-  }, [open]);
+  }, [open, maxVisibleOptions]);
 
   if (!enhanced)
     return (
@@ -231,7 +244,7 @@ export function Select({
         popover="auto"
         role="listbox"
         aria-labelledby={id}
-        className="select-menu"
+        className={["select-menu", maxVisibleOptions === 10 ? "select-menu--ten" : ""].join(" ")}
         onToggle={() => setOpen(menu.current?.matches(":popover-open") ?? false)}
       >
         {options.map((option, index) => (

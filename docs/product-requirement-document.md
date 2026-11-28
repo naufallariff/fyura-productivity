@@ -107,6 +107,8 @@ The calendar image references under `ui-references/ref-ui/calendar-*` are visual
 
 Focus timer presets and a manual duration are desired as a standalone widget. Timer history uses browser storage only and resets weekly. It creates no database records or time blocks. Application time metrics use recorded time blocks.
 
+Confirmed interaction: open on today in the account timezone. Drag is the primary time-entry interaction; creation, moving and resizing use a 15-minute grid and open the editor before persistence. The Add time block form is the keyboard/tap alternative. Category selection uses the shared custom dropdown, always offers Add new (including empty lists), and caps the popup at ten rows with internal scroll, or fewer where viewport space is limited. Quick creation preserves the activity draft and selects the created category. A separate category manager supports name, color, focus classification, order and archive.
+
 The daily agenda widget previews the selected day's Weekly Scheduler entries with functional checkboxes. Checkmarks use browser storage only, scoped by user, local date, and agenda-entry ID, and reset weekly. Each date has separate checkmarks, so checking Monday does not check Tuesday. They do not enter the database or change time blocks. They are a temporary personal aid describing the intended agenda, not evidence that an activity actually happened. Checklist input must never be used as a source for actual-activity or productivity metrics; entered time blocks are the source of truth.
 
 Weekly browser-storage reset uses Monday 00:00 in the user's configured timezone as the default week boundary. Retain only the current week's checkmarks and timer history. Check the week on widget initialization, before storage access, when a browser tab regains focus, and while the page remains open across the boundary. Browser storage does not expire by itself: if the app is closed at the boundary, discard expired records on the next visit before displaying them. This state belongs to that browser/device and is not synchronized across devices.
@@ -155,7 +157,7 @@ Confirmed on 28 November 2026:
 Questions to resolve only in the relevant module batch:
 
 1. Weekly Scheduler: the owner chose non-blocking overlap warnings and authorized archive initialization. Migration 0003 was applied through Drizzle after login and target/owner verification; 70 entries were confirmed, with all titles preserved and category unset. Next is owner UI review and authenticated mutation review.
-2. Daily Tracker: settle default viewing period, time-entry interaction and explanatory labels for unique time versus total recorded duration. These are presentation details on an existing metric contract.
+2. Daily Tracker: today-first, drag-primary with form fallback, and inline category creation plus a category manager are settled. Review the implemented UI; unique elapsed time and summed recorded duration have distinct labels.
 3. Project Tracker: agree the initial board/column template and whether initialization creates those columns automatically.
 4. Job Tracker: confirm actual spreadsheet mapping, status vocabulary, salary representation and follow-up behavior before importing. Source record counts are historical context, not verified current data.
 
@@ -171,21 +173,21 @@ Do not re-ask settled decisions unless the user changes them. Suggestions above 
 
 ## 10. Delivery checkpoint and continuation
 
-| Area             | Current state                                                                                    | Next work                                                                                   |
-| ---------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| Backend/schema   | Implemented against the 15-table baseline and appearance migration                               | Inspect owning module and run focused checks when integrating it                            |
-| Foundation       | Implemented; real-session profile/settings saves checked; circular compressed avatar added       | Owner chooses/tests real profile photo; full OAuth round-trip automation remains unverified |
-| Weekly Scheduler | API-connected UI implemented; migration 0003 applied; 70 seeded entries rendered in real session | Owner UI and authenticated mutation review, then Daily Tracker                              |
-| Daily Tracker    | Backend/API ready; module UI not built                                                           | Time blocks, unique-time summary, weekly agenda preview, local timer/checkmarks             |
-| Project Tracker  | Backend/API ready; module UI not built                                                           | Boards/columns/tasks and task details                                                       |
-| Job Tracker      | Backend/API ready; module UI not built                                                           | Applications/timeline and deliberate spreadsheet mapping                                    |
-| Dashboard        | Backend endpoints exist; UI deferred                                                             | Build last from verified source metrics                                                     |
+| Area             | Current state                                                                                   | Next work                                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Backend/schema   | Implemented against the 15-table baseline and appearance migration                              | Inspect owning module and run focused checks when integrating it                            |
+| Foundation       | Implemented; real-session profile/settings saves checked; circular compressed avatar added      | Owner chooses/tests real profile photo; full OAuth round-trip automation remains unverified |
+| Weekly Scheduler | Owner-approved vivid pocket notes; API-connected; seeded entries rendered in real session       | Preserve UI; historical real-account mutation review remains unverified                     |
+| Daily Tracker    | Authenticated day calendar, CRUD, metrics, categories and browser-only timer/agenda implemented | Owner review; direct DB integration smoke tests remain unverified for this batch            |
+| Project Tracker  | Backend/API ready; module UI not built                                                          | Boards/columns/tasks and task details                                                       |
+| Job Tracker      | Backend/API ready; module UI not built                                                          | Applications/timeline and deliberate spreadsheet mapping                                    |
+| Dashboard        | Backend endpoints exist; UI deferred                                                            | Build last from verified source metrics                                                     |
 
 This is a continuation checkpoint, not permission to reset infrastructure or recreate removed legacy UI. Continue from current source. Preview URLs/ports are session-local and must be verified before claiming the server is running.
 
 Suggested prompt for a fresh chat:
 
-> Read AGENTS.md's current checkpoint, then docs/product-requirement-document.md, docs/product-persona.md, docs/frontend/DESIGN.md, docs/backend/README.md and the applicable UI/backend workflows. Continue with Weekly Scheduler after checking foundation authentication readiness. Its backend already exists. Use the approved creative design, neutral/frost working surfaces and full-width layout; FigCraft is rough context only. No date exceptions or fixed slot count. Read docs/archive/data-weekly-schudler.md for initialization context, but do not silently import. Keep Daily Tracker's primary metric unique elapsed time and its widgets browser-only. Never inspect .env.local. Ask only unresolved questions that affect data or behavior.
+> Read AGENTS.md and its owning documents. Review the implemented Daily Tracker without rebuilding foundation or the owner-approved Weekly pocket notes. Daily defaults to today; drag creation/move/resize opens a form before saving; categories can be created inline and managed separately. Preserve unique elapsed time, browser-only timer/checkmarks and weekly expiry. Then continue Project Tracker, Job Tracker and Dashboard last. Never inspect .env.local or reset/reseed the database. Ask only unresolved decisions that affect behavior or durable data.
 
 ### Learning and context prompts for the next discussion
 
@@ -199,3 +201,5 @@ Latest batch (28 November 2026): seven non-table day cards, weekday filtering, C
 Latest owner correction: Weekly cards and activity titles have no emoji and no entry count below weekday headings. Migration 0005 cleaned the seeded titles; future API writes normalize titles to plain text. Historical source/seed migration stay unchanged. The owner selected vivid hanging pocket notes: independent scroll per card, fold/unfold, and a centered full-day dialog. Implemented on Weekly and the public reference preview; see DESIGN.
 
 Pocket-note verification: 11 focused weekly/domain tests, typecheck/lint and browser interactions passed. Real-account Weekly shows seven notes and its persisted agenda; preview mutations stay in memory and reset on reload. Opaque modal/drawer, light/dark responsiveness and profile spacing/white personalizing action were checked. Existing auth/origin/RLS contracts remain unchanged; no new migration or real-account data mutation was needed. `ui-references/` is ignored and untracked, with local files retained.
+
+Daily delivery (28 November 2026): today's day calendar, API-backed time-block CRUD/history, unique/focus/recorded/overlap metrics, previous-day unique comparison, allocation and category management are implemented. The Weekly widget reads the selected weekday; checkmarks and the timer remain independent browser state. Twelve focused offline tests plus typecheck/lint passed. Browser checks used real authenticated reads and intercepted API fixtures for mutations, preserving owner data. They covered drag/move/resize, double-submit protection, category quick-add/draft preservation/archive, error retention, week reset while open and on reopening, storage failure fallback, and light/dark responsiveness at 375–1920px. FigCraft 9944 was read and rendered through the local CLI on port 7979; its old day statuses, completion scoring and reflection features do not override the active PRD. No migration was needed. Direct DB smoke testing failed at sandbox DNS before insertion, and escalation was rejected because its existing script loads `.env.local`; no live DB test success is claimed. Next is owner review of Daily, then Project Tracker.

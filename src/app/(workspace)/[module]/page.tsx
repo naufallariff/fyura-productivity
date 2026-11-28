@@ -5,7 +5,6 @@ import { PageHeading } from "@/components/foundation/page-heading";
 import { Panel } from "@/components/ui/panel";
 const modules: Record<string, string> = {
   dashboard: "Dashboard",
-  "daily-tracker": "Daily tracker",
   projects: "Project tracker",
   jobs: "Job tracker",
 };

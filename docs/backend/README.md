@@ -64,7 +64,7 @@ Common CRUD transaction mechanics are shared because validation, missing-record 
 
 Only entered time blocks represent actual activity. They have start/end timestamps and no status or agenda link. Future-only blocks are rejected; ongoing blocks can have a future entered end. Reports clip ongoing intervals at now, return both summed recorded minutes and unique elapsed minutes, and disclose overlap. Focus minutes derive from time blocks in focus-marked categories; timer history and agenda checkmarks never affect these metrics.
 
-Weekly agenda entries have independent local time ranges. Any number of entries can exist per weekday; no source-table grid is reproduced as a data restriction. Browser-only agenda checkmarks and timer history belong to the future UI batch and expire weekly as specified in the PRD.
+Weekly agenda entries have independent local time ranges. Any number of entries can exist per weekday; no source-table grid is reproduced as a data restriction. Daily now consumes them as a selected-weekday preview. Browser-only agenda checkmarks and timer history expire weekly as specified in the PRD; neither has a database/API resource.
 
 ### Deferred modules and removed code
 
@@ -233,3 +233,11 @@ The API still accepts the legacy appearance bundle field. The current design req
 ### Confirmed integration order and metric semantics
 
 The owner selected Weekly Scheduler before Daily Tracker. Recurring weekly entries have no date-specific exception model in this phase; actual deviations are recorded in time blocks. Daily comparison uses unique elapsed time as the primary value; the existing time-summary API already exposes `uniqueMinutes`, while summed duration/overlap remain secondary details. These decisions require UI integration, not a new reset or speculative schema changes. The current continuation checkpoint and module questions live in [the PRD](../product-requirement-document.md#10-delivery-checkpoint-and-continuation).
+
+### Daily integration - 28 November 2026
+
+The authenticated `/daily-tracker` uses existing categories/time-blocks/weekly-schedule CRUD and time-summary APIs. It retrieves all cursor pages, filters blocks by overlap with the selected local day's absolute bounds, and requests the previous day's independent summary. Ongoing elapsed metrics refresh each minute and on window focus. The existing summary service remains the metric authority; no agenda check or local timer is an input. Category allocation is explicitly summed recorded duration, so category overlaps are not presented as unique allocation percentages. Archived categories remain readable on older blocks; the UI hides them from new selection while preserving the current record's category.
+
+Day boundaries support DST days of 23/25 hours. The calendar uses elapsed minutes along the absolute day interval; wall-clock labels use the account timezone. Edited nonexistent wall times are rejected; a changed ambiguous repeated wall time chooses its first occurrence. Unchanged timestamps retain their original instant. Midnight-crossing blocks stay one stored record; cross-boundary records open the form to edit dates without drag-truncating the original.
+
+No schema, migration, API or authorization boundary changed. The browser scopes its weekly state by internal user ID and timezone, with date/item-specific checks, validated local records, deadline-based timer completion and Monday expiry. Storage failures use a visible tab-only fallback. Twelve focused offline tests and authenticated API reads passed. Browser CRUD verification intercepted API responses and requests with fixtures; it is not a live database mutation receipt. A focused DB-smoke attempt failed on DNS before any fixture insertion. An escalation was then rejected by automatic approval review because the existing script internally loads `.env.local`; do not retry that loader without explicit new authorization. The owner's reminder to use Drizzle migrations does not request a schema migration for this UI-only slice. Full live write/RLS re-verification for this batch remains open; existing historical receipts above remain historical.
