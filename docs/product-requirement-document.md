@@ -115,6 +115,8 @@ Time blocks record activities that have already happened or are underway, using 
 
 ### 5.2 Weekly Scheduler
 
+Approved presentation: compact vivid pocket notes hanging on a decorative clothesline. Each card has independent scrolling and can fold/unfold; opening a card shows the complete selected day in a centered, opaque frosted dialog, with add/edit/delete through existing APIs. Motion respects reduced-motion preferences. No emoji, weekday entry-count label or table layout.
+
 Store an editable weekly agenda whose entries can be added, edited, removed, and moved in time. Initial data is in [archived weekly source](archive/data-weekly-schudler.md). Its tabular format is an import/source format, not a UI layout requirement. Store one row per agenda entry with a weekday, title, start time, and end time. Each entry has its own time range; there is no fixed slot grid, shared set of time rows, or limit of ten activities per day. A day may contain any number of entries. Daily Tracker reads the selected weekday's entries as a compact preview with functional checkboxes stored in browser storage and reset weekly. FigCraft node `9324` and `ui-references/ref-ui/weekly-schudler-*` are design references. Design a readable non-table presentation that accommodates short and long daily agendas.
 
 ### 5.3 Project Tracker
@@ -194,4 +196,6 @@ Latest batch (28 November 2026): seven non-table day cards, weekday filtering, C
 - Explain weekly browser-storage expiry for timer/checkmarks, including a tab left open at Monday 00:00 or an app reopened after the boundary.
 - Archived schedule mapping: Monday–Sunday map to weekdays 1–7; each cell becomes an entry; `04:30–05:45` maps to minutes 270–345; `endDayOffset=0`, `categoryId=null`. All 70 titles (including emojis and the English Academy asterisk) stay unchanged, including adjacent repeated weekend activities. Overlap feedback is settled: warn without blocking save. Migration 0003 was applied through Drizzle on 28 November 2026.
 
-Latest owner correction: Weekly cards and activity titles have no emoji and no entry count below weekday headings. Migration 0005 cleaned the seeded titles; future API writes normalize titles to plain text. Historical source/seed migration stay unchanged. Research and explain long-card alternatives before selecting a new non-table layout; see DESIGN.
+Latest owner correction: Weekly cards and activity titles have no emoji and no entry count below weekday headings. Migration 0005 cleaned the seeded titles; future API writes normalize titles to plain text. Historical source/seed migration stay unchanged. The owner selected vivid hanging pocket notes: independent scroll per card, fold/unfold, and a centered full-day dialog. Implemented on Weekly and the public reference preview; see DESIGN.
+
+Pocket-note verification: 11 focused weekly/domain tests, typecheck/lint and browser interactions passed. Real-account Weekly shows seven notes and its persisted agenda; preview mutations stay in memory and reset on reload. Opaque modal/drawer, light/dark responsiveness and profile spacing/white personalizing action were checked. Existing auth/origin/RLS contracts remain unchanged; no new migration or real-account data mutation was needed. `ui-references/` is ignored and untracked, with local files retained.

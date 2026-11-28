@@ -1,17 +1,17 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { CalendarRange, Plus, Pencil, Trash2, TriangleAlert } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Plus } from "lucide-react";
 import { requestJson } from "@/client/http";
 import { listScheduleResource } from "@/client/weekly-scheduler";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { Button, IconButton } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog, type DialogOrigin } from "@/components/ui/dialog";
+import { PocketNote } from "./pocket-note";
+import { DayAgenda } from "./day-agenda";
 import { Panel } from "@/components/ui/panel";
 import {
-  clock,
-  plainScheduleTitle,
-  findOverlaps,
   WEEKDAYS,
+  overlappingEntryIds,
   type scheduleInput,
   type ScheduleCategory,
   type ScheduleEntry,
@@ -28,10 +28,14 @@ export function ScheduleView({
   const preview = referenceEntries !== undefined;
   const [entries, setEntries] = useState<ScheduleEntry[]>(referenceEntries ?? []);
   const [categories, setCategories] = useState<ScheduleCategory[]>([]);
+  const overlaps = useMemo(() => overlappingEntryIds(entries), [entries]);
   const [loading, setLoading] = useState(!preview);
   const [loadError, setLoadError] = useState("");
   const [retry, setRetry] = useState(0);
   const [day, setDay] = useState(0);
+  const [focusedDay, setFocusedDay] = useState(1);
+  const [dayOpen, setDayOpen] = useState(false);
+  const [origin, setOrigin] = useState<DialogOrigin>();
   const [editor, setEditor] = useState<{ entry?: ScheduleEntry; weekday: number } | null>(null);
   const [deleting, setDeleting] = useState<ScheduleEntry | null>(null);
   const [busy, setBusy] = useState(false);
@@ -121,35 +125,15 @@ export function ScheduleView({
           </Button>
         }
       />
-      <div className="weekly-intro">
-        <Panel tone="pink" className="weekly-rhythm">
-          <CalendarRange size={28} aria-hidden="true" />
-          <div>
-            <h2>
-              A little structure.
-              <br />
-              Room to live.
-            </h2>
-            <p>Your recurring week, with space for every kind of day.</p>
-          </div>
-        </Panel>
-        <Panel className="weekly-context">
-          <span className="eyebrow">RECURRING WEEK</span>
-          <h2>
-            {loading
-              ? "Loading your rhythm…"
-              : loadError
-                ? "Your week is unavailable"
-                : `${entries.length} planned entries`}
-          </h2>
-          <p>Local time · {timezone}</p>
-          <p>
-            {preview
-              ? "Archived reference data. Edits here are temporary and never saved to your account."
-              : "This plan repeats each week. Record what actually happened in Daily Tracker time blocks."}
-          </p>
-        </Panel>
+      <div className="weekly-caption">
+        <span>One week. Plenty of possibilities.</span>
+        <span>Local time · {timezone}</span>
       </div>
+      {preview && (
+        <p className="field-hint">
+          Reference preview · edits are temporary and never change your account.
+        </p>
+      )}
       <div className="weekly-toolbar" role="group" aria-label="Show weekdays">
         {["All days", ...WEEKDAYS].map((label, index) => (
           <button
@@ -181,94 +165,73 @@ export function ScheduleView({
         </Panel>
       ) : (
         !loading && (
-          <div className="weekly-days">
-            {WEEKDAYS.map((label, index) => {
-              const weekday = index + 1;
-              if (day && day !== weekday) return null;
-              const daily = entries
-                .filter((item) => item.weekday === weekday)
-                .sort((a, b) => a.startMinute - b.startMinute || a.id.localeCompare(b.id));
-              return (
-                <Panel key={label} className="weekly-day">
-                  <header className="weekly-day-heading">
-                    <div>
-                      <span className="eyebrow">{String(weekday).padStart(2, "0")}</span>
-                      <h2>{label}</h2>
-                    </div>
-                    <IconButton
-                      label={`Add entry on ${label}`}
-                      onClick={() => setEditor({ weekday })}
-                    >
-                      <Plus size={18} />
-                    </IconButton>
-                  </header>
-                  {daily.length === 0 ? (
-                    <p className="weekly-empty">
-                      A little breathing room.
-                      <br />
-                      Add your first entry for {label}.
-                    </p>
-                  ) : (
-                    <ol className="weekly-entries">
-                      {daily.map((item) => {
-                        const overlap = findOverlaps(item, entries).length > 0;
-                        const category = categories.find(
-                          (category) => category.id === item.categoryId,
-                        );
-                        return (
-                          <li key={item.id}>
-                            <div className="weekly-entry-time">
-                              {clock(item.startMinute)} — {clock(item.endMinute)}
-                              {item.endDayOffset === 1 && <span> +1 day</span>}
-                            </div>
-                            <h3>{plainScheduleTitle(item.title)}</h3>
-                            {category && (
-                              <p className="weekly-category">
-                                {category.name}
-                                {category.archivedAt ? " · archived" : ""}
-                              </p>
-                            )}
-                            {overlap && (
-                              <p className="weekly-warning">
-                                <TriangleAlert size={14} aria-hidden="true" /> Overlapping time
-                              </p>
-                            )}
-                            <div className="weekly-entry-actions">
-                              <IconButton
-                                label={`Edit ${item.title} on ${label}`}
-                                onClick={() => setEditor({ entry: item, weekday })}
-                              >
-                                <Pencil size={15} />
-                              </IconButton>
-                              <IconButton
-                                label={`Remove ${item.title} on ${label}`}
-                                onClick={() => {
-                                  setDeleteError("");
-                                  setDeleting(item);
-                                }}
-                              >
-                                <Trash2 size={15} />
-                              </IconButton>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  )}
-                  <Button
-                    variant="ghost"
-                    className="weekly-add"
-                    onClick={() => setEditor({ weekday })}
-                  >
-                    <Plus size={16} aria-hidden="true" />
-                    Add entry
-                  </Button>
-                </Panel>
-              );
-            })}
+          <div className="weekly-clothesline" data-filtered={day !== 0}>
+            {["first", "second", "third", "fourth"].map((row) => (
+              <svg
+                key={row}
+                className={`weekly-cord weekly-cord--${row}`}
+                viewBox="0 0 1200 90"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path d="M-20 12 Q600 130 1220 12" />
+              </svg>
+            ))}
+            <div className="weekly-days">
+              {WEEKDAYS.map(
+                (label, index) =>
+                  (!day || day === index + 1) && (
+                    <PocketNote
+                      key={label}
+                      weekday={index + 1}
+                      entries={entries}
+                      categories={categories}
+                      overlaps={overlaps}
+                      onOpen={(weekday, bounds) => {
+                        setFocusedDay(weekday);
+                        setOrigin(bounds);
+                        setDayOpen(true);
+                      }}
+                    />
+                  ),
+              )}
+            </div>
           </div>
         )
       )}
+      <Dialog
+        open={dayOpen}
+        onClose={() => setDayOpen(false)}
+        title={WEEKDAYS[focusedDay - 1]!}
+        className="weekly-day-dialog"
+        origin={origin}
+      >
+        <p className="dialog-subtitle">Your recurring day · {timezone}</p>
+        <div
+          className="weekly-full-day"
+          tabIndex={0}
+          role="region"
+          aria-label={`${WEEKDAYS[focusedDay - 1]} full schedule`}
+        >
+          <DayAgenda
+            weekday={focusedDay}
+            entries={entries}
+            categories={categories}
+            overlaps={overlaps}
+            onEdit={(entry) => setEditor({ entry, weekday: entry.weekday })}
+            onRemove={(entry) => {
+              setDeleteError("");
+              setDeleting(entry);
+            }}
+          />
+        </div>
+        <div className="dialog-actions">
+          <Button onClick={() => setEditor({ weekday: focusedDay })}>
+            <Plus size={16} aria-hidden="true" />
+            Add entry
+          </Button>
+        </div>
+      </Dialog>
       <Dialog
         open={!!editor}
         onClose={() => {

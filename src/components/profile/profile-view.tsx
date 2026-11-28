@@ -64,7 +64,7 @@ export function ProfileView({
     }
   }
   return (
-    <>
+    <div className="profile-workspace">
       <PageHeading
         eyebrow="YOUR ACCOUNT"
         title="Profile"
@@ -164,12 +164,12 @@ export function ProfileView({
               Profile details managed by you
             </li>
           </ul>
-          <Link className="button button--secondary" href="/settings">
+          <Link className="button button--secondary profile-personalize" href="/settings">
             Personalize your workspace
             <ArrowUpRight size={15} />
           </Link>
         </Panel>
       </div>
-    </>
+    </div>
   );
 }

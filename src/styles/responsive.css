@@ -256,7 +256,7 @@
     width: 58px;
     height: 58px;
     font-size: 1.3rem;
-    border-radius: 20px;
+    border-radius: 50%;
   }
   .identity-card h2 {
     font-size: 1.15rem;

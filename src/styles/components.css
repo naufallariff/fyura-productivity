@@ -622,9 +622,9 @@ kbd {
   margin-bottom: 18px;
 }
 .dialog {
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--rim);
+  color: var(--neutral-ink);
+  background: linear-gradient(135deg, #ffffff08, #ffffff00), var(--overlay-surface);
+  border: 0;
   border-radius: 26px;
   padding: 24px;
   box-shadow: var(--shadow-overlay);
@@ -632,11 +632,10 @@ kbd {
   max-height: calc(100dvh - 40px);
   overflow: auto;
 }
-.dialog[open] {
-  animation: dialog-in var(--motion-overlay) var(--ease);
-}
 .dialog::backdrop {
-  background: #101d3c55;
+  background: #101d3c66;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 .dialog-heading {
   display: flex;

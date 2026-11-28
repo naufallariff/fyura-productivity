@@ -217,3 +217,130 @@ kbd {
     background: var(--field-bg);
   }
 }
+/* Floating controls: soft light and elevation replace outlined boxes. */
+.button,
+.field-input,
+.select-menu,
+.segmented,
+.segmented button,
+.scene-sample,
+.command-input,
+kbd,
+.studio-badge,
+.comfort-note,
+.icon-button {
+  border: 0;
+}
+.button,
+.field-input,
+.segmented,
+.scene-sample,
+.command-input,
+kbd,
+.icon-button {
+  box-shadow: var(--control-shadow);
+}
+.button--primary {
+  box-shadow:
+    0 5px 16px color-mix(in srgb, var(--accent) 22%, transparent),
+    inset 0 1px 2px #ffffff85;
+}
+.button--secondary,
+.icon-button {
+  background: var(--field-bg);
+  color: var(--field-ink);
+}
+.button--secondary:hover,
+.icon-button:hover {
+  background: var(--field-hover);
+}
+.button--ghost {
+  box-shadow: none;
+}
+.button--ghost:hover {
+  box-shadow: var(--control-shadow);
+}
+.field-input:hover:not(:disabled),
+.field-input:focus-visible {
+  box-shadow:
+    var(--control-shadow),
+    0 3px 14px color-mix(in srgb, var(--field-focus) 16%, transparent);
+}
+.field-input[aria-invalid="true"] {
+  border: 0;
+  box-shadow:
+    var(--control-shadow),
+    0 0 0 2px var(--danger);
+}
+.segmented button[aria-pressed="true"],
+.tabs button[aria-selected="true"] {
+  border: 0;
+  box-shadow: var(--control-shadow);
+}
+.scene-option[aria-pressed="true"] .scene-sample {
+  box-shadow:
+    var(--control-shadow),
+    0 3px 14px color-mix(in srgb, var(--focus) 25%, transparent);
+}
+.select-menu {
+  background: var(--overlay-surface);
+  box-shadow:
+    var(--shadow-overlay),
+    inset 0 1px 3px var(--rim);
+}
+.select-option[data-active="true"] {
+  outline: none;
+}
+.select-option:focus-visible {
+  outline: 3px solid var(--field-focus);
+}
+.account-popover {
+  background: var(--overlay-surface);
+  border: 0;
+  box-shadow: var(--shadow-overlay);
+}
+.soon-tag,
+.studio-banner,
+.material-sample,
+.notice,
+.preview-strip {
+  border: 0;
+  box-shadow: var(--control-shadow);
+}
+.soon-tag {
+  background: var(--field-bg);
+  color: var(--field-muted);
+}
+.dialog {
+  --ink: var(--neutral-ink);
+  --muted: var(--neutral-muted);
+  box-shadow:
+    var(--shadow-overlay),
+    inset 0 1px 3px var(--rim);
+}
+.mobile-navigation[open] {
+  background: var(--overlay-surface);
+  color: var(--neutral-ink);
+}
+.profile-workspace {
+  display: grid;
+  gap: var(--grid-gap);
+}
+.profile-workspace > .page-heading,
+.profile-workspace > .identity-card {
+  margin-bottom: 0;
+}
+.profile-personalize.button {
+  background: #fff;
+  color: #20263c;
+  box-shadow:
+    0 6px 18px #164b4a20,
+    inset 0 1px 3px #ffffffb3;
+}
+.profile-personalize.button:hover {
+  background: #f4f8ff;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}

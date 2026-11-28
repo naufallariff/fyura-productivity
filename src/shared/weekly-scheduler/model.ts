@@ -47,6 +47,29 @@ export function findOverlaps(candidate: ScheduleEntry, entries: ScheduleEntry[])
     );
   });
 }
+// Sweep the recurring week twice so Sunday-to-Monday crossings are adjacent.
+// Every interval overlapping the furthest-reaching prior interval is marked;
+// earlier nested intervals were already marked when first encountered.
+export function overlappingEntryIds(entries: ScheduleEntry[]): ReadonlySet<string> {
+  const ranges = entries
+    .flatMap((entry) =>
+      [0, 10080].map((shift) => {
+        const start = (entry.weekday - 1) * 1440 + entry.startMinute + shift;
+        return { id: entry.id, start, end: start + duration(entry) };
+      }),
+    )
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  const overlaps = new Set<string>();
+  let furthest: (typeof ranges)[number] | undefined;
+  for (const range of ranges) {
+    if (furthest && range.start < furthest.end && range.id !== furthest.id) {
+      overlaps.add(range.id);
+      overlaps.add(furthest.id);
+    }
+    if (!furthest || range.end > furthest.end) furthest = range;
+  }
+  return overlaps;
+}
 export interface ScheduleDraft {
   weekday: string;
   title: string;

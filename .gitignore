@@ -38,3 +38,5 @@ next-env.d.ts
 *.pem
 # Local backup of the retired UI and disconnected route handlers.
 /archieve/ui-before-reset/
+# Local design references stay on disk, outside repository commits.
+/ui-references/

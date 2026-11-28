@@ -54,6 +54,15 @@
   --neutral-surface: rgba(251, 252, 255, 0.78);
   --field-scheme: light;
   --solid-surface: #f8faff;
+  --overlay-surface: #eef2fa;
+  --control-shadow: 0 4px 12px #26335618, inset 0 1px 2px #ffffffb3;
+  --note-lime: var(--lime);
+  --note-aqua: var(--aqua);
+  --note-blue: var(--blue);
+  --note-violet: var(--violet);
+  --note-pink: var(--pink);
+  --note-orange: var(--orange);
+  --note-teal: #087f86;
   --field-bg: #f8faff;
   --field-ink: #20263c;
   --field-muted: #57627c;
@@ -95,6 +104,8 @@
   --neutral-surface: rgba(31, 39, 59, 0.84);
   --field-scheme: dark;
   --solid-surface: #202a3f;
+  --overlay-surface: #232f45;
+  --control-shadow: 0 4px 14px #00000038, inset 0 1px 2px #ffffff16;
   --field-bg: #222e46;
   --field-ink: #f0f4ff;
   --field-muted: #bac6df;

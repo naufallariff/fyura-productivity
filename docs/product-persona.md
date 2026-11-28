@@ -14,7 +14,7 @@ The consolidated visual specification is [frontend/DESIGN.md](frontend/DESIGN.md
 
 - The logo should be a recognizable non-letter brand symbol, not a typographic F/initial monogram. The application name may remain a secondary label.
 - Profile avatars must be circular, including profile, sidebar and account menu (owner correction, 28 November 2026).
-- Weekly schedule cards must have no emoji and no entry-count label below the weekday. Keep a non-table presentation. Discuss ways to handle long cards before choosing a new layout.
+- Weekly schedule cards must have no emoji and no entry-count label below the weekday. Keep a non-table presentation. Use compact colorful hanging pocket-note cards with vivid medium colors, independent scrolling, fold/unfold and a centered full-day view with smooth optional animation.
 
 ## Desktop layout
 
@@ -34,3 +34,5 @@ The consolidated visual specification is [frontend/DESIGN.md](frontend/DESIGN.md
 2. Use this persona to guide unresolved visual choices, not to replace the reference.
 3. Ask only when a reference conflict materially affects interaction, information hierarchy, or a lasting design-system choice.
 4. Maintain contrast, keyboard access, responsive layouts, reduced-motion support, and readable typography even when a decorative preference would otherwise conflict.
+
+Latest material correction (28 November 2026): small controls float using soft elevation, without permanent outline borders. Dialogs and the mobile drawer must conceal background text behind opaque frosted material. Floating navbar glass remains transparent. Preserve visible keyboard focus/error indicators. Profile panels need consistent gaps; Personalize your workspace uses a white floating action. Design references are local files and must not be committed.
