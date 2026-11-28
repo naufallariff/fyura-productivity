@@ -292,3 +292,24 @@ export async function deleteTaskLabel(tx: Tx, userId: string, taskId: string, la
     .returning();
   return row;
 }
+
+export function lockBoardTasks(tx: Tx, userId: string, projectId: string, columnId: string) {
+  return tx
+    .select()
+    .from(projectTasks)
+    .where(
+      and(
+        eq(projectTasks.userId, userId),
+        eq(projectTasks.projectId, projectId),
+        eq(projectTasks.columnId, columnId),
+      ),
+    )
+    .for("update");
+}
+export function lockBoardColumns(tx: Tx, userId: string, projectId: string) {
+  return tx
+    .select()
+    .from(projectColumns)
+    .where(and(eq(projectColumns.userId, userId), eq(projectColumns.projectId, projectId)))
+    .for("update");
+}

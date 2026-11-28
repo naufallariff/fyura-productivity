@@ -21,6 +21,10 @@ export const projectsCreate = z
   })
   .strict();
 export const projectsPatch = nonemptyPatch(projectsCreate);
+// Existing POST /projects remains empty-board CRUD; the explicit initialization endpoint adds a template.
+export const initializeProjectSchema = projectsCreate
+  .extend({ template: z.enum(["standard", "empty"]) })
+  .strict();
 export const projectsQuery = listQuery.extend({}).strict();
 
 export const columnsCreate = z
