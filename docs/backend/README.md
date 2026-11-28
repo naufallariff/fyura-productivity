@@ -1,0 +1,235 @@
+# Backend - Architecture, API, Data, and Operations
+
+Single backend handbook for Fyura. Product behavior belongs to the [PRD](../product-requirement-document.md); frontend design belongs to [DESIGN.md](../frontend/DESIGN.md). This document consolidates the former architecture, API, schema and database-reset guides. Runtime source and applied migrations remain the implementation evidence.
+
+## Contents
+
+- [Architecture and ownership](#architecture-and-ownership)
+- [HTTP API contract](#http-api-contract)
+- [Database contract](#database-contract)
+- [Migration operations and verification](#migration-operations-and-verification)
+
+## Architecture and ownership
+
+All application source is under `src/`. Next.js and tool configuration stay at the repository root. This is still a Next.js fullstack application; no second framework or dependency-injection container has been introduced.
+
+```text
+src/
+  app/                 Pages, layouts, HTTP routes and NextAuth entry point
+  client/              Browser HTTP client and appearance orchestration
+  components/          Shared controls, shell and feature-owned views
+  styles/              Tokens, surfaces, shell, controls and responsive rules
+  server/
+    auth/             Google/NextAuth, allowlist
+    config/           Validated runtime configuration
+    core/             Domain errors, validation, CRUD transaction mechanics, rate limits
+    db/               Connection, Drizzle schema, user identity context/bootstrap
+    http/             Session/origin checks, body limits, resource routing, safe responses
+    modules/
+      categories/
+      user/
+      daily-tracker/
+      weekly-scheduler/
+      project-tracker/
+      job-tracker/
+      dashboard/
+    observability/    Safe structured logging and redaction
+  shared/appearance/  Appearance types, defaults and strict validation
+  shared/i18n/        Preserved message catalogs and locale helpers
+  types/              NextAuth type augmentation
+  proxy.ts            Request ID, CSP nonce and security headers
+tests/backend/        Focused rules and real-database CRUD/security smoke checks
+drizzle/              Append-only applied migration history
+```
+
+### Dependency direction
+
+Routes authenticate and handle HTTP, then call module services. Services validate inputs and own user-scoped transaction boundaries. Repositories contain explicit typed Drizzle queries; they receive the transaction and user ID instead of opening their own connections. Pure rules/metrics operate on supplied values. Module code does not import Next.js request objects or read session cookies.
+
+Common CRUD transaction mechanics are shared because validation, missing-record errors, cursor pagination, row locking and ownership work the same way across these resources. SQL stays in each module's repository. Profile/preferences, task labels, aggregate metrics and job timeline writes have explicit operations where their behavior differs.
+
+### Data and security boundaries
+
+- Runtime uses `DATABASE_URL` as `app_runtime` through the transaction pooler, with prepared statements disabled. Each service transaction verifies this restricted role, then sets transaction-local `app.user_id`. Identity is sourced from the verified session, never request JSON or an arbitrary header.
+- All repositories explicitly filter by owner; database RLS is also active. Composite foreign keys reject references to another owner's categories or project records.
+- Mutation endpoints require an exact `Origin` match with `APP_URL`. Reads/writes require a signed-in, still-allowlisted user. All resource responses use `Cache-Control: no-store`.
+- Input schemas reject unknown fields, forbid owner/ID/timestamp assignment, validate UUIDs/dates/HTTPS URLs, limit text lengths and reject empty patches. JSON bodies are capped at 64 KiB. Query parameters cannot repeat. Fixed-window rate limits use atomic database upserts (60 writes or 300 reads per minute/user).
+- Unexpected errors expose no SQL, credentials or user input. Logs contain error names only. SQL constraint failures become stable validation/conflict codes.
+- Text fields are plain text; there is no rich-text HTML API in this backend slice. Future HTML must use the existing server-side sanitization policy before introducing an HTML rendering/storage contract.
+- `job_applications` status changes lock the current row and append a `STATUS_CHANGED` event in the same transaction. Record creation adds an explicit creation note, not an invented historical submission. User-created timeline entries can be submission, follow-up or note events; direct status-change events must go through application updates. Event edits change notes only.
+- Project column membership is task status; `isDone` on a column classifies project completion. Category deletion is restricted while referenced. Project and application deletions cascade to their child records.
+- User records are created through the existing verified-login bootstrap. Runtime can read/update its own profile and upsert preferences; account creation/deletion is not exposed as an arbitrary public CRUD resource. Runtime has no direct DELETE privilege on users.
+
+### Activity rules
+
+Only entered time blocks represent actual activity. They have start/end timestamps and no status or agenda link. Future-only blocks are rejected; ongoing blocks can have a future entered end. Reports clip ongoing intervals at now, return both summed recorded minutes and unique elapsed minutes, and disclose overlap. Focus minutes derive from time blocks in focus-marked categories; timer history and agenda checkmarks never affect these metrics.
+
+Weekly agenda entries have independent local time ranges. Any number of entries can exist per weekday; no source-table grid is reproduced as a data restriction. Browser-only agenda checkmarks and timer history belong to the future UI batch and expire weekly as specified in the PRD.
+
+### Deferred modules and removed code
+
+Finance, notes, journal, learning, tadabur, private-room and Google Workspace have no active service or API entry point. The former scoring engine, stored daily checklists, stored timer sessions, old repositories/actions/hooks, fixtures and disconnected UI were removed. Historical schema comments are retained as a text reference under `docs/archive/`; they cannot be imported as live code. Existing modified translation catalogs were preserved under `src/shared/i18n/messages/`.
+
+Do not restore old UI, scores or service contracts by importing code from Git history. Implement future modules only after their product scope and schema are agreed.
+
+### Focused checks
+
+`pnpm.cmd test` runs offline rules and skips the opt-in database suite. `pnpm.cmd test:db` runs runtime service/API checks against the configured Supabase database using temporary fixture users, then deletes only those users and their cascading fixture data with the migration connection. Never run broad cleanup SQL. No secrets need to be displayed or copied into chat.
+
+The HTTP database smoke tests mock session resolution to exercise protected handlers with temporary users. They verify authorization/origin/validation boundaries and real database operations; they do not prove a full Google OAuth browser login. The login UI now exists; its complete OAuth browser round trip still needs verification. See [frontend specification](../frontend/DESIGN.md) for the current frontend contract and review limits.
+
+## HTTP API contract
+
+Base path: `/api/v1`. Authentication uses Google OAuth from `/login`. Anonymous resource requests receive `401`. Mutation requests need the configured application `Origin`; JSON writes need `Content-Type: application/json`. Responses are private `no-store`.
+
+Success: `{ "data": ... }`. Errors: `{ "error": { "code": "VALIDATION_FAILED", "message": "Invalid input" } }`. Expected codes include `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409), `RATE_LIMITED` (429) and `VALIDATION_FAILED` (400). Internal failures return generic messages.
+
+### CRUD resources
+
+Each resource supports `GET /resource`, `POST /resource`, and `GET`, `PATCH`, `DELETE /resource/{id}`. POST returns 201, other successful operations return 200. DELETE returns the deleted ID. PATCH accepts only provided mutable fields and rejects an empty object.
+
+| Resource               | Create fields                                                                               | Optional list filters                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `categories`           | `name`; optional `color`, `position`, `isFocus`, `archivedAt`                               | none                                                  |
+| `time-blocks`          | `categoryId`, `activity`, `startedAt`, `endedAt`                                            | `categoryId`, `from`, `until` (overlapping intervals) |
+| `weekly-schedule`      | `weekday`, `title`, `startMinute`, `endMinute`; optional `endDayOffset`, `categoryId`       | `weekday`                                             |
+| `projects`             | `title`; optional `description`, `color`, `starred`, `archivedAt`                           | none                                                  |
+| `project-columns`      | `projectId`, `title`, `position`; optional `isDone`                                         | `projectId`                                           |
+| `project-tasks`        | `projectId`, `columnId`, `title`, `position`; optional `description`, `dueOn`, `archivedAt` | `projectId`, `columnId`                               |
+| `task-checklist-items` | `projectId`, `taskId`, `title`, `position`; optional `isDone`                               | `projectId`, `taskId`                                 |
+| `project-labels`       | `projectId`, `name`, `color`                                                                | `projectId`                                           |
+| `job-applications`     | `company`, `role`, `status`; remaining spreadsheet fields optional                          | `status`, `followUpBefore`                            |
+| `job-events`           | `applicationId`, `kind`, `occurredAt`; optional `notes`                                     | `applicationId`                                       |
+| `dashboard-widgets`    | `widgetKey`, `gridX`, `gridY`, `width`, `height`; optional `config`                         | none                                                  |
+
+All lists return `{ "items": [...], "nextCursor": "uuid-or-null" }` inside `data`. Use `limit` (1–100, default 50) and `cursor` for the next page. Cursor order is ascending UUID, not time/position order; clients sort returned agenda/project items by time/position for presentation and must retrieve additional pages as needed. Preserve filters across pages. No database limit caps total entries in a day/project. List responses include archived records; clients may display `archivedAt` separately. Date/time fields in JSON use ISO strings; timestamp inputs must include an offset. Local calendar dates use `YYYY-MM-DD`.
+
+Foreign-parent fields (`projectId`, `taskId`, `applicationId`) cannot be reassigned by PATCH. Tasks can change `columnId` within their project and `position` for Kanban movement. Use integer positions; update affected positions as needed and break ties by ID. Category archive preserves historical references. Deleting a project/column/task cascades through its child records, so use it deliberately.
+
+Job optional field names: `workArrangement`, `location`, `listingUrl`, `descriptionArchiveUrl`, `cvVersion`, `expectedSalary`, `appliedOn`, `followUpOn`, `recruiterName`, `recruiterContact`, `notes`, `postMortem`, `archivedAt`. Status vocabulary remains user-supplied bounded text. Salary is text to preserve source representation. Timeline event kinds accepted from callers are `APPLICATION_SUBMITTED`, `FOLLOW_UP`, and `NOTE`. Update application `status` to create a transactional `STATUS_CHANGED` event. Event PATCH edits notes only. Event deletion removes that timeline record without rewriting the application's current status.
+
+Supported widget keys: `tracked-time`, `time-allocation`, `project-progress`, `job-pipeline`. Configuration is a strict object with optional `days` (1–366). Width is 1–12, height 1–100; placement must fit the 12-column grid. No financial/deferred-module widget is accepted.
+
+### Other endpoints
+
+| Method and path                                      | Behavior                                                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `GET /api/health`                                    | Public process health; does not claim database health                                                   |
+| `GET /api/auth/providers`                            | NextAuth provider discovery                                                                             |
+| `GET /api/v1/me`                                     | Current user's profile                                                                                  |
+| `PATCH /api/v1/me`                                   | `name`, `locale` (`en`/`id`), `timezone` (IANA)                                                         |
+| `GET /api/v1/preferences`                            | Stored preferences or complete defaults                                                                 |
+| `PATCH /api/v1/preferences`                          | Upsert `themeMode` (`light`/`dark`/`system`), `themeBundle`                                             |
+| `GET /api/v1/time-summary?from=...&until=...`        | Recorded/unique/overlap/focus minutes and category allocation; max 366-day interval and 10,000 records  |
+| `GET /api/v1/overview`                               | Active project/task counts, job status counts and follow-ups due; derives today's date in user timezone |
+| `GET /api/v1/project-tasks/{id}/labels`              | Assigned task labels                                                                                    |
+| `PUT /api/v1/project-tasks/{id}/labels/{labelId}`    | Idempotent label assignment within the same project/owner                                               |
+| `DELETE /api/v1/project-tasks/{id}/labels/{labelId}` | Remove assignment                                                                                       |
+
+Preference PATCH also accepts `backgroundStyle` (`aurora`, `mist`, `solid`), `backgroundColor` (six-digit hex), `fontFamily` (`inter`, `system`), integer `fontScale` (90–120), `density` (`comfortable`, `compact`), `reduceMotion` and `reduceTransparency` (booleans). Theme bundles are `ocean`, `violet`, `rose`, `sage`. Unknown fields and empty patches are rejected. GET returns the complete appearance model, using defaults when no preference row exists.
+
+Time-summary clients must convert selected local-date boundaries into ISO timestamps using the user's timezone. Reports clip intervals at requested boundaries and now, so entering an ongoing activity's future end does not count future work. Summed category allocation can contain overlap; `uniqueMinutes` reports distinct elapsed time. There is no generic productivity score or metric sourced from local checklist/timer state.
+
+Notes/Journal/Learning/Tadabur/Finance/Private Room/Google Workspace have no registered endpoint. Calling an unavailable resource returns 404 after authentication. There is no API for persisting daily agenda checkmarks or timer history.
+
+## Database contract
+
+This schema replaces the old migration chain for the new, empty Supabase project. It has **15 tables**. The baseline was applied through the official Drizzle postgres-js migrator on 2026-11-28. Read-only MCP checks at initialization confirmed 15 empty tables with owner policies and enabled RLS; the 14 feature tables also FORCE RLS. This is a historical verification receipt, not a claim about current row counts.
+
+### Tables and ownership
+
+| Area                     | Tables                                                                                                                  | Purpose                                                                               |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| User                     | `users`, `user_preferences`                                                                                             | Internal user UUID, profile, locale/timezone, durable theme preferences               |
+| Shared category metadata | `activity_categories`                                                                                                   | User-owned category names, colors, order, optional focus classification, archive flag |
+| Daily Tracker            | `time_blocks`                                                                                                           | Actual past/current activities with category and entered start/end timestamps         |
+| Weekly Scheduler         | `weekly_schedule_items`                                                                                                 | Independently timed recurring agenda entries per weekday                              |
+| Project Tracker          | `projects`, `project_columns`, `project_tasks`, `project_task_checklist_items`, `project_labels`, `project_task_labels` | Kanban projects, ordered columns/tasks, task checklists and labels                    |
+| Job Tracker              | `job_applications`, `job_application_events`                                                                            | Current application details and dated timeline events                                 |
+| Dashboard                | `dashboard_widgets`                                                                                                     | One dashboard per user; each row stores a widget's placement, size and configuration  |
+| Infrastructure           | `rate_limits`                                                                                                           | Existing distributed per-user fixed-window rate-limiting contract                     |
+
+Every feature table has `user_id`. Composite foreign keys enforce matching owners and, for project tasks/labels, matching projects. Referenced categories cannot be deleted while in use; archive them instead. Deleting a project cascades to its columns/tasks/checklists/labels; application deletion cascades to its events. There are no soft-delete flags on time blocks in this baseline.
+
+### Actual activity and temporary widgets
+
+`time_blocks` stores `activity`, `category_id`, `started_at`, and `ended_at`, plus ID/owner/audit timestamps. There is no activity status, day record, timer session, agenda FK, or daily checklist table. End time must follow start time and may be later than now for an ongoing activity. Full timestamps support crossing midnight without splitting the stored row. Reporting must clip intervals to the requested date boundaries in the user's timezone. Overlapping records are not prohibited by the database; reports must avoid claiming overlapping durations as unique elapsed time. Server validation should reject future-only activities when writing actual records.
+
+The agenda checklist describes the user's **plan**, not actual behavior. Its checkmarks and the timer's local history remain in browser storage for the current week, separately per user/date/agenda item. Expire them at Monday 00:00 in the user's timezone, including lazy cleanup on the next visit. They cannot be inputs to recorded-activity or productivity metrics. Only entered time blocks establish actual activity.
+
+### Weekly agenda
+
+Each item has a weekday (`1` Monday through `7` Sunday), title, start/end minute, optional category, and `end_day_offset` (`0` or `1` for midnight crossing). Range checks permit durations of 1–1440 minutes. There is no daily entry limit, fixed slot table, or enforced alignment between activities. The archived source in `docs/archive/data-weekly-schudler.md` was seeded through migration 0003, then its titles were normalized without emoji through migration 0005. Its table shape imposes no UI layout. The owner approved non-blocking overlap warnings in the UI; overlapping entries remain valid backend records.
+
+### Project tasks
+
+A task's column is its status. `project_columns.is_done` classifies completion for project metrics without a duplicate status on tasks. Order uses integer `position`; reorder affected siblings together in one transaction, using ID as a stable tie-breaker. Project task checklist completion is persisted; it is separate from the temporary Daily Tracker agenda checklist.
+
+### Job application history
+
+Application rows preserve all source spreadsheet concepts: company, role, work arrangement, location, listing URL, JD archive URL, CV version, expected salary, submission date, current status, next follow-up date, recruiter name/contact, notes and post-mortem. Optional details are nullable. Salary remains text so an import preserves the original representation without guessing currency or pay period. Status is required bounded text, not an invented fixed enum; normalize its vocabulary when mapping the real spreadsheet and building its validators.
+
+Events refer to one application and contain occurrence time, kind, optional previous/next status and notes. Supported event kinds are `APPLICATION_SUBMITTED`, `STATUS_CHANGED`, `FOLLOW_UP`, and `NOTE`. A status-change event requires a nonempty new status different from the previous status. The backend must update the application and write its event in one transaction; the schema alone does not synchronize these two rows. Follow-up events represent actions already performed, while `follow_up_on` on the application is the next intended date. Do not synthesize historical events from unknown spreadsheet history.
+
+### Dashboard
+
+Widget placement uses a 12-column grid with positive dimensions. Configuration is a JSON object; each supported widget must validate its own configuration at the server boundary. Widget metrics are queried from source module tables. Multiple named dashboards, financial widgets, and generic analytics storage are outside this baseline.
+
+### Security and migrations
+
+- `drizzle/0000_pink_logan.sql` creates tables, indexes, checks and owner-aware foreign keys.
+- `drizzle/0001_security.sql` adds RLS, restricted runtime grants, login helpers, immutable-owner guards and database-maintained `updated_at` triggers.
+- `drizzle/0002_lame_lady_mastermind.sql` adds validated background, font, density, motion and transparency preferences to `user_preferences`. It was applied through Drizzle on 2026-11-28; table count remains 15. Theme mode/bundle use existing columns. Profile and preference integration checks cover saving and reloading the new fields.
+- `drizzle/0003_weekly_schedule_reference.sql` was applied through Drizzle on 2026-11-28 after real login and fresh target/owner verification. It requires exactly one existing user and an empty schedule, sets transaction-local RLS identity, and inserts all 70 archived cells independently. Titles are preserved; category is null, offset is zero. Read-only verification confirmed 10 entries for each weekday. This is initialization data, not a daily limit.
+- `drizzle/0004_profile_photo.sql` was applied through Drizzle on 2026-11-28. Nullable `users.photo_data` (bytea) and `photo_version` (UUID) must both be null or both populated; data is capped at 65,536 bytes. Existing users RLS/owner guard/update trigger remain active. There are still 15 tables.
+- `drizzle/0005_plain_weekly_titles.sql` was applied through Drizzle on 2026-11-28 after the owner rejected emoji. It updates only known archived titles for the verified owner UUID, preserving custom titles, entry IDs and times. A read-only check confirmed all 70 titles were plain text. New weekly API writes also remove emoji and reject empty results; historical migration 0003 remains unchanged.
+- `app_runtime` must already exist without elevated attributes and must not own tables. Passwords are not in migration SQL. Migration runs as an administrator, not the runtime role.
+- All feature tables have enabled and forced RLS. `users` has enabled RLS without FORCE so the narrowly scoped owner-executed login function can bootstrap identity before `app.user_id` exists. Runtime has only SELECT/UPDATE access to user rows and EXECUTE on the login helper.
+- NextAuth remains responsible for verified Google/allowlist authentication. Runtime uses transaction-local `app.user_id` through the existing `withUser()` wrapper. This is a trusted-server identity boundary, not protection against someone holding runtime credentials.
+- Policies and triggers are hand-maintained SQL; Drizzle snapshots do not represent their full behavior. Preserve `0001_security.sql` and add security SQL with every future table change.
+- After this one-time baseline reset, use append-only migrations. Historical schema definitions remain line-commented in `docs/archive/legacy-schema.ts.txt`, which is not imported or used for generation.
+
+## Migration operations and verification
+
+### Active baseline and append-only changes
+
+The user provisioned a new Supabase project and restricted `app_runtime`, then authorized a one-time replacement of the old disposable migration chain. That reset is complete. Do not repeat initialization or run DROP/reset SQL as routine development. New changes use append-only Drizzle migrations; Supabase MCP is read-only for verification.
+
+```powershell
+pnpm.cmd db:generate
+pnpm.cmd db:migrate
+```
+
+Generation reads `src/server/db/schema.ts` and does not load a secret file. Migration uses `scripts/migrate.mjs` and the official Drizzle postgres-js migrator; the package command loads local credentials internally through Node's env-file support. Agents must never manually inspect or modify `.env.local`, print credentials, or copy them into documentation. Alternatively the owner may supply `DATABASE_URL_MIGRATE` privately in the process environment and run `node scripts/migrate.mjs`.
+
+Before a migration, verify the configured project host/reference, pending ledger entries, role privileges and the proposed SQL. `current_database()` alone does not identify a Supabase project. Migration credentials and runtime credentials have separate roles. Inspect generated constraint ordering before applying changes; do not edit already-applied migration files.
+
+### Historical migration receipt
+
+- On 2026-11-28, the official migrator applied `0000_pink_logan` and `0001_security`. A preceding attempt rolled back because foreign keys preceded their referenced unique indexes. The still-unapplied baseline was reordered as tables, indexes, then foreign keys before the successful application.
+- Drizzle Kit CLI had failed without useful SQL error reporting; the successful run used `drizzle-orm/postgres-js/migrator`, now invoked by the package script. These are distinct invocations.
+- Read-only MCP inspection then confirmed 15 empty tables, owner policies, RLS on all tables, and FORCE RLS on the 14 feature tables. `users` retains the documented bootstrap exception.
+- Migration `0002_lame_lady_mastermind` subsequently added appearance fields through Drizzle. No new tables were introduced.
+- Focused runtime CRUD/ownership tests used temporary fixture users and cleaned only those fixtures afterward. The focused profile/preferences case additionally saved and reloaded the new appearance fields. HTTP tests mock session resolution; a complete Google OAuth browser flow has not been verified.
+
+### Open integration work
+
+Weekly UI uses existing CRUD APIs and retrieves all cursor pages before sorting by start time. After the owner's real login, fresh read-only checks confirmed one owner and an empty schedule in the configured project. Drizzle applied 0003; subsequent checks confirmed 70 entries and the authenticated UI rendered them. Drizzle then applied photo migration 0004; two photo constraints and the updated ledger were confirmed. Historical receipts do not establish future row contents. Real job data remains in the owner's spreadsheet pending explicit mapping/import.
+
+Account recovery: page account resolution treats only a missing database account (`NOT_FOUND`) as signed out so a stale JWT cannot crash `/login` or `/foundation`. Other database errors still propagate. This does not create an account or bypass Google authentication; real OAuth must resolve the current internal UUID again.
+
+### Profile photo contract and verification
+
+`GET /api/v1/me/photo` returns only the authenticated user's WebP (`private, no-store`, `nosniff`); absent photo is 404. `PUT` accepts binary JPEG/PNG/WebP up to 256 KiB, enforces streamed length even without Content-Length, decodes at most 1 megapixel, rejects unsupported/multiframe images, auto-orients, crops/resizes to 256px and re-encodes WebP with Sharp quality 78. EXIF/GPS metadata is not retained. Output is capped at 64 KiB and atomically replaces the previous blob with a fresh version UUID. `DELETE` clears both columns. Writes preserve the existing authenticated same-origin/rate-limit boundary. JSON profile/account reads select explicit columns and never retrieve the photo bytes.
+
+The browser accepts a local JPEG/PNG/WebP up to 10 MiB, center-crops and encodes a 256px WebP before upload. Preview/cancel is local. Small private avatars are stored inline to avoid an extra storage credential/bucket lifecycle; one bounded blob per personal account is the deliberate scale tradeoff. No public image URL or persistent shared cache is introduced. A future high-volume product should revisit object storage and caching based on measurements.
+
+Research: [MDN Canvas toBlob](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob), [Sharp input limits](https://sharp.pixelplumbing.com/api-constructor/), [resize](https://sharp.pixelplumbing.com/api-resize/), [output/metadata](https://sharp.pixelplumbing.com/api-output/), and [OWASP upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html). Implementation choices are Fyura's interpretation, not guarantees supplied by those references.
+
+Focused live integration used two temporary fixture users and cleaned only those fixtures. Upload/read/delete, MIME/size/origin/auth rejection, cross-owner RLS, WebP output and exclusion of blob data from profile/account JSON passed. Offline tests cover format/size/pixel limits, EXIF removal, source fidelity, recurring overlaps, pagination and stale-session recovery (15 tests). Owner-session profile save and settings save/reload passed; synthetic photo preview was cancelled without changing the real-owner photo. Full OAuth round-trip automation and real-owner photo upload remain unverified.
+
+The API still accepts the legacy appearance bundle field. The current design requires one coordinated palette and no per-color selector; the frontend now ignores old bundle values for styling and no longer displays a bundle picker. Retiring a persisted field, if needed, requires a separate append-only migration.
+
+### Confirmed integration order and metric semantics
+
+The owner selected Weekly Scheduler before Daily Tracker. Recurring weekly entries have no date-specific exception model in this phase; actual deviations are recorded in time blocks. Daily comparison uses unique elapsed time as the primary value; the existing time-summary API already exposes `uniqueMinutes`, while summed duration/overlap remain secondary details. These decisions require UI integration, not a new reset or speculative schema changes. The current continuation checkpoint and module questions live in [the PRD](../product-requirement-document.md#10-delivery-checkpoint-and-continuation).

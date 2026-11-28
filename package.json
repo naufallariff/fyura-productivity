@@ -12,11 +12,11 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:generate": "drizzle-kit generate && node scripts/sort-migration.mjs",
-    "db:migrate": "tsx scripts/migrate.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
     "db:studio": "drizzle-kit studio",
     "prepare": "husky",
-    "test:db": "cross-env RUN_DB_TESTS=1 vitest run tests/server/db"
+    "test:db": "cross-env RUN_DB_TESTS=1 node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/backend/database.test.ts"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,json,md,css}": [
@@ -45,6 +45,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",
+    "sharp": "0.35.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

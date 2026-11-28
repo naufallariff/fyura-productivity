@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" color="#172006">
+  <rect width="48" height="48" rx="15" fill="#c6f32f"/>
+  <g id="fyura-mark" fill="currentColor">
+    <path d="M23 22C16 22 10 18 10 12C10 7 14 5 18 7C24 9 27 15 23 22Z"/>
+    <path d="M23 22C16 22 10 18 10 12C10 7 14 5 18 7C24 9 27 15 23 22Z" transform="rotate(120 24 24)"/>
+    <path d="M23 22C16 22 10 18 10 12C10 7 14 5 18 7C24 9 27 15 23 22Z" transform="rotate(240 24 24)"/>
+  </g>
+</svg>

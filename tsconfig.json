@@ -23,7 +23,7 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [
@@ -34,5 +34,5 @@
     ".next/dev/types/**/*.ts",
     "vitest.config.mts"
   ],
-  "exclude": ["node_modules", "archieve"]
+  "exclude": ["node_modules"]
 }

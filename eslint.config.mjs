@@ -6,17 +6,6 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
 
-  // Tambahan dari Claude: Mematikan aturan react-hooks/refs khusus untuk folder projects
-  {
-    files: ["features/projects/**/*.tsx"],
-    rules: {
-      // dnd-kit returns plain values (transform, isDragging, attributes) and setter
-      // callbacks that the static heuristic mistakes for refs. Refs are never read
-      // during render here, so the rule is disabled for this folder only.
-      "react-hooks/refs": "off",
-    },
-  },
-
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

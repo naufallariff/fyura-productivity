@@ -1,36 +1,80 @@
-# Fyura Productivity Engineering Guide
+# Fyura Workspace — Agent Guide
 
-Fyura is a single-user productivity workspace built with Next.js 16 App Router, Cache Components, React 19, TypeScript strict mode, Tailwind CSS v4, Drizzle, Supabase PostgreSQL, Auth.js v5, TanStack Query v5, dnd-kit, and Zod v4.
+## Project state
 
-## Living documentation
+Fyura is a personal, modular workspace. The first product scope runs from user/profile preferences through Daily Tracker, Weekly Scheduler, Project Tracker, Job Tracker, and the Dashboard (built last). Finance, personal notes/learning, private room, and Google Workspace are marked “coming soon” and are out of scope. Much of the previous UI was removed from the working tree; inspect existing backend/security code as source material, and do not recreate deleted UI from memory. Preserve unrelated user changes and deletions.
 
-- Read @docs/PRD.md for product workflows, functional requirements, and acceptance criteria.
-- Read @docs/SRS.md for architecture, security, design, motion, and performance contracts.
-- Consult @docs/REFACTOR-STATE.md for verification evidence and outstanding work.
-- Use @server/db/schema.ts as the database schema reference.
+## Current checkpoint - 28 November 2026
 
-## Engineering boundaries
+Start new sessions here, then read the owning documents below. Re-inspect source for drift; this checkpoint records the last verified state, not a live database or running-server guarantee.
 
-1. Keep `domain/` pure TypeScript with no framework, I/O, or higher-layer imports.
-2. Scope user-owned queries in `server/db/` with `withUser()` and transaction-local `app.user_id`. Apply and force RLS on owned tables. Preserve the narrow sign-in identity bootstrap.
-3. Use `server/services/` for use cases and stable `DomainError` codes.
-4. In `features/`, authenticate, strictly validate with Zod v4, and enforce `consumeRateLimit()` for server actions. Return `ActionResult<T>`. Use the shared TipTap editor and server-side `sanitizeHtml()` for rich text. Use the AES-256-GCM column cipher for sensitive private fields.
-5. In `app/`, use `connection()`, `requireUser()`, and Suspense for request-time work. Pass derived dates into render.
+- **Implemented:** backend CRUD/services/RLS baseline; shared UI foundation including login, shell, profile/settings, appearance modes, glass, shared input/select/dropdown, and public `/foundation` studio. Weekly Scheduler now has its own authenticated page and CRUD editor; other main module pages remain placeholders. Do not rebuild the foundation from zero.
+- **Visual direction:** preserve the approved creative hero and compact companion, full-width balanced desktop, neutral/frost working surfaces, reference-palette background, deliberate dark mode, lime and deep red-pink accents. Deep pink uses white type. FigCraft is rough context only. Logo is a non-letter three-petal flow symbol, not an F monogram; its SVG source is `src/app/icon.svg`.
+- **Verified:** previous build and public foundation checks; current typecheck/focused lint, 15 offline tests and one isolated live photo integration test. Owner completed Google login; authenticated Weekly renders 70 entries. Profile save and settings save/reload passed in that real session. Avatar preparation/round preview was checked; real-owner photo save was intentionally not exercised with a synthetic image. Full OAuth round-trip automation remains unverified. Never introduce an auth bypass.
+- **Confirmed next order:** finish real-account foundation verification, then Weekly Scheduler, Daily Tracker, Project Tracker, Job Tracker, Dashboard last. The owner selected Weekly Scheduler before Daily Tracker.
+- **Confirmed product decisions:** no date-specific weekly exceptions in this phase; deviations are recorded as actual time blocks. Daily comparison uses unique elapsed time as its primary measure, avoiding double-counted overlaps. Total recorded block duration may be secondary, clearly labeled.
+- **Weekly batch:** seven responsive day cards, independent times, optional category, add/edit/delete, weekday filtering and non-blocking overlap warnings (including Sunday-to-Monday crossings). `/foundation` includes reference entries with in-memory edits only. Authorized migration `0003_weekly_schedule_reference.sql` was applied through Drizzle after real login; read-only checks confirmed 70 entries, 10 per weekday. Titles/cells are preserved with no inferred categories. Ten is source data, never a daily UI limit.
+- **Profile photos:** migration `0004_profile_photo.sql` was applied through Drizzle. Avatar display is circular. Client prepares a 256px WebP before upload; server validates/re-encodes, removes metadata, and caps stored output at 64 KiB. Original is never uploaded/stored. Binary lives in owner-protected users columns, excluded from profile/layout JSON; private authenticated image endpoint has no-store responses. See backend/frontend handbooks.
+- **Latest correction:** no emoji in Weekly titles/cards, no “10 entries” count below weekday headings, no table layout. Migration 0005 was applied to clean seeded titles; API writes normalize emoji away. The owner requested research/explanation of long-card alternatives before further composition changes; proposals are in DESIGN, no new layout has been selected.
+- **Next batch:** discuss long-card options, owner review of Weekly UI and real-owner photo choice; complete authenticated Weekly mutation review without changing seed data just for tests, then Daily Tracker. A stale JWT referring to a missing database account now resolves as signed out; database outages still surface as errors.
+- **Closeout rule:** update owning status docs, commit the intended batch, then refresh Codebase Memory MCP and verify completion. Both UI/backend workflows record this required order. Preserve unrelated uncommitted work and do not push without authorization.
+- **Guardrails:** do not read/change `.env.local`; no new database reset or migration rewrite. Keep browser-only timer/checkmarks separate from actual time blocks. Preserve unrelated user changes.
 
-Use the three-layer OKLCH system with Light and Dark modes, a two-surface glass cap, a 4 px and 8 px spacing grid, and compositor-friendly motion. Keep the command palette and theme toggle immediate. Follow @.agents/rules/00-token-governance.md for file exclusions and scoped inspection.
+## Read by task
 
-## Verification and commits
+- Product behavior and scope: [docs/product-requirement-document.md](docs/product-requirement-document.md)
+- Personal visual preferences: [docs/product-persona.md](docs/product-persona.md)
+- Consolidated visual specification: [docs/frontend/DESIGN.md](docs/frontend/DESIGN.md)
+- UI batch workflow: [.agents/workflows/ui-refactor-batch.md](.agents/workflows/ui-refactor-batch.md)
+- Backend and schema workflow: [.agents/workflows/backend-module.md](.agents/workflows/backend-module.md)
+- Backend architecture, API, schema and migration operations: [docs/backend/README.md](docs/backend/README.md)
+- Applicable scoped rules: `.agents/rules/`
 
-- On Windows run `pnpm.cmd typecheck`, `pnpm.cmd lint`, `pnpm.cmd vitest run`, and `pnpm.cmd build` in that order. Use `pnpm` on other platforms. Run focused browser or database checks as applicable and log gaps in the tracker.
-- Use Conventional Commits. Add a blank line followed by `Co-authored-by: OpenAI Codex <codex@openai.com>` to each commit message.
-- Immediately after each commit, run `index_repository` on the codebase-memory MCP for this repository.
+## Operating contract
 
-<!-- BEGIN:nextjs-agent-rules -->
+1. Establish the exact feature, existing behavior, source of truth, and acceptance conditions before changing code. Inspect the owning implementation and its callers. Separate observed facts, inferred behavior, and unresolved product decisions.
+2. First settle the shared data model for all in-scope modules. Then work module by module in small batches: finish that module's backend/API before UI integration. Build Dashboard last, after its source modules and metrics are defined.
+3. Use the owner's latest reviews and approved creative compositions as the visual authority. FigCraft is a rough reference for possible modules/content, not a binding design or composition baseline. Inspect relevant supplied images and consult FigCraft when available/useful; do not block routine creative work because its tools are unavailable. Ask only when a missing product/interaction decision changes behavior or durable data.
+4. Prefer clear module ownership and Separation of Concerns. Keep feature-specific services together by domain; keep genuinely shared hooks and components in shared locations. Follow the architecture already in the repository unless it demonstrably conflicts with the product or security requirements.
+5. Treat schema and public API decisions as durable. The user reports the new Supabase database is empty and the old application data is disposable; verify the active target before destructive actions. Once the new schema is agreed, the user has authorized replacing the old Drizzle migration set with a clean baseline. Preserve the security model deliberately in the new baseline; do not delete/mutate the active database or migration files before the reset/rebuild step is underway.
+6. Keep security and performance contracts intact. Read `.agents/rules/architecture-security.md` and consult `.agents/rules/performance.md` only for concerns relevant to the current change. These rules preserve known design intent; verify runtime behavior before claiming it is currently secure or fast.
+7. Test the changed behavior and direct dependencies only. Keep the suite focused; avoid rerunning unrelated checks that have already passed. Report only material failures, gaps, or verification evidence.
+8. Do not invent repository state, production data, user choices, FigCraft details, or test results. Ask when a missing decision changes persisted data, externally visible behavior, or an important design choice. State low-risk assumptions and proceed.
+9. Use web research only when the user has enabled it or requested it. Otherwise use repository evidence and established engineering knowledge; state when a current external fact could not be verified.
 
-## This is NOT the Next.js you know
+## Naming and architecture
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+- Use the repository's actual framework and conventions. The current source indicates Next.js App Router, TypeScript, PostgreSQL, and Drizzle; verify the owning files before relying on this.
+- Use one consistent module name across domain, schema, service, validation, and UI. Avoid ambiguous catch-all folders such as `misc` or `helpers` when the responsibility belongs to a module.
+- Keep pure domain decisions independent from database/network/framework code. Keep persistence access behind server-side repositories or the established data-access boundary.
+- Prefer straightforward composition over speculative layers, abstractions, or dependencies.
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+## Skills and reference lenses
 
-<!-- END:nextjs-agent-rules -->
+- Apply `.agents/skills/clean-code/SKILL.md` when changing or reviewing code.
+- Apply `.agents/skills/ui-ux-pro-max/SKILL.md` when designing, building, or reviewing UI; use its local data/scripts as needed.
+- Apply the project architecture/security and performance rules for backend boundaries and optimization decisions. Do not reference a skill path that is absent from the working tree.
+
+## Current database facts
+
+Product data constraints: Daily Tracker stores time blocks only, with no activity status. Its agenda widget previews the selected day's Weekly Scheduler entries with functional checkboxes stored only in browser storage and reset weekly. Checkmarks are independent of time blocks. Timer history uses browser storage with weekly reset (Monday 00:00 in the user timezone by default); neither widget writes to the database. Weekly Scheduler has independently timed entries and no fixed daily activity count; its source table does not dictate the UI. Job Tracker uses job_applications for current records and job_application_events for dated timeline events. Checklist checkmarks stay separate per date within the current week; expired browser state is cleared before display on the next visit if the app was closed at the weekly boundary. Never read or modify `.env.local`; the user manages its current values locally.
+
+The old migration chain has been replaced with a fresh 15-table baseline: `drizzle/0000_pink_logan.sql` and `drizzle/0001_security.sql`. Active definitions are in `src/server/db/schema.ts`; old definitions remain commented in `docs/archive/legacy-schema.ts.txt` for reference only. See `docs/backend/README.md` for fields, relationships, security and integration gaps. Both baseline migrations and subsequent appearance migration `drizzle/0002_lame_lady_mastermind.sql` were applied through Drizzle on 2026-11-28. At baseline initialization, Supabase MCP read-only checks confirmed 15 empty tables and owner policies; current contents must not be inferred from that receipt; RLS is enabled on all tables and forced on the 14 feature tables. Backend modules have been rebuilt under `src/server/modules` with strict schemas, explicit repositories and services; HTTP routes live under `src/app/api`. Deferred modules have no callable endpoint. See `docs/backend/README.md` for the active contract. Never inspect `.env.local`; the user manages secrets locally.
+
+## Active source layout
+
+All application source is under `src/`: `app/api` for HTTP adapters, `server/modules/<module>` for schemas/repositories/services, shared backend infrastructure in `server/{auth,config,core,db,http,observability}`, and preserved translations in `shared/i18n`. The alias `@/` resolves to `src/`. Do not recreate the retired root-level features/domain/client/views/models/hooks folder split. Module input schemas are transport-independent; authentication and request-origin checks happen in HTTP handlers, while services require the trusted user ID and set transaction-local RLS identity.
+
+CRUD is available for categories, time blocks, weekly agenda, projects/columns/tasks/task checklists/labels, job applications/events and dashboard widgets. Profile and preferences use current-user endpoints. Deferred functionality is removed from active code; recover historical implementations from Git only as reference. Test the changed modules and dependencies; database smoke checks use isolated temporary users, never a development auth bypass.
+
+## UI foundation
+
+The current visual specification is `docs/frontend/DESIGN.md`. Preserve the owner-approved vivid hero, with lime/yellow-green and red-pink accents. Deep pink surfaces use white foreground with measured contrast. The latest correction requires more neutral working surfaces, restored clear/frosted glass and the reference-palette background, plus a deliberately balanced dark mode. Use one identity without per-color bundles. Every nested surface (input, menu, keycap, note) owns its foreground/background pair; dark text on dark surfaces is forbidden. Use shared Input/Select/Field components with consistent alignment and keyboard behavior. FigCraft is a rough reference, not a binding baseline. The approved creative hero and latest owner review take priority; do not claim a fresh FigCraft inspection when unavailable. Persisted `themeBundle` is legacy compatibility only.
+
+Foundation design references: FigCraft 202/3895 (tokens), 5915/5120 (components), 27873/28006 (shell), 1436 (login), 27844 (profile), 28093 (settings). Desktop is full width with small outer gutters and balanced density; do not constrain the workspace to a centered narrow container. See `docs/frontend/DESIGN.md` for the implementation contract and verification limits.
+
+Public `/foundation` is a component studio without account data or an auth bypass. `/settings`, `/profile` and future module pages require the real account. Appearance values use shared validated schemas; signed-in saves go through the existing authenticated preference API. Local studio previews change only browser appearance. Sensitive data must never be placed in appearance cookies.
+
+## Documentation ownership
+
+Keep the active product PRD and persona at the root of `docs/`. Backend documentation is consolidated in `docs/backend/README.md`; frontend design and implementation records are consolidated in `docs/frontend/DESIGN.md`. Source product notes, weekly seed data and historical schema references live under `docs/archive/`. Update these owning documents instead of adding overlapping guides at the docs root. Archived sources do not override current product decisions.

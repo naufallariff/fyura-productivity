@@ -1,0 +1,197 @@
+# Fyura Workspace — Product Requirements
+
+## 1. Product overview
+
+Fyura Workspace is a private, personal workspace for tracking productivity, projects, learning, career activity, personal records, and selected Google Workspace data. It is designed for one person's work and planning; it is not a team collaboration product unless a later requirement says otherwise.
+
+The first product scope runs from the user/profile foundation through Daily Tracker, Weekly Scheduler, Project Tracker, Job Tracker, and the Dashboard. Build the Dashboard last because its widgets depend on data and metrics from the other modules.
+
+## 2. Product principles
+
+- Keep each module understandable and independently changeable. Reuse shared behavior where it has the same meaning; do not force unrelated features into generic abstractions.
+- Separate presentation, domain rules, persistence, and external integrations. Use names that identify the module and responsibility.
+- Treat the existing backend, authentication, security, and performance work as valuable context. Inspect and preserve working contracts; change them only when an identified requirement needs it.
+- Use the latest owner review and approved creative compositions as visual authority. FigCraft is a rough reference for module/content context, not a binding layout. Supplied images and sketches do not establish unconfirmed interaction or data requirements.
+- Prefer Apple Human Interface Guidelines, clear hierarchy, confident vivid color, soft liquid/glass surfaces, and Apple-like typography. Use these as visual direction, not as a reason to reduce readability or accessibility.
+- Prefer native, established select/dropdown and search patterns. Do not invent a visually unrelated search control for an individual page.
+- Use performance techniques when the measured or expected shape of the feature calls for them; the catalogue in `.agents/rules/performance.md` is a decision aid, not a checklist.
+
+## 3. Delivery boundary
+
+### In-scope product foundation and modules
+
+The target scope includes user identity/profile/preferences; Daily Tracker; Weekly Scheduler; Project Tracker; Job Tracker; Dashboard (implemented last); and the shared login, navigation, search, theme, and settings needed by these pages.
+
+#### User, profile, and preferences
+
+- Authenticate with the currently configured Google OAuth/allowlist flow unless a separate auth redesign is agreed.
+- Store the application profile (email, display name, locale, timezone) and durable preferences such as theme mode, background, typography and density. Keep fixed key bindings in code until user-editable bindings are required.
+- Settings should be typed and validated. Use structured columns for stable preferences rather than an unvalidated catch-all JSON object.
+- Profile photo: accept JPEG/PNG/WebP up to 10 MiB locally; prepare a center-cropped 256px WebP before uploading. Server validates and re-encodes, strips metadata and stores at most 64 KiB, never the original. Display circular avatars with initials fallback; allow preview/cancel, save and remove. Photo data is private to the authenticated account and excluded from ordinary profile JSON.
+
+#### Dashboard (implement last)
+
+- Show user-selected widgets backed by data from implemented modules, such as focus time, productivity measures, project progress, and job-application status.
+- Let the user arrange and resize widgets on a flexible grid (12 columns or a justified equivalent). Persist widget selection/configuration and placement per user.
+- Compute widget metrics from source module data. Do not store duplicate KPI totals unless measured scale later requires a cache with a clear invalidation policy.
+- Do not implement finance, investment, budget, notes, learning, private-room, Gmail, or Calendar widgets while their source modules remain “coming soon.”
+
+Agree the shared data model before implementation. Then finish each module in reviewable batches, with its backend/API ready before UI integration. Existing local schema is context to review, not the new schema specification.
+
+### Out of current scope (“coming soon”)
+
+These groups are deferred and must not be implemented without a later scope change:
+
+- **Personal finance:** finances, investments, goals, and budgets.
+- **Personal notes:** notes, journal, learning, and tadabur.
+- **Private space:** bad-habit tracking and related private journaling. The detailed psychological model needs research and a separate requirement decision.
+- **Google Workspace:** Gmail and Calendar integration.
+
+## 4. Job Tracker requirements
+
+### 4.1 Purpose
+
+Let the user record applications, review their current pipeline, see upcoming follow-ups, and retain application details and post-mortem notes.
+
+### 4.2 Information to preserve
+
+The current personal tracker has approximately nine records. The source fields are:
+
+- company and role
+- work arrangement (WFO/WFH) and location/area
+- job listing URL and job-description archive URL
+- submitted CV version
+- expected salary
+- submission date and current status
+- next follow-up date
+- recruiter name/contact
+- notes and post-mortem
+
+The product may group or rename fields to make entry and reading clearer. It must not silently discard information during migration. Before a real data import, map every source field to a destination field or explicitly mark it as intentionally omitted with the user's agreement.
+
+### 4.3 User-visible capabilities
+
+The FigCraft Job Tracker design (`figcraft://node/10259`) currently shows:
+
+- application KPI cards
+- table and Kanban view choices
+- add-application action
+- search, filter, sort, and column/view controls
+- follow-up queue
+- career activity summary
+- archive access
+
+These are design-observed elements, not all confirmed behavior. For each implementation batch, inspect the node and relevant reference images, compare them, and ask the user only when the difference changes behavior, information architecture, or a consequential visual choice.
+
+### 4.4 Data and history
+
+Use `job_applications` for application details, current status, submission date, next follow-up date, recruiter contact, and notes/post-mortem. Use `job_application_events` for dated events belonging to an application, such as application submission, status changes, and follow-ups actually performed. Table and Kanban views read the current application records; application details can show an event timeline. Update the current status and its corresponding event in one transaction. Derive supported metrics from these records without inventing history during spreadsheet import. Enforce ownership for both tables and their relationship.
+
+Exact status names, status transitions, required/optional fields, salary representation/currency, recruiter contact format, and import mapping remain open decisions. Do not guess them into a public API or irreversible schema.
+
+## 5. Productivity requirements (in scope)
+
+### 5.1 Daily Tracker
+
+The Daily Tracker persists **time blocks only in the database**. It summarizes recorded blocks over a selectable period, shows time allocation by activity category, and compares unique elapsed time with the previous day. Unique time is the primary measure: overlapping blocks must not count the same elapsed minute twice. Total recorded duration can appear as a separately labeled secondary detail. The UI must name the measure being compared; do not label raw time as a general productivity score.
+
+Activity categories are user-managed data shared by Weekly Scheduler and Daily Tracker. A user can create, rename, recolor, reorder, and archive categories; archived categories remain available to interpret older time blocks. Focus-time summaries, if included, are calculated from time blocks in categories marked as focus. There is no separate day record or focus-session record in Daily Tracker.
+
+The rough layout direction is:
+
+1. Four balanced KPI cards.
+2. A three-column workspace with approximate `1:3:1` proportions: mini calendar and time allocation; a full time-block calendar; a focus timer widget and a compact preview of today's weekly agenda.
+3. A history area with time-block history and a notes-history card visibly marked “Coming soon.” Notes, Journal, Learning, Tadabur, and idea capture are out of current scope, so this card has no data source or persistence yet.
+
+The calendar image references under `ui-references/ref-ui/calendar-*` are visual references. The FigCraft node `9944` is a rough design direction and may evolve. There is no separate daily-record/status table in the current data scope; illness, holiday, or out-of-home status is not required as persisted data.
+
+Focus timer presets and a manual duration are desired as a standalone widget. Timer history uses browser storage only and resets weekly. It creates no database records or time blocks. Application time metrics use recorded time blocks.
+
+The daily agenda widget previews the selected day's Weekly Scheduler entries with functional checkboxes. Checkmarks use browser storage only, scoped by user, local date, and agenda-entry ID, and reset weekly. Each date has separate checkmarks, so checking Monday does not check Tuesday. They do not enter the database or change time blocks. They are a temporary personal aid describing the intended agenda, not evidence that an activity actually happened. Checklist input must never be used as a source for actual-activity or productivity metrics; entered time blocks are the source of truth.
+
+Weekly browser-storage reset uses Monday 00:00 in the user's configured timezone as the default week boundary. Retain only the current week's checkmarks and timer history. Check the week on widget initialization, before storage access, when a browser tab regains focus, and while the page remains open across the boundary. Browser storage does not expire by itself: if the app is closed at the boundary, discard expired records on the next visit before displaying them. This state belongs to that browser/device and is not synchronized across devices.
+
+Time blocks record activities that have already happened or are underway, using their entered start/end times. For example, the user can record a past exercise interval or a current work interval from 08:00 to 10:00. An end time later than now is allowed for an ongoing activity. Time blocks have no planned/in-progress/completed status and do not complete agenda items. Time-block history lists these records; it is not a status-transition log.
+
+### 5.2 Weekly Scheduler
+
+Store an editable weekly agenda whose entries can be added, edited, removed, and moved in time. Initial data is in [archived weekly source](archive/data-weekly-schudler.md). Its tabular format is an import/source format, not a UI layout requirement. Store one row per agenda entry with a weekday, title, start time, and end time. Each entry has its own time range; there is no fixed slot grid, shared set of time rows, or limit of ten activities per day. A day may contain any number of entries. Daily Tracker reads the selected weekday's entries as a compact preview with functional checkboxes stored in browser storage and reset weekly. FigCraft node `9324` and `ui-references/ref-ui/weekly-schudler-*` are design references. Design a readable non-table presentation that accommodates short and long daily agendas.
+
+### 5.3 Project Tracker
+
+The intended project experience includes flexible drag-and-drop work organization informed by Trello and Notion, useful project KPIs, and a relevant upcoming-work summary. FigCraft node `10098` and `ui-references/ref-ui/project-ref*` are references. Only actions supported by an agreed project workflow should be implemented.
+
+## 6. Workspace shell and visual direction (in scope)
+
+- The sidebar may expand and collapse, with a tree of modules. Dashboard is a top-level destination; module pages sit under their module.
+- The proposed floating navigation bar has breadcrumb/context on one side and account, notifications, search, and theme controls on the other. Hide-on-scroll and reveal-on-scroll-up are desired behaviors to validate against accessibility and usability.
+- Search should open a coherent command/search experience. Keyboard shortcuts belong in settings; do not display an unimplemented shortcut hint.
+- Light mode is the default; dark mode is available. Theme motion should be smooth, brief, and respect reduced-motion preferences.
+- Preserve the approved vivid hero and lime/red-pink accents, balanced by neutral working surfaces, clear/frosted glass, the reference-palette background and a deliberately composed dark mode. No separate per-color themes. Every inset/control owns a readable text/background pair. Shared input/select/dropdown design and alignment are specified in [frontend/DESIGN.md](frontend/DESIGN.md).
+- Liquid/glass styling, soft motion, subtle dimensional depth, and expressive color are personal visual preferences. Keep contrast, legibility, responsive behavior, and interaction feedback ahead of decorative effects.
+- Login reference: `figcraft://node/1436`.
+
+## 7. Quality requirements
+
+- Validate input at server boundaries and keep domain rules separate from transport and persistence.
+- Protect user-owned data with the established authentication, ownership, and database-policy model. Do not weaken security to make a UI flow convenient.
+- Select performance measures per feature. Avoid adding caching, memoization, background jobs, edge execution, or client state libraries without a concrete need and invalidation/lifecycle plan.
+- Keep the UI keyboard accessible, responsive, readable with long content, and respectful of reduced motion.
+- Verify only the changed behavior and its direct dependencies. Do not rerun already successful unrelated checks without a reason.
+
+## 8. Confirmed decisions and remaining product questions
+
+Confirmed on 28 November 2026:
+
+- Build Weekly Scheduler before Daily Tracker. Keep Project Tracker, Job Tracker, and Dashboard afterward, with Dashboard last.
+- Weekly Scheduler stores a recurring weekday pattern. Date-specific exceptions are out of this phase; record what actually happened in time blocks.
+- Daily comparison uses **unique elapsed time** as its primary metric. Overlapping intervals are not counted twice. Total block duration may be secondary and explicitly labeled.
+- Agenda checkmarks and timer history remain browser-only with Monday 00:00 weekly expiry in the user timezone. They never determine actual activity or time metrics.
+- Retain existing Google/NextAuth allowlist authentication and internal owner UUID. Do not reopen this as an undecided provider selection.
+- User-owned category data and the application/event model are already implemented in the backend. Remaining UI choices must not be mistaken for an unbuilt data model.
+
+Questions to resolve only in the relevant module batch:
+
+1. Weekly Scheduler: the owner chose non-blocking overlap warnings and authorized archive initialization. Migration 0003 was applied through Drizzle after login and target/owner verification; 70 entries were confirmed, with all titles preserved and category unset. Next is owner UI review and authenticated mutation review.
+2. Daily Tracker: settle default viewing period, time-entry interaction and explanatory labels for unique time versus total recorded duration. These are presentation details on an existing metric contract.
+3. Project Tracker: agree the initial board/column template and whether initialization creates those columns automatically.
+4. Job Tracker: confirm actual spreadsheet mapping, status vocabulary, salary representation and follow-up behavior before importing. Source record counts are historical context, not verified current data.
+
+Do not re-ask settled decisions unless the user changes them. Suggestions above are not approvals to change stored data or seed an account.
+
+## 9. Reference index
+
+- Product source document: this file.
+- Personal visual preferences: [Product persona](product-persona.md).
+- Repository operating instructions: [AGENTS.md](../AGENTS.md).
+- UI design reference: `ui-references/` and the FigCraft nodes listed above.
+- Current schema: `src/server/db/schema.ts`; [backend contract and integration status](backend/README.md); fresh baseline SQL under `drizzle/`. Historical definitions are commented in `docs/archive/legacy-schema.ts.txt`.
+
+## 10. Delivery checkpoint and continuation
+
+| Area             | Current state                                                                                    | Next work                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Backend/schema   | Implemented against the 15-table baseline and appearance migration                               | Inspect owning module and run focused checks when integrating it                            |
+| Foundation       | Implemented; real-session profile/settings saves checked; circular compressed avatar added       | Owner chooses/tests real profile photo; full OAuth round-trip automation remains unverified |
+| Weekly Scheduler | API-connected UI implemented; migration 0003 applied; 70 seeded entries rendered in real session | Owner UI and authenticated mutation review, then Daily Tracker                              |
+| Daily Tracker    | Backend/API ready; module UI not built                                                           | Time blocks, unique-time summary, weekly agenda preview, local timer/checkmarks             |
+| Project Tracker  | Backend/API ready; module UI not built                                                           | Boards/columns/tasks and task details                                                       |
+| Job Tracker      | Backend/API ready; module UI not built                                                           | Applications/timeline and deliberate spreadsheet mapping                                    |
+| Dashboard        | Backend endpoints exist; UI deferred                                                             | Build last from verified source metrics                                                     |
+
+This is a continuation checkpoint, not permission to reset infrastructure or recreate removed legacy UI. Continue from current source. Preview URLs/ports are session-local and must be verified before claiming the server is running.
+
+Suggested prompt for a fresh chat:
+
+> Read AGENTS.md's current checkpoint, then docs/product-requirement-document.md, docs/product-persona.md, docs/frontend/DESIGN.md, docs/backend/README.md and the applicable UI/backend workflows. Continue with Weekly Scheduler after checking foundation authentication readiness. Its backend already exists. Use the approved creative design, neutral/frost working surfaces and full-width layout; FigCraft is rough context only. No date exceptions or fixed slot count. Read docs/archive/data-weekly-schudler.md for initialization context, but do not silently import. Keep Daily Tracker's primary metric unique elapsed time and its widgets browser-only. Never inspect .env.local. Ask only unresolved questions that affect data or behavior.
+
+### Learning and context prompts for the next discussion
+
+Latest batch (28 November 2026): seven non-table day cards, weekday filtering, CRUD forms, category selection, explicit next-day ending and overlap warnings are implemented. The public foundation preview uses archived entries and temporary in-memory edits, never account data. Preview add/edit/delete and an eleventh entry were exercised. After owner login, migration 0003 initialized 70 entries and authenticated rendering passed. Profile save and settings save/reload passed. Circular profile photos use client/server compression; migration 0004 was applied and isolated live photo upload/read/delete/security tests passed. Fifteen focused offline tests and typecheck/lint passed. The real-owner photo was not overwritten by a test. Missing-account sessions return to login. Closeout order is in both workflows: update status documents, commit, refresh Codebase Memory MCP.
+
+- Explain the data flow from weekly schedule schema through repository/service/API/UI into Daily Tracker's agenda preview. Show why a checked agenda is not an actual time block.
+- Demonstrate unique elapsed time with overlapping blocks and explain how user timezone and day boundaries affect the comparison.
+- Explain weekly browser-storage expiry for timer/checkmarks, including a tab left open at Monday 00:00 or an app reopened after the boundary.
+- Archived schedule mapping: Monday–Sunday map to weekdays 1–7; each cell becomes an entry; `04:30–05:45` maps to minutes 270–345; `endDayOffset=0`, `categoryId=null`. All 70 titles (including emojis and the English Academy asterisk) stay unchanged, including adjacent repeated weekend activities. Overlap feedback is settled: warn without blocking save. Migration 0003 was applied through Drizzle on 28 November 2026.
+
+Latest owner correction: Weekly cards and activity titles have no emoji and no entry count below weekday headings. Migration 0005 cleaned the seeded titles; future API writes normalize titles to plain text. Historical source/seed migration stay unchanged. Research and explain long-card alternatives before selecting a new non-table layout; see DESIGN.
