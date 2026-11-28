@@ -41,3 +41,12 @@ If a step is blocked, state the exact remaining step; never claim a commit, migr
 ## Current continuation
 
 All in-scope module CRUD APIs exist. Weekly pocket notes are approved, and Daily UI now uses existing time-block/category/summary/weekly APIs with no new schema or migration. Preserve applied migrations 0000–0005. Daily uses `uniqueMinutes` as primary; timer/checkmarks stay browser-only. Daily implementation is complete; its optional visual review does not gate continuation. Project UI and atomic initialization/order endpoints are implemented; next is Job Tracker, Dashboard last. Full OAuth and this batch's live write/RLS smoke remain unverified. The DB-smoke env-file loader was rejected by automatic approval review; do not retry it without explicit new authorization. Never reset the database or manually inspect/change `.env.local`.
+
+## Job Tracker handoff
+
+- Project implementation checkpoint: `090ad0d`, branch `refactor/v2-ui-architecture`. Its post-commit Codebase Memory refresh succeeded; index was ready with four historical SQL files partially parsed. No push occurred. Recheck Git/server/session rather than treating this receipt as live state.
+- Continue Job Tracker, Dashboard last. Preserve Foundation, Weekly, Daily and Project. Optional visual review of completed modules must not block continuation.
+- Read PRD 4.5 for the prepared unanswered decisions and PRD 10 for the current new-chat prompt. Inspect Job source/schema/services/API/callers and the actual import source before asking; preserve existing contracts and do not treat recommendations as approvals.
+- Inspect Job FigCraft node 10259 and relevant available local images before UI implementation. No fresh Job visual inspection is claimed by this handoff. Keep balanced card spacing and explicit light/dark foreground/background pairs, including nested controls and secondary text.
+- If localhost/browser is unavailable, continue independent source/design/implementation work and record verification limits. Resolve only the decisions that affect the pending behavior/data; do not pause unrelated work. Never bypass authentication or present fixtures as real-account verification.
+- Do not auto-import records, invent history, silently reschedule follow-ups or send messages. Import requires actual source mapping and duplicate handling. Keep the env-file/reset/migration/reference-file guardrails and the required documentation -> commit without push -> completed codebase-index refresh order.

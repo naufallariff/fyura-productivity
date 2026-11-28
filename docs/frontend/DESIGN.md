@@ -388,3 +388,9 @@ Verification: 15 offline tests cover metrics/date boundaries/archive/completion 
 The existing dev server at localhost:3000 was reachable outside sandbox isolation. Anonymous `/projects` and `/daily-tracker` returned 307 to login. The existing Playwright profile was busy and native Computer Use unavailable, so the owner's real browser session and authenticated Project mutations were not checked. No direct DB test, migration, real-account mutation, full shell/Inter visual check, full accessibility/zoom audit, production build or device performance profiling is claimed. The historical env-loader rejection remains in force. Next: Job Tracker, resolve its mapping/status/follow-up decisions in that batch.
 
 Anonymous HTTP checks for the three new initialize/move-card/move-column routes returned 401 on the running Next server; no cookie or valid mutation data was sent.
+
+### Project closeout receipt and Job handoff
+
+Project implementation commit: `090ad0d` on `refactor/v2-ui-architecture`. The post-commit Codebase Memory refresh returned succeeded; the index was ready and the working tree clean. Four historical migration SQL files have partial parse coverage. This receipt does not verify the next session's server/login or live database state. No push occurred.
+
+Job Tracker is the next implementation batch; Dashboard stays last. Preserve all implemented modules. Owner reminder applies to Job too: balanced card spacing/proportions and explicit readable foreground/background pairs, including muted text and nested controls, in both modes. The Job FigCraft reference is node 10259; no fresh Job inspection is claimed in this documentation handoff. Current questions and the copyable new-chat prompt are owned by PRD sections 4.5 and 10. Routine design work and source inspection continue when browser/server access is unavailable; record the resulting verification gaps.
