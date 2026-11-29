@@ -43,6 +43,13 @@
       "when": 1795860995982,
       "tag": "0005_plain_weekly_titles",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795914516926,
+      "tag": "0006_spooky_kabuki",
+      "breakpoints": true
     }
   ]
 }

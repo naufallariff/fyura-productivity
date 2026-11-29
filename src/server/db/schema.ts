@@ -322,7 +322,27 @@ export const projectTaskLabels = pgTable(
   ],
 );
 
-// Status vocabulary and salary input format will be mapped from the spreadsheet; no invented enum.
+// Editable vocabulary; application/event text snapshots survive vocabulary removal.
+export const jobStatuses = pgTable(
+  "job_statuses",
+  {
+    id: id(),
+    userId: owner(),
+    name: text("name").notNull(),
+    outcome: text("outcome").notNull().default("open"),
+    position: integer("position").notNull().default(0),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex("job_statuses_owner_name_uq").on(t.userId, t.name),
+    check("job_statuses_name_chk", sql`char_length(btrim(${t.name})) between 1 and 80`),
+    check(
+      "job_statuses_outcome_chk",
+      sql`${t.outcome} in ('open', 'successful', 'unsuccessful', 'withdrawn')`,
+    ),
+    check("job_statuses_position_chk", sql`${t.position} >= 0`),
+  ],
+);
 
 export const jobApplications = pgTable(
   "job_applications",

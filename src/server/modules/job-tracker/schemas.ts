@@ -8,6 +8,7 @@ import {
   httpsUrl,
   listQuery,
   nonemptyPatch,
+  position,
 } from "@/server/core/validation";
 
 export const applicationsCreate = z
@@ -43,7 +44,33 @@ export const eventsCreate = z
     notes: text(10000),
   })
   .strict();
-export const eventsPatch = nonemptyPatch(
-  eventsCreate.omit({ applicationId: true, kind: true, occurredAt: true }),
-);
+export const eventsPatch = nonemptyPatch(eventsCreate.omit({ applicationId: true, kind: true }));
 export const eventsQuery = listQuery.extend({ applicationId: uuid.optional() }).strict();
+
+const statusOutcome = z.enum(["open", "successful", "unsuccessful", "withdrawn"]);
+export const statusCreate = z
+  .object({
+    name: title(80),
+    outcome: statusOutcome.default("open"),
+    position: position.default(0),
+  })
+  .strict();
+export const statusPatch = nonemptyPatch(statusCreate.extend({ outcome: statusOutcome, position }));
+export const statusQuery = listQuery;
+export const changeSchema = z
+  .object({
+    expectedStatus: title(80),
+    expectedFollowUpOn: dateOnly.nullable(),
+    changes: applicationsPatch,
+    occurredAt: instant,
+    notes: text(10000),
+  })
+  .strict();
+export const followUpSchema = z
+  .object({
+    expectedFollowUpOn: dateOnly.nullable(),
+    followUpOn: dateOnly.nullable(),
+    occurredAt: instant,
+    notes: text(9000),
+  })
+  .strict();

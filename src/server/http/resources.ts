@@ -9,7 +9,11 @@ import {
   taskChecklistService,
   labelsService,
 } from "@/server/modules/project-tracker/service";
-import { applicationsService, eventsService } from "@/server/modules/job-tracker/service";
+import {
+  applicationsService,
+  eventsService,
+  statusesService,
+} from "@/server/modules/job-tracker/service";
 import { widgetsService } from "@/server/modules/dashboard/service";
 import { DomainError } from "@/server/core/errors";
 
@@ -31,6 +35,7 @@ const resources: Record<string, Resource> = {
   "project-labels": labelsService,
   "job-applications": applicationsService,
   "job-events": eventsService,
+  "job-statuses": statusesService,
   "dashboard-widgets": widgetsService,
 };
 export function resource(name: string): Resource {

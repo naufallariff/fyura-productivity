@@ -37,3 +37,14 @@ export const eventsService = createCrudService({
   patchSchema: schemas.eventsPatch,
   querySchema: schemas.eventsQuery,
 });
+
+export const statusesService = createCrudService({
+  repository: repository.statusesRepository,
+  createSchema: schemas.statusCreate,
+  patchSchema: schemas.statusPatch,
+  querySchema: schemas.statusQuery,
+  afterUpdate: async (tx, userId, before, after) => {
+    if (before.name !== after.name)
+      await repository.renameCurrentStatus(tx, userId, before.name, after.name);
+  },
+});

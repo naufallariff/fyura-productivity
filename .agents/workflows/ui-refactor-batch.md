@@ -38,13 +38,13 @@ The owner requires this order after finishing each authorized batch:
 
 If a step is blocked, state the exact remaining step; never claim a commit, migration or index refresh succeeded without tool evidence.
 
-## Current continuation
+## Historical continuation - before Job delivery
 
 Weekly pocket notes are owner-approved; preserve them. Daily now has an authenticated today-first calendar, API CRUD/metrics, category quick-add/manager and local timer/agenda checks. Drag creation/move/resize opens a form before saving; keyboard/tap entry is always available. Daily implementation is complete and optional visual review does not block later modules. Project Tracker is implemented; continue Job Tracker and Dashboard last. Preserve opaque frosted overlays, transparent navbar, floating controls, circular avatars and ignored/untracked `ui-references/`. There are no date exceptions. Unique elapsed time is primary; local timer/checkmarks never create time blocks. See DESIGN for actual verification and open gaps.
 
 Keep the approved creative hero and companion, full-width layout, balanced neutral/frost surfaces, reference-palette backdrop, deliberate dark mode and lime/deep-pink accents. Deep pink uses white text. Nested controls/keycaps own their foreground/background pair. Reuse shared `Input`/`Select`/`Field`; verify keyboard operation, alignment, actual compiled blur and contrast in light/dark modes. The logo is an abstract brand mark from `src/app/icon.svg`, not an F glyph. FigCraft is rough context only.
 
-## Job Tracker handoff
+## Historical Project-to-Job handoff
 
 - Project implementation checkpoint: `090ad0d`, branch `refactor/v2-ui-architecture`. Its post-commit Codebase Memory refresh succeeded; index was ready with four historical SQL files partially parsed. No push occurred. Recheck Git/server/session rather than treating this receipt as live state.
 - Continue Job Tracker, Dashboard last. Preserve Foundation, Weekly, Daily and Project. Optional visual review of completed modules must not block continuation.
@@ -52,3 +52,17 @@ Keep the approved creative hero and companion, full-width layout, balanced neutr
 - Inspect Job FigCraft node 10259 and relevant available local images before UI implementation. No fresh Job visual inspection is claimed by this handoff. Keep balanced card spacing and explicit light/dark foreground/background pairs, including nested controls and secondary text.
 - If localhost/browser is unavailable, continue independent source/design/implementation work and record verification limits. Resolve only the decisions that affect the pending behavior/data; do not pause unrelated work. Never bypass authentication or present fixtures as real-account verification.
 - Do not auto-import records, invent history, silently reschedule follow-ups or send messages. Import requires actual source mapping and duplicate handling. Keep the env-file/reset/migration/reference-file guardrails and the required documentation -> commit without push -> completed codebase-index refresh order.
+
+## Current continuation - 29 November 2026
+
+Foundation, Weekly, Daily, Project and Job Tracker are implemented. Preserve them; Dashboard is next and last. Optional visual reviews are not gates. Job source is at authenticated `/jobs`; PRD 4.5 records settled owner decisions. Inspect source drift rather than rebuilding models.
+
+Job supports manual CRUD/archive/restore, table/board, configurable stages/classifications/order, review/confirmation with effective dates, timeline corrections and performed follow-ups. Salary stays text; URL overview is local host/path. No import/invented history/messages. Standard stages initialize only on explicit request. Removing choices preserves records; renaming preserves event snapshots. Follow-ups retain previous events and replace/clear the next schedule without erasing the application stage.
+
+Append-only Drizzle 0006 was applied after explicit owner permission for internal credential loading and project/ledger preflight. It adds job_statuses with forced RLS, owner policy and restricted grants. Read-only metadata confirms seven ledger entries and security configuration. No application/status seeds or live fixture writes. Never manually inspect/change .env.local, reset/reseed or rewrite migrations. The narrow 0006 authorization does not authorize the previously rejected DB-smoke loader.
+
+Verification: 24 offline tests, typecheck/focused lint and isolated mocked-API Chrome checks for core flows/table/board light/dark at 375-1920px. These are not authenticated/live write receipts. Next listens on 3000, but HTTP/browser could not connect; reverify server/session next time. FigCraft Job 10259 unavailable (7979 attachment refused); local palette/glass references inspected. Live CRUD/RLS, OAuth, production build, full accessibility/device profiling remain unverified.
+
+Preserve full-width liquid glass, floating controls, opaque frosted overlays, transparent navbar, balanced spacing and local text/background pairs. Never commit ui-references/test-results. Keep backend/API ready before UI, test direct dependencies and build Dashboard from source metrics; browser-only timer/checkmarks are not actual activity.
+
+Required closeout order remains: owning docs -> scoped commit without push -> Codebase Memory refresh after commit, wait for completion and report actual gaps. Find the Job commit via git log; prior Project checkpoint is 090ad0d and handoff 8126f7b.

@@ -87,19 +87,19 @@ These are design-observed elements, not all confirmed behavior. For each impleme
 
 Use `job_applications` for application details, current status, submission date, next follow-up date, recruiter contact, and notes/post-mortem. Use `job_application_events` for dated events belonging to an application, such as application submission, status changes, and follow-ups actually performed. Table and Kanban views read the current application records; application details can show an event timeline. Update the current status and its corresponding event in one transaction. Derive supported metrics from these records without inventing history during spreadsheet import. Enforce ownership for both tables and their relationship.
 
-Exact status names, status transitions, required/optional fields, salary representation/currency, recruiter contact format, and import mapping remain open decisions. Do not guess them into a public API or irreversible schema.
+The owner confirmed editable standard statuses, unrestricted transitions, confirmation before writes, flexible event dates, manual entry and free-text salary on 29 November 2026. Company/role/status remain required; other details stay optional. Recruiter contact stays bounded text. Import is outside this batch.
 
-### 4.5 Prepared decisions for the Job Tracker batch
+### 4.5 Confirmed Job Tracker decisions - 29 November 2026
 
-These questions are preparation, not answered requirements. Inspect the owning source and supplied job data before asking; do not re-ask anything the source or owner has already settled.
+The owner answered the prepared questions and delegated remaining routine decisions. Older unanswered questions are superseded by these decisions and explicit implementation choices.
 
-1. Status vocabulary and workflow: which statuses are actually used, which count as open/successful/unsuccessful/withdrawn for filters and metrics, and are moves unrestricted or constrained? Derive Kanban columns from the agreed vocabulary; do not invent status history.
-2. Timeline dates: retain the existing current-save-time status-change event, or allow the owner to enter a historical effective date? The latter changes the server contract and needs a deliberate design. Existing creation writes a NOTE, not an invented submission event.
-3. Follow-up: keep manual dates or define an automatic interval? When recording a completed FOLLOW_UP event, should the next date be cleared or replaced by a user-chosen date? Do not silently advance deadlines or send notifications/messages.
-4. First batch and import: manual entry first, or an explicitly requested spreadsheet import? Inspect the actual source, map every column, and agree duplicate handling before importing. The approximate nine-record count is historical, not current database evidence. UI work can continue independently of an undecided import.
-5. Salary: retain the existing free-text representation (recommended for the first slice), or require numeric amount/range, currency and pay period? Structured salary is a separate durable contract/migration decision. Recruiter contact already accepts bounded free text; avoid a new format restriction without a concrete requirement.
+1. **Stages:** standard Saved / Applied / Screening / Interview / Offer / Rejected / Withdrawn are offered through explicit setup. Add, rename, remove and order stages; moves are unrestricted. Each stage has an editable open/successful/unsuccessful/withdrawn classification; only Offer starts successful. No setup write on page load. Custom application status text is also accepted. Removing a choice preserves applications/history; unmatched values stay visible and unclassified. Renaming updates current matching labels atomically, retaining historical text without inventing a transition.
+2. **Confirmation and dates:** application edits have a review step. Status and event save together with a user-selected effective date/time in the account timezone. A past event date dates history, without replaying the current record. Creation retains its present-time NOTE and never invents submission history. Event dates/notes can be corrected with confirmation; correction/deletion does not replay current state.
+3. **Follow-up:** each performed follow-up is a separate event, preserving earlier events and previous/next schedule. Choose the next date or clear it explicitly; no automatic interval. Application stage stays separate, so following up does not erase Interview/Offer. Schedule changes in the application editor also record previous/next dates as a NOTE. No messages or notifications.
+4. **Entry and links:** manual only. Listing/archive accept HTTPS URLs, with a local host/path overview and safe external link. This is not fetched metadata, embedded content or a scraper. No import, sample records or inferred history.
+5. **Salary:** optional bounded free text for any currency, range, negotiable or unknown/blank. No conversion or calculations.
 
-Already implemented backend facts: company, role and status are required; other application details are optional. `job_applications` holds the current record; `job_application_events` holds dated events. Status updates and their STATUS_CHANGED event are transactional. Callers may create APPLICATION_SUBMITTED, FOLLOW_UP and NOTE events; existing event patches edit notes only. Application creation records a present-time creation NOTE. Salary/contact/status currently preserve bounded text. These existing choices are not evidence that the remaining product decisions were approved.
+Implemented at authenticated `/jobs`: table/board, CRUD/archive/restore, search/status/archive filters, sorting, classified counts, due queue, all application details and dated timeline editing. Stage moves use the edit/review form, not drag. Applied migration 0006 adds owner-protected `job_statuses`; existing application/event tables remain. See the backend/frontend handbooks for API compatibility and verification limits.
 
 ## 5. Productivity requirements (in scope)
 
@@ -194,38 +194,26 @@ Do not re-ask settled decisions unless the user changes them. Suggestions above 
 | Weekly Scheduler | Owner-approved vivid pocket notes; API-connected; seeded entries rendered in real session                      | Preserve UI; historical real-account mutation review remains unverified                     |
 | Daily Tracker    | Implementation batch complete; calendar, CRUD, metrics, categories and local widgets implemented               | Optional visual review is not a prerequisite; direct DB integration remains unverified      |
 | Project Tracker  | Board/list, project/column/task editors, checklist/labels, metrics and atomic initialization/order implemented | Optional owner review; real-account write/RLS verification remains open                     |
-| Job Tracker      | Backend/API ready; module UI not built                                                                         | Applications/timeline and deliberate spreadsheet mapping                                    |
+| Job Tracker      | Implemented: applications, configurable stages, dated timeline and follow-ups                                  | Manual entry; migration 0006 applied; authenticated writes remain unverified                |
 | Dashboard        | Backend endpoints exist; UI deferred                                                                           | Build last from verified source metrics                                                     |
 
 This is a continuation checkpoint, not permission to reset infrastructure or recreate removed legacy UI. Continue from current source. Preview URLs/ports are session-local and must be verified before claiming the server is running.
 
-Current continuation (owner correction and Project batch, 28 November 2026): Daily implementation is complete and visual feedback must not gate later modules. Project Tracker is now implemented. Continue Job Tracker, then Dashboard last. The Project owner chose template-or-empty at explicit creation. Fifteen offline tests plus focused typecheck/lint passed; separate browser fixtures cover key Project interactions and light/dark widths, but not actual Next authentication, full shell/Inter rendering or live DB writes. No migration or account mutation was performed. Preserve Foundation/Weekly/Daily. See the frontend/backend handbooks for exact evidence and remaining gaps.
+Current continuation - 29 November 2026: Foundation, Weekly, Daily, Project and Job Tracker are implemented. Dashboard is next and last. Job migration 0006 was applied through Drizzle after explicit owner authorization and target/ledger verification; read-only checks confirmed forced RLS, owner policy, restricted runtime grants and update trigger. No actual application/status records were initialized or changed. Twenty-four focused offline tests (21 Job plus 3 backend rules), typecheck and focused lint passed. Browser fixtures use mocked APIs and fallback fonts, not authentication or live DB writes. Preserve completed modules; visual review is optional.
 
-### Current new-chat prompt - Job Tracker
+### Current new-chat prompt - Dashboard
 
 ```text
-Lanjutkan proyek C:\Users\naufa\Documents\Project\fyura-productivity di branch refactor/v2-ui-architecture.
-
-Baca AGENTS.md, docs/product-requirement-document.md (terutama 4.5 dan checkpoint), docs/product-persona.md, docs/frontend/DESIGN.md, docs/backend/README.md, workflow UI/backend, serta aturan dan skill lokal yang relevan.
-
-Checkpoint implementasi Project Tracker: 090ad0d. Foundation, Weekly, Daily, dan Project sudah diimplementasikan; pertahankan semuanya. Daily implementation selesai dan review visual bukan prasyarat. Urutan berikutnya Job Tracker, Dashboard terakhir.
-
-Project mendukung board/list, template atau board kosong, kolom/tugas/checklist/label/arsip, metrik dan operasi inisialisasi/urutan atomik. Terakhir 15 tes offline, typecheck dan lint lulus. Browser Project memakai fixture terpisah dengan seluruh API dimock, bukan sesi akun atau mutasi DB nyata. Refresh Codebase Memory setelah commit selesai; empat SQL historis memiliki parsing parsial. Gunakan git log/status untuk commit handoff dokumentasi terbaru.
-
-Mulai Job Tracker dengan inspeksi schema, schemas, repository, service, routes, callers dan tes yang ada. Backend CRUD aplikasi/event sudah tersedia; jangan membangun ulang modelnya. Inspeksi FigCraft node 10259 dan gambar lokal yang relevan bila ada. FigCraft hanya referensi kasar; jangan mengimpor data contoh atau membuat fitur yang belum disepakati.
-
-Tinjau pertanyaan persiapan di PRD 4.5: vocabulary/status terminal dan transisi, waktu kejadian timeline, aturan follow-up, cakupan input manual/import dan mapping, serta representasi salary. Tanyakan hanya keputusan tersisa yang memengaruhi perilaku/data; rekomendasi belum berarti persetujuan. Lanjutkan pekerjaan independen sambil menunggu jawaban. Jangan mengimpor spreadsheet sebelum sumber aktual, mapping dan penanganan duplikat disepakati. Jangan mengarang riwayat dari status atau tanggal submit.
-
-Pertahankan liquid glass, kontrol mengambang tanpa outline permanen, modal/drawer opaque frosted dan navbar transparan. Jarak/proposi kartu harus seimbang; setiap permukaan memiliki pasangan foreground/background sendiri, gelap dengan teks terang dan sebaliknya, termasuk teks sekunder dan kontrol bersarang. Verifikasi light/dark dan responsivitas.
-
-Periksa localhost:3000 dan sesi akun lagi. Server terakhir aktif di host meskipun request sandbox awal gagal. Jika browser/server belum bisa diakses, lanjutkan inspeksi/implementasi independen dan catat batas verifikasinya; jangan menjadikannya alasan berhenti seluruh pekerjaan. Jangan membuat auth bypass atau menganggap fixture sebagai verifikasi akun nyata.
-
-Jangan membaca/mengubah .env.local, mengulang env-loader yang ditolak tanpa izin khusus, reset/reseed database, menulis ulang migrasi lama atau commit ui-references. Bila perubahan schema memang disepakati, gunakan Drizzle append-only. Jangan kirim pesan/email atau mengubah data akun nyata sebagai fixture.
-
-Kerjakan batch kecil: backend/API dahulu jika kontrak berubah, lalu UI. Uji perilaku yang berubah dan dependensi langsung. Closeout wajib: update dokumen pemilik/workflow, commit scope terkait tanpa push, refresh Codebase Memory MCP dan tunggu sampai selesai. Laporkan hasil serta gap verifikasi secara jujur.
+Lanjutkan C:\Users\naufa\Documents\Project\fyura-productivity pada branch refactor/v2-ui-architecture.
+Baca AGENTS.md, PRD, persona, DESIGN, backend handbook, workflow dan aturan/skill lokal relevan.
+Foundation, Weekly, Daily, Project (090ad0d), dan Job Tracker sudah diimplementasikan. Temukan commit Job terbaru dengan git log. Pertahankan semuanya; lanjut Dashboard terakhir. Review visual bukan gate.
+Job /jobs: table/board, status fleksibel dan klasifikasi, CRUD/arsip, konfirmasi status bertanggal, timeline dan follow-up manual. Salary teks; URL overview lokal host/path. Tidak ada impor/riwayat rekaan. Drizzle 0006 applied setelah izin khusus owner; jangan ulang/reset/reseed.
+Verifikasi Job: 24 tes offline, typecheck/lint, browser fixture light/dark 375-1920px. Metadata keamanan/ledger dicek read-only; live writes/RLS, OAuth, production build dan sesi akun belum diverifikasi. Port 3000 listening tetapi HTTP/browser tidak terjangkau pada sesi itu. FigCraft Job 10259 belum berhasil diinspeksi (7979 tidak tersedia).
+Inspeksi schema/service/API/callers Dashboard dan source metrics sebelum UI. Pakai widget/modul yang ada; jangan gunakan timer/checkmark sebagai waktu aktual atau buat skor produktivitas. Tanyakan keputusan material tersisa sambil melanjutkan pekerjaan independen.
+Pertahankan full-width liquid glass, kontrol floating tanpa outline permanen, overlay opaque frosted, navbar transparan, spacing seimbang dan pasangan teks/background di light/dark.
+Jangan baca/ubah .env.local, ulang loader DB smoke yang ditolak, bypass auth, pakai akun nyata sebagai fixture, commit ui-references atau push. Izin khusus 29 November hanya untuk preflight/migrasi 0006 lewat Drizzle, bukan izin umum mengulang loader smoke.
+Closeout: update dokumen pemilik/workflow, commit scope batch tanpa push, refresh Codebase Memory MCP setelah commit dan verifikasi selesai. Laporkan gap jujur.
 ```
-
-Project closeout receipt: implementation commit `090ad0d`; post-commit index refresh returned succeeded and index ready. The working tree was clean. Four historical migration SQL files had partial parse coverage. The current documentation handoff is a separate commit discoverable through `git log`; no new application tests, account writes or migrations are implied by this documentation update.
 
 ### Historical Weekly and Daily learning notes
 

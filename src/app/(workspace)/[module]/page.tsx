@@ -5,7 +5,6 @@ import { PageHeading } from "@/components/foundation/page-heading";
 import { Panel } from "@/components/ui/panel";
 const modules: Record<string, string> = {
   dashboard: "Dashboard",
-  jobs: "Job tracker",
 };
 export default async function ModulePage({ params }: { params: Promise<{ module: string }> }) {
   const { module } = await params;
