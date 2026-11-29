@@ -4,7 +4,7 @@ Use for a new or refactored module whose persistence or server contract is in sc
 
 ## 1. Understand
 
-- Read the current checkpoint in `AGENTS.md`, the relevant PRD section, `docs/backend/README.md`, and `.agents/rules/architecture-security.md`. The shared model and CRUD APIs already exist; inspect them before proposing any redesign.
+- Read the current checkpoint in `AGENTS.md`, `docs/progres.md`, the relevant PRD section, `docs/backend/README.md`, and `.agents/rules/architecture-security.md`. The shared model and CRUD APIs already exist; inspect them before proposing any redesign.
 - Inspect schema, migrations, domain code, services, server actions/route handlers, tests, and callers for the target feature.
 - Separate confirmed behavior, inferred behavior, and unresolved requirements. Ask about decisions that change stored data, ownership, status transitions, or public API behavior.
 
@@ -26,7 +26,7 @@ Use for a new or refactored module whose persistence or server contract is in sc
 
 - Run focused checks for the changed behavior and direct dependencies only. Include security/data-boundary coverage where affected.
 - Confirm migration generation matches the reviewed schema and that rollback/failure behavior is understood.
-- Update `docs/backend/README.md` and the PRD checkpoint with changed contracts, focused evidence and remaining integration work. Update AGENTS when the continuation point changes. Continue within the authorized batch; hand off to UI only when its backend/API contract is ready.
+- Update `docs/progres.md`, `docs/backend/README.md` and the PRD checkpoint with changed contracts, focused evidence and remaining integration work. Update AGENTS when the continuation point changes. Continue within the authorized batch; hand off to UI only when its backend/API contract is ready.
 
 ## Required batch closeout
 

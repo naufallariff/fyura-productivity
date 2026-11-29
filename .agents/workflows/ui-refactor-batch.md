@@ -4,7 +4,7 @@ Use when implementing one component, component group, or page from the current a
 
 ## 1. Confirm scope and context
 
-- Read the current checkpoint in `AGENTS.md`, the relevant PRD section, `docs/product-persona.md`, `docs/frontend/DESIGN.md`, and `.agents/rules/ui-design.md`. Read `docs/backend/README.md` for the API contract.
+- Read the current checkpoint in `AGENTS.md`, `docs/progres.md`, the relevant PRD section, `docs/product-persona.md`, `docs/frontend/DESIGN.md`, and `.agents/rules/ui-design.md`. Read `docs/backend/README.md` for the API contract.
 - Identify the exact route/component batch and the behavior/API that already exists. List uncertainty that affects interaction or data representation.
 - Inspect the latest owner-approved screenshots and relevant `ui-references/` images at usable size. Consult FigCraft as a rough sketch when available/useful; it is not a binding layout and its unavailability does not block approved creative work. Do not recreate deleted UI from memory.
 
@@ -25,7 +25,7 @@ Use when implementing one component, component group, or page from the current a
 
 - Compare the result with the inspected design at the relevant sizes and verify the changed interactions.
 - Run focused checks for this batch and direct dependencies; do not repeat unrelated successful checks.
-- Update the owning frontend/backend document and PRD delivery checkpoint with the actual completed work, focused verification, remaining gaps and next batch. Update AGENTS checkpoint when the overall continuation point or owner decision changes. Keep records current rather than adding competing status files.
+- Update `docs/progres.md`, the owning frontend/backend document and PRD delivery checkpoint with the actual completed work, focused verification, remaining gaps and next batch. Update AGENTS checkpoint when the overall continuation point or owner decision changes. Keep records current rather than adding competing status files.
 - Close with the components/page completed and remaining work. Do not describe public studio checks as authenticated OAuth/form verification.
 
 ## Required batch closeout
