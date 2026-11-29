@@ -6,6 +6,8 @@ Fyura is a personal, modular workspace. The first product scope runs from user/p
 
 ## Current checkpoint - 29 November 2026
 
+Release preparation has started at the owner's request. Read the release checkpoint in the PRD and backend handbook before continuing. Dashboard remains next. GitHub is public; `.env.example` current values were sanitized, but earlier identifiers remain in Git history. A limited pattern scan is not comprehensive. Supabase advisors flagged grants on the postgres-owned `rls_auto_enable()` event-trigger function; investigate with read-only checks and use append-only Drizzle migrations for all database changes, including grants. Never apply database changes directly via Supabase MCP. An isolated build compiled but did not finish TypeScript because the sandbox denied the dependency junction; production build remains unverified. The Vercel screenshot selected older `main`; recheck remote refs and do not deploy it as current. No push without authorization.
+
 Start new sessions here, then read the owning documents below. Re-inspect source for drift; this checkpoint records the last verified state, not a live database or running-server guarantee.
 
 - **Implemented:** backend CRUD/services/RLS baseline; shared foundation, profile/settings and public `/foundation` studio; authenticated Weekly Scheduler and Daily Tracker. Project and Job Tracker are implemented; Dashboard remains the final placeholder. Do not rebuild foundation or Weekly.

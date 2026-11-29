@@ -1,5 +1,13 @@
 # Fyura Workspace — Product Requirements
 
+## Release preparation checkpoint - 29 November 2026
+
+Owner requested staged preparation for Vercel and public GitHub safety. Dashboard remains unimplemented and is next; do not deploy the older `main` selected in the supplied Vercel screenshot. Local branch `refactor/v2-ui-architecture` was at `8e06d58` and seven commits ahead of its local remote-tracking ref at inspection; fetch/recheck actual remote refs before any release. Do not push without authorization.
+
+Current evidence: 64 offline tests and typecheck passed; lint completed with one warning from ignored local Playwright artifacts, addressed in ESLint configuration. An isolated webpack build compiled but could not complete TypeScript because sandbox denied the dependency junction; it is not a passing production build. Supabase read-only metadata and advisor results are in the backend handbook. The public repo's current `.env.example` had non-generic identifiers; its current examples were sanitized, but Git history still contains prior values. A limited local-history scan of 3,987 named blobs found no matches for private keys and common GitHub/AWS/Google API token patterns; it is not a comprehensive secret scan or a complete remote-history audit. Review historical exposure and rotate any real secret if found.
+
+Remaining: implement and verify Dashboard; assess the Supabase event-trigger advisor via append-only Drizzle migration if warranted; run a normal clean production build, comprehensive secret/dependency scan, live isolated RLS/CRUD and OAuth checks, confirm deployment target/configuration, verify performance/backup, and only then complete deployment. Keep owner informed and update these owning records as work advances.
+
 ## 1. Product overview
 
 Fyura Workspace is a private, personal workspace for tracking productivity, projects, learning, career activity, personal records, and selected Google Workspace data. It is designed for one person's work and planning; it is not a team collaboration product unless a later requirement says otherwise.

@@ -1,6 +1,6 @@
 # Fyura Workspace
 
-Personal productivity workspace with a rebuilt backend and UI foundation. Application code lives under `src/`. Module screens will be integrated in subsequent batches; the current UI covers login, navigation, settings, profile and shared components.
+Personal productivity workspace with authentication, profile and settings, Daily Tracker, Weekly Scheduler, Project Tracker and Job Tracker. Application code lives under `src/`. Dashboard is still a placeholder and is the final planned module.
 
 ## Active scope
 
@@ -10,7 +10,7 @@ Daily checklist checkmarks and timer history are browser-only weekly data. Actua
 
 ## Continue development
 
-Start a fresh chat from [AGENTS.md](AGENTS.md#current-checkpoint---28-november-2026), then read the [PRD checkpoint and next steps](docs/product-requirement-document.md#10-delivery-checkpoint-and-continuation). Foundation is implemented; real-account auth/form verification remains. The confirmed module order is Weekly Scheduler, Daily Tracker, Project Tracker, Job Tracker, then Dashboard. Do not restart the foundation or reset the database.
+Start with [AGENTS.md](AGENTS.md), then read the [PRD checkpoint and next steps](docs/product-requirement-document.md#10-delivery-checkpoint-and-continuation). Continue with Dashboard and the release-readiness checks; do not restart the foundation or reset the database.
 
 ## Start
 

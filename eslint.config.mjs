@@ -18,6 +18,7 @@ const eslintConfig = defineConfig([
     "archieve/**",
     "dashborad-ideas/**",
     "test-results/**",
+    ".playwright-mcp/**",
   ]),
 ]);
 

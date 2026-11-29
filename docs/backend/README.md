@@ -1,5 +1,12 @@
 # Backend - Architecture, API, Data, and Operations
 
+## Release-readiness checkpoint - 29 November 2026
+
+- Supabase read-only metadata on the connected project showed RLS enabled on all 16 public application tables and forced on the 15 feature tables; `users` retains its documented bootstrap exception. `app_runtime` was not superuser, BYPASSRLS, CREATEROLE or CREATEDB. This is metadata, not a live cross-owner test or proof that the deployment uses this project/role.
+- Supabase security advisors flagged public `SECURITY DEFINER` event-trigger function `public.rls_auto_enable()` for EXECUTE grants to `anon` and `authenticated` via PUBLIC. The function is owned by postgres and used by enabled event trigger `ensure_rls`. This warning is not proof of a successful RPC exploit: its return type is `event_trigger`. Investigate safe privilege revocation and trigger behavior; do not modify the connected database directly. All database changes, including grants/policies, must use an append-only Drizzle migration and the official Drizzle migrator. Verify target and ledger before applying and verify the trigger/advisor afterward.
+- Performance advisor reported nine foreign keys without covering indexes and one unused index. Inspect actual column order, existing indexes and representative plans before adding or dropping indexes; no performance claim or schema change is made from the advisor alone.
+- Full Google OAuth on the deployed domain, runtime connection/role, isolated two-user CRUD/RLS and rollback, backup restoration, session revocation behavior, monitoring and production performance remain unverified. Never read or change `.env.local`; the previously rejected DB-smoke env loader is not authorized by this checkpoint.
+
 Single backend handbook for Fyura. Product behavior belongs to the [PRD](../product-requirement-document.md); frontend design belongs to [DESIGN.md](../frontend/DESIGN.md). This document consolidates the former architecture, API, schema and database-reset guides. Runtime source and applied migrations remain the implementation evidence.
 
 ## Contents
