@@ -380,12 +380,13 @@ export function DashboardView({ timezone }: { timezone: string }) {
       <Panel tone="ink" className="dashboard-intro">
         <HeroOrbits variant="dashboard" />
         <div>
-          <p className="dashboard-eyebrow">Command overview</p>
-          <h2>Live pulse across your time, projects, and career moves.</h2>
-          <p>
-            Drag any card by its grip to reposition or pull its corner handle to resize on the
-            12-column bento canvas. All numbers come directly from recorded data.
-          </p>
+          <p className="dashboard-eyebrow">WORKSPACE PULSE</p>
+          <h2>
+            See the whole picture.
+            <br />
+            Move with clarity.
+          </h2>
+          <p>Time spent, projects in motion, and opportunities ahead—all in one quiet view.</p>
         </div>
         <div className="dashboard-intro-icon" aria-hidden="true">
           <LayoutDashboard size={32} />

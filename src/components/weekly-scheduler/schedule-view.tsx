@@ -129,12 +129,13 @@ export function ScheduleView({
       <Panel tone="ink" className="weekly-intro">
         <HeroOrbits variant="weekly" />
         <div>
-          <span className="eyebrow">RECURRING BASELINE</span>
-          <h2>Seven pocket notes for your weekly rhythm.</h2>
-          <p>
-            Each day holds its own independent time ranges. Click any note to open the full day or
-            fold cards you do not need right now.
-          </p>
+          <span className="eyebrow">WEEKLY RHYTHM</span>
+          <h2>
+            Shape the week
+            <br />
+            before it shapes you.
+          </h2>
+          <p>Seven open notes for a steady baseline you can adjust anytime.</p>
         </div>
         <div className="weekly-intro-stats" aria-label="Weekly summary">
           <span className="weekly-intro-pill">{entries.length} total entries</span>

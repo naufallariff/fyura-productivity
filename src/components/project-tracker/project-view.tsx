@@ -159,6 +159,25 @@ export function ProjectView({ timezone }: { timezone: string }) {
           </Button>
         }
       />
+      <section className="project-intro panel" data-tone="ink">
+        <HeroOrbits variant="project" />
+        <div>
+          <span className="eyebrow">CREATIVE MOMENTUM</span>
+          <h2>
+            Big ideas.
+            <br />
+            One clear step at a time.
+          </h2>
+          <p>Turn ambition into visible progress, column by column.</p>
+        </div>
+        <span
+          className="project-intro-mark"
+          aria-hidden="true"
+          style={project ? { boxShadow: `inset 0 -8px 0 ${project.color}` } : undefined}
+        >
+          <Columns3 size={42} />
+        </span>
+      </section>
       <div className="project-toolbar">
         <div className="project-board-picker">
           <Field label="Project board" htmlFor="board-picker">
@@ -266,26 +285,6 @@ export function ProjectView({ timezone }: { timezone: string }) {
       )}
       {project && (
         <>
-          <section className="project-intro panel" data-tone="ink">
-            <HeroOrbits variant="project" />
-            <div>
-              <span className="eyebrow">
-                {project.archivedAt ? "Archived project" : "Project board"}
-              </span>
-              <h2>{project.title}</h2>
-              <p>
-                {project.description ||
-                  "Organize columns, tasks, checklists, and upcoming deadlines on one live board."}
-              </p>
-            </div>
-            <span
-              className="project-intro-mark"
-              aria-hidden="true"
-              style={{ boxShadow: `inset 0 -8px 0 ${project.color}` }}
-            >
-              <Columns3 size={42} />
-            </span>
-          </section>
           {project.archivedAt && (
             <Panel>
               <p>This project is archived. Restore it to change its tasks and columns.</p>

@@ -1,4 +1,5 @@
-export type HeroOrbitVariant = "dashboard" | "daily" | "weekly" | "project" | "job";
+export type HeroOrbitVariant =
+  "dashboard" | "daily" | "weekly" | "project" | "job" | "settings" | "profile";
 
 export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
   return (
@@ -160,6 +161,68 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             stroke="#06d6c6"
             strokeWidth="11"
             opacity="0.3"
+          />
+        </>
+      )}
+      {variant === "settings" && (
+        <>
+          <circle
+            cx="480"
+            cy="70"
+            r="108"
+            fill="none"
+            stroke="#06d6c6"
+            strokeWidth="18"
+            opacity="0.32"
+          />
+          <circle
+            cx="555"
+            cy="150"
+            r="76"
+            fill="none"
+            stroke="#c6f32f"
+            strokeWidth="14"
+            opacity="0.3"
+          />
+          <circle
+            cx="400"
+            cy="180"
+            r="48"
+            fill="none"
+            stroke="#185be8"
+            strokeWidth="12"
+            opacity="0.32"
+          />
+        </>
+      )}
+      {variant === "profile" && (
+        <>
+          <circle
+            cx="505"
+            cy="95"
+            r="105"
+            fill="none"
+            stroke="#c6f32f"
+            strokeWidth="18"
+            opacity="0.28"
+          />
+          <circle
+            cx="445"
+            cy="175"
+            r="68"
+            fill="none"
+            stroke="#6842f5"
+            strokeWidth="14"
+            opacity="0.32"
+          />
+          <circle
+            cx="565"
+            cy="35"
+            r="42"
+            fill="none"
+            stroke="#c51b62"
+            strokeWidth="12"
+            opacity="0.32"
           />
         </>
       )}

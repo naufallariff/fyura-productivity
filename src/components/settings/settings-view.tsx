@@ -20,6 +20,7 @@ import {
 import { useAppearance } from "@/client/appearance/provider";
 import type { Appearance } from "@/shared/appearance/model";
 import { PageHeading } from "@/components/foundation/page-heading";
+import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { Panel } from "@/components/ui/panel";
 import { Field, Select, Switch } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
@@ -61,7 +62,24 @@ export function SettingsView({ studio = false }: { studio?: boolean }) {
           </span>
         }
       />
-      {studio && <IdentityPreview />}
+      {studio ? (
+        <IdentityPreview />
+      ) : (
+        <Panel tone="ink" className="settings-intro">
+          <HeroOrbits variant="settings" />
+          <div>
+            <span className="eyebrow">PERSONAL COMFORT</span>
+            <h2>
+              Quiet defaults.
+              <br />
+              Tuned to how you read and work.
+            </h2>
+            <p>
+              Adjust mode, backdrop, scale, and motion once—every module follows your preference.
+            </p>
+          </div>
+        </Panel>
+      )}
       <div role="tablist" aria-label="Settings sections" className="tabs">
         {tabs.map((item, index) => (
           <button

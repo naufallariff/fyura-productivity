@@ -130,7 +130,7 @@ export function ProfileView({
           subtitle="Personal by design."
           icon={ShieldCheck}
           className="access-card access-card--lime"
-          tone="ink"
+          tone="lime"
         >
           <LockKeyhole size={30} aria-hidden="true" />
           <h3>Google sign-in</h3>

@@ -226,12 +226,13 @@ export function DailyView({
       <Panel tone="ink" className="daily-intro">
         <HeroOrbits variant="daily" />
         <div>
-          <span className="eyebrow">DAILY TIME LOG</span>
-          <h2>{dateLabel}</h2>
-          <p>
-            Time blocks record what actually happened. Overlapping intervals are never counted
-            twice, while weekly agenda checkmarks and timers stay local to this browser.
-          </p>
+          <span className="eyebrow">PRESENT FOCUS</span>
+          <h2>
+            Every hour leaves a mark.
+            <br />
+            Honor what actually happened.
+          </h2>
+          <p>Capture real blocks of time without noise or double-counting.</p>
         </div>
         <span className="daily-intro-icon" aria-hidden="true">
           <Clock3 size={34} />

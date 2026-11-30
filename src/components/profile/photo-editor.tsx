@@ -6,6 +6,7 @@ import { Camera, Check } from "lucide-react";
 import { prepareProfilePhoto } from "@/client/profile-photo";
 import { requestJson } from "@/client/http";
 import { Button } from "@/components/ui/button";
+import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { Avatar } from "./avatar";
 
 export function PhotoEditor({
@@ -71,6 +72,7 @@ export function PhotoEditor({
 
   return (
     <section className="identity-card identity-card--lime" aria-label="Account identity and photo">
+      <HeroOrbits variant="profile" />
       <div className="identity-avatar-wrap">
         {prepared ? (
           <span className="avatar">

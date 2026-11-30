@@ -515,26 +515,30 @@ kbd {
   box-shadow: 0 1px 0 var(--border);
 }
 .identity-card {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 28px;
   padding: 28px 32px;
-  background: var(--violet-soft);
-  border: 1px solid var(--border);
+  background: #1b1d22;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 26px;
   margin-bottom: var(--grid-gap);
 }
+.identity-card > :not(.hero-orbits) {
+  position: relative;
+  z-index: 1;
+}
 .identity-card--lime {
-  --tone-fill: #3b5808;
   --ink: #ffffff;
-  --muted: #ecf9c7;
-  --subtle: #ecf9c7;
-  --surface: #2d4405;
-  --surface-soft: #486b0b;
+  --muted: rgba(255, 255, 255, 0.86);
+  --subtle: rgba(255, 255, 255, 0.82);
+  --surface: #24272d;
+  --surface-soft: #30343c;
   --border: rgba(255, 255, 255, 0.22);
-  --focus: #ffffff;
-  background: #3b5808;
-  color: #ffffff;
+  --focus: #c6f32f;
   color-scheme: dark;
 }
 .identity-avatar-wrap {
@@ -627,9 +631,33 @@ kbd {
 .daily-intro > :not(.hero-orbits),
 .weekly-intro > :not(.hero-orbits),
 .project-intro > :not(.hero-orbits),
-.job-intro > :not(.hero-orbits) {
+.job-intro > :not(.hero-orbits),
+.settings-intro > :not(.hero-orbits) {
   position: relative;
   z-index: 1;
+}
+.settings-intro {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 26px 30px;
+  margin-bottom: 20px;
+}
+.settings-intro h2 {
+  font-size: clamp(1.25rem, 1.85vw, 1.65rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  margin: 8px 0;
+}
+.settings-intro p {
+  color: var(--muted);
+  max-width: 60ch;
+  font-size: 0.9375rem;
+  line-height: 1.55;
 }
 .access-card {
   --ink: #ffffff;
@@ -637,7 +665,8 @@ kbd {
   --subtle: rgba(255, 255, 255, 0.85);
   color: #ffffff;
 }
-.access-card--lime {
+.panel.access-card--lime {
+  --tone-fill: #3b5808;
   background: #3b5808;
   --surface: #2d4405;
   --surface-soft: #486b0b;
