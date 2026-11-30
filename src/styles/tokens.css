@@ -1,0 +1,227 @@
+/* One vivid Fyura identity. Legacy themeBundle values never select a palette. */
+:root {
+  --aqua: #06d6c6;
+  --violet: #6842f5;
+  --blue: #185be8;
+  --pink: #c51b62;
+  --lime: #c6f32f;
+  --orange: #ff853c;
+  --canvas: #f1f3fc;
+  --ink: #17191f;
+  --muted: #50565f;
+  --subtle: #606670;
+  --surface: rgba(251, 252, 255, 0.78);
+  --surface-soft: #e8edf7;
+  --surface-tint: #e5eaf6;
+  --glass: rgba(253, 254, 255, 0.62);
+  --border: rgba(23, 25, 31, 0.16);
+  --control-border: #777e77;
+  --rim: rgba(255, 255, 255, 0.36);
+  --accent: var(--lime);
+  --accent-ink: #172006;
+  --accent-soft: #d5ec8a;
+  --focus: #3c4f0c;
+  --violet-soft: #ded5ff;
+  --rose-soft: #ffe1eb;
+  --danger: #a71742;
+  --success: #166144;
+  --shadow-card: 0 3px 12px #161b2310;
+  --shadow-float: 0 8px 28px #161b2312, inset 0 1px 0 var(--rim);
+  --shadow-overlay: 0 24px 80px #10111340;
+  --ribbon-a: color-mix(in srgb, var(--aqua) 30%, transparent);
+  --ribbon-b: color-mix(in srgb, var(--violet) 24%, transparent);
+  --ribbon-c: color-mix(in srgb, var(--pink) 24%, transparent);
+  --radius-control: 14px;
+  --radius-panel: 24px;
+  --radius-shell: 28px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --control: 44px;
+  --gutter: 16px;
+  --panel-padding: 24px;
+  --grid-gap: 16px;
+  --font-ui: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --motion-feedback: 120ms;
+  --motion-state: 180ms;
+  --motion-overlay: 240ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --neutral-ink: #17191f;
+  --neutral-muted: #50565f;
+  --neutral-surface: rgba(251, 252, 255, 0.78);
+  --field-scheme: light;
+  --solid-surface: #f8faff;
+  --overlay-surface: #eef2fa;
+  --control-shadow: 0 4px 12px #26335618, inset 0 1px 2px #ffffffb3;
+  --note-lime: color-mix(in srgb, var(--lime) 42%, #111622);
+  --note-aqua: color-mix(in srgb, var(--aqua) 46%, #0c1820);
+  --note-blue: color-mix(in srgb, var(--blue) 74%, #0d1322);
+  --note-violet: color-mix(in srgb, var(--violet) 78%, #101220);
+  --note-pink: color-mix(in srgb, var(--pink) 82%, #140e16);
+  --note-orange: color-mix(in srgb, var(--orange) 56%, #18110d);
+  --note-teal: #1b1d22;
+  --field-bg: #f8faff;
+  --field-ink: #20263c;
+  --field-muted: #57627c;
+  --field-border: #75829b;
+  --field-hover: #dfe7f7;
+  --field-focus: #4b4f9e;
+  --menu-bg: rgba(249, 251, 255, 0.96);
+  --menu-active: #e0e8fa;
+  --key-bg: #edf1fa;
+  --key-ink: #273451;
+  --ambient-a: color-mix(in srgb, var(--aqua) 24%, var(--canvas));
+  --ambient-b: color-mix(in srgb, var(--violet) 22%, var(--canvas));
+  --ambient-c: color-mix(in srgb, var(--pink) 16%, var(--canvas));
+  color-scheme: light;
+}
+[data-mode="dark"] {
+  --canvas: #101522;
+  --ink: #f7f8f3;
+  --muted: #bec2ca;
+  --subtle: #a8aeb7;
+  --surface: rgba(31, 39, 59, 0.84);
+  --surface-soft: #2c3650;
+  --surface-tint: #303d57;
+  --glass: rgba(26, 35, 54, 0.68);
+  --border: rgba(240, 243, 248, 0.17);
+  --control-border: #8a909a;
+  --rim: rgba(255, 255, 255, 0.1);
+  --accent-soft: #314217;
+  --focus: var(--lime);
+  --violet-soft: #35275c;
+  --rose-soft: #482334;
+  --danger: #ff9ab7;
+  --success: #62dfac;
+  --shadow-card: 0 3px 12px #00000024;
+  --shadow-float: 0 8px 28px #00000038, inset 0 1px 0 var(--rim);
+  --shadow-overlay: 0 24px 80px #0009;
+  --neutral-ink: #f7f8f3;
+  --neutral-muted: #bec2ca;
+  --neutral-surface: rgba(31, 39, 59, 0.84);
+  --field-scheme: dark;
+  --solid-surface: #202a3f;
+  --overlay-surface: #232f45;
+  --control-shadow: 0 4px 14px #00000038, inset 0 1px 2px #ffffff16;
+  --field-bg: #222e46;
+  --field-ink: #f0f4ff;
+  --field-muted: #bac6df;
+  --field-border: #8291ae;
+  --field-hover: #35415f;
+  --field-focus: #b8b9ff;
+  --menu-bg: rgba(28, 39, 61, 0.97);
+  --menu-active: #3b4768;
+  --key-bg: #34415e;
+  --key-ink: #f0f4ff;
+  --ambient-a: color-mix(in srgb, var(--aqua) 32%, var(--canvas));
+  --ambient-b: color-mix(in srgb, var(--violet) 34%, var(--canvas));
+  --ambient-c: color-mix(in srgb, var(--pink) 28%, var(--canvas));
+  color-scheme: dark;
+}
+[data-font="system"] {
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+[data-density="compact"] {
+  --panel-padding: 18px;
+  --grid-gap: 12px;
+}
+[data-opaque="true"] {
+  --glass: var(--solid-surface);
+}
+
+[data-scale="90"] {
+  font-size: 14.4px;
+}
+[data-scale="91"] {
+  font-size: 14.56px;
+}
+[data-scale="92"] {
+  font-size: 14.72px;
+}
+[data-scale="93"] {
+  font-size: 14.88px;
+}
+[data-scale="94"] {
+  font-size: 15.04px;
+}
+[data-scale="95"] {
+  font-size: 15.2px;
+}
+[data-scale="96"] {
+  font-size: 15.36px;
+}
+[data-scale="97"] {
+  font-size: 15.52px;
+}
+[data-scale="98"] {
+  font-size: 15.68px;
+}
+[data-scale="99"] {
+  font-size: 15.84px;
+}
+[data-scale="100"] {
+  font-size: 16px;
+}
+[data-scale="101"] {
+  font-size: 16.16px;
+}
+[data-scale="102"] {
+  font-size: 16.32px;
+}
+[data-scale="103"] {
+  font-size: 16.48px;
+}
+[data-scale="104"] {
+  font-size: 16.64px;
+}
+[data-scale="105"] {
+  font-size: 16.8px;
+}
+[data-scale="106"] {
+  font-size: 16.96px;
+}
+[data-scale="107"] {
+  font-size: 17.12px;
+}
+[data-scale="108"] {
+  font-size: 17.28px;
+}
+[data-scale="109"] {
+  font-size: 17.44px;
+}
+[data-scale="110"] {
+  font-size: 17.6px;
+}
+[data-scale="111"] {
+  font-size: 17.76px;
+}
+[data-scale="112"] {
+  font-size: 17.92px;
+}
+[data-scale="113"] {
+  font-size: 18.08px;
+}
+[data-scale="114"] {
+  font-size: 18.24px;
+}
+[data-scale="115"] {
+  font-size: 18.4px;
+}
+[data-scale="116"] {
+  font-size: 18.56px;
+}
+[data-scale="117"] {
+  font-size: 18.72px;
+}
+[data-scale="118"] {
+  font-size: 18.88px;
+}
+[data-scale="119"] {
+  font-size: 19.04px;
+}
+[data-scale="120"] {
+  font-size: 19.2px;
+}

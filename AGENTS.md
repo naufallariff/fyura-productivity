@@ -1,36 +1,29 @@
-# Fyura Productivity Engineering Guide
+# Fyura Workspace — Agent Guide
 
-Fyura is a single-user productivity workspace built with Next.js 16 App Router, Cache Components, React 19, TypeScript strict mode, Tailwind CSS v4, Drizzle, Supabase PostgreSQL, Auth.js v5, TanStack Query v5, dnd-kit, and Zod v4.
+## Project state & checkpoint (30 November 2026)
 
-## Living documentation
+Fyura is a personal, modular Next.js App Router + TypeScript + PostgreSQL + Drizzle workspace. All v1 in-scope modules are implemented on branch `refactor/v2-ui-architecture`: Foundation (`/login`, `/settings`, `/profile`, `/foundation`), Weekly Scheduler (`/weekly-scheduler`), Daily Tracker (`/daily-tracker`), Project Tracker (`/projects`), Job Tracker (`/jobs`), and Dashboard (`/dashboard`). Finance, personal notes/learning, private room, and Google Workspace are “coming soon” and out of scope.
 
-- Read @docs/PRD.md for product workflows, functional requirements, and acceptance criteria.
-- Read @docs/SRS.md for architecture, security, design, motion, and performance contracts.
-- Consult @docs/REFACTOR-STATE.md for verification evidence and outstanding work.
-- Use @server/db/schema.ts as the database schema reference.
+- **Latest verified receipts:** `pnpm test` (71/71 offline tests), `pnpm typecheck`, `pnpm lint`, `pnpm build` (21 routes), `pnpm db:migrate` (`0000`–`0007`), anonymous `/dashboard` redirect to `/login`, and Codebase Memory MCP refresh.
+- **Open before Vercel production:** authenticated Google OAuth/browser verification across modules, live two-user RLS/CRUD smoke check, full GitHub public-history secret/dependency audit, and Vercel preview deployment. Do not deploy older `main`; do not push without owner authorization.
 
-## Engineering boundaries
+Start new sessions by reading [docs/progres.md](docs/progres.md) and the owning docs below, then re-check `git status` and actual source.
 
-1. Keep `domain/` pure TypeScript with no framework, I/O, or higher-layer imports.
-2. Scope user-owned queries in `server/db/` with `withUser()` and transaction-local `app.user_id`. Apply and force RLS on owned tables. Preserve the narrow sign-in identity bootstrap.
-3. Use `server/services/` for use cases and stable `DomainError` codes.
-4. In `features/`, authenticate, strictly validate with Zod v4, and enforce `consumeRateLimit()` for server actions. Return `ActionResult<T>`. Use the shared TipTap editor and server-side `sanitizeHtml()` for rich text. Use the AES-256-GCM column cipher for sensitive private fields.
-5. In `app/`, use `connection()`, `requireUser()`, and Suspense for request-time work. Pass derived dates into render.
+## Read by task
 
-Use the three-layer OKLCH system with Light and Dark modes, a two-surface glass cap, a 4 px and 8 px spacing grid, and compositor-friendly motion. Keep the command palette and theme toggle immediate. Follow @.agents/rules/00-token-governance.md for file exclusions and scoped inspection.
+- Progress & handoff: [docs/progres.md](docs/progres.md)
+- Product behavior & scope: [docs/product-requirement-document.md](docs/product-requirement-document.md)
+- Visual preferences & spec: [docs/product-persona.md](docs/product-persona.md) & [docs/frontend/DESIGN.md](docs/frontend/DESIGN.md)
+- Backend, API, schema & migrations: [docs/backend/README.md](docs/backend/README.md)
+- Workflows & rules: `.agents/workflows/` & `.agents/rules/`
+- Skills: `.agents/skills/clean-code/SKILL.md` and `.agents/skills/ui-ux-pro-max/SKILL.md`
 
-## Verification and commits
+## Non-negotiable guardrails
 
-- On Windows run `pnpm.cmd typecheck`, `pnpm.cmd lint`, `pnpm.cmd vitest run`, and `pnpm.cmd build` in that order. Use `pnpm` on other platforms. Run focused browser or database checks as applicable and log gaps in the tracker.
-- Use Conventional Commits. Add a blank line followed by `Co-authored-by: OpenAI Codex <codex@openai.com>` to each commit message.
-- Immediately after each commit, run `index_repository` on the codebase-memory MCP for this repository.
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
+- **Secrets & DB:** Never read, print, or modify `.env.local`. Never reset/reseed the database or edit already-applied migrations. All schema, grant, function, and policy changes must be **append-only Drizzle migrations** applied via `pnpm db:migrate`. Supabase MCP (when available) is strictly read-only. Never introduce an auth bypass or use real owner data as a test fixture.
+- **Git & local artifacts:** Preserve unrelated user changes. Never commit `ui-references/` or `test-results/`. Do not push without explicit authorization.
+- **Data semantics:** Only `time_blocks` represent actual activity (`uniqueMinutes` is primary; overlaps are not double-counted). Browser-local agenda checkmarks and focus timers reset Mondays at 00:00 in user timezone and never feed metrics or DB writes. Weekly Scheduler has no date-specific exceptions. Project completion derives from `project_columns.is_done`. Job Tracker uses relaxed optional inputs (`"-"` fallback) while rejecting unsafe URI schemes.
+- **UI contracts:** Full-width desktop, 65–80% neutral/frosted glass, deliberate dark mode, white text on dark tones (`#3B5808`, `#C51B62`, `#09646B`, `#5232C9`, `#1746B5`, `#9E3E0B`, `#3F2A6E`), floating shadow controls without permanent borders, opaque frosted overlays/drawers, transparent navbar, and shared `Input`/`Field`/`Select`. Logo is `src/app/icon.svg` (three-petal flow symbol, not an F).
+- **Architecture:** All app source lives under `src/` (`app/`, `client/`, `components/`, `styles/`, `server/`, `shared/`, `types/`). Keep pure domain rules in `shared/` or `server/modules/*/rules.ts`, persistence in repositories with `withUser()` transaction-local `app.user_id` RLS, and auth/origin/rate-limit checks in `src/server/http/handler.ts`.
+- **Closeout order:** Update owning docs (`docs/progres.md`, PRD, handbook/AGENTS as needed) → scoped local commit without push → refresh Codebase Memory MCP index and report actual gaps honestly.
+- **Communication:** Keep final replies short, simple, and summarized clearly.

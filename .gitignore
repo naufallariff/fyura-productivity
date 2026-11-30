@@ -24,6 +24,7 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+/.playwright-mcp/
 
 # Environment Secrets
 .env
@@ -35,3 +36,7 @@ next-env.d.ts
 *.log
 .DS_Store
 *.pem
+# Local backup of the retired UI and disconnected route handlers.
+/archieve/ui-before-reset/
+# Local design references stay on disk, outside repository commits.
+/ui-references/

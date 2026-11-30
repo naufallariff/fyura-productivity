@@ -1,0 +1,357 @@
+.settings-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.typography-panel {
+  grid-column: 1/-1;
+}
+.status-dot {
+  height: 5px;
+  width: 5px;
+  border-radius: 50%;
+  background: var(--focus);
+}
+@media (max-width: 820px) {
+  .workspace[data-sidebar="collapsed"] .mobile-navigation .nav-label {
+    display: block;
+  }
+  .workspace[data-sidebar="collapsed"] .mobile-navigation .nav-link,
+  .workspace[data-sidebar="collapsed"] .mobile-navigation .account-dock {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 620px) {
+  .navbar {
+    gap: 8px;
+  }
+  .navbar-context nav {
+    max-width: 90px;
+  }
+  .navbar-actions .icon-button[aria-label="Notifications"] {
+    display: none;
+  }
+  .login-top .button--ghost {
+    font-size: 0.7rem;
+    padding: 8px;
+    gap: 4px;
+  }
+}
+@media (min-width: 1800px) {
+  .settings-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .settings-grid .typography-panel {
+    grid-column: auto;
+  }
+  .full-span {
+    grid-column: 1/-1;
+  }
+  .profile-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  }
+}
+@media (max-width: 1100px) {
+  .workspace {
+    --sidebar-width: 220px;
+    gap: 12px;
+  }
+  .sidebar-brand {
+    padding-left: 12px;
+    padding-right: 8px;
+  }
+  .brand-wordmark {
+    font-size: 1.2rem;
+  }
+  .brand-wordmark > span {
+    font-size: 7px;
+  }
+  .brand-symbol {
+    width: 34px;
+    height: 34px;
+  }
+  .panel {
+    padding: 18px;
+  }
+  .page-heading h1 {
+    font-size: 1.7rem;
+  }
+  .navbar {
+    padding-left: 14px;
+  }
+  .typography-controls {
+    gap: 14px;
+  }
+  .scene-sample {
+    height: 75px;
+  }
+}
+@media (max-width: 820px) {
+  .workspace,
+  .workspace[data-sidebar="collapsed"] {
+    display: block;
+    padding: 10px;
+  }
+  .sidebar {
+    display: none;
+  }
+  .mobile-menu-button {
+    display: flex;
+  }
+  .navbar {
+    top: 10px;
+    min-height: 58px;
+    padding: 6px 8px;
+  }
+  .navbar-context nav > a,
+  .navbar-context nav > svg {
+    display: none;
+  }
+  .navbar-actions {
+    gap: 1px;
+  }
+  .navbar-search {
+    padding: 0;
+    width: 44px;
+    justify-content: center;
+  }
+  .navbar-actions > .icon-button {
+    width: 44px;
+    min-width: 44px;
+  }
+  .workspace-content {
+    padding: 24px 2px;
+  }
+  .page-heading {
+    align-items: flex-start;
+  }
+  .page-heading h1 {
+    font-size: 1.65rem;
+  }
+  .workspace-footnote {
+    padding-bottom: 10px;
+  }
+  .mobile-navigation[open] {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 10px auto 10px 10px;
+    margin: 0;
+    max-height: none;
+    height: calc(100dvh - 20px);
+    width: min(320px, calc(100vw - 40px));
+    padding: 12px;
+  }
+  .mobile-navigation > .dialog-heading {
+    display: none;
+  }
+  .mobile-navigation .sidebar-brand {
+    padding: 12px 10px 22px;
+  }
+  .mobile-navigation .sidebar-navigation {
+    overflow: auto;
+  }
+  .mobile-navigation .sidebar-footer .nav-label {
+    display: block;
+  }
+  .mobile-navigation .nav-link {
+    justify-content: flex-start;
+  }
+  .mobile-navigation .account-dock {
+    justify-content: flex-start;
+  }
+  .mobile-navigation .sidebar-brand > .brand {
+    display: inline-flex;
+  }
+  .login-main {
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+  }
+  .login-card {
+    padding: 24px;
+  }
+  .login-feature {
+    width: 110px;
+    min-height: 112px;
+    padding: 16px;
+    font-size: 0.7rem;
+  }
+  .login-features {
+    gap: 10px;
+  }
+  .login-page {
+    padding: 24px;
+  }
+  .sign-in-link {
+    padding: 9px 12px;
+  }
+}
+@media (max-width: 620px) {
+  .settings-grid,
+  .profile-grid,
+  .component-board {
+    grid-template-columns: 1fr;
+  }
+  .full-span {
+    grid-column: auto;
+  }
+  .page-heading {
+    gap: 12px;
+  }
+  .page-description {
+    font-size: 0.8rem;
+    max-width: 38ch;
+  }
+  .studio-banner {
+    align-items: flex-start;
+  }
+  .studio-banner > .button {
+    min-height: 44px;
+    font-size: 0.7rem;
+    padding: 8px 12px;
+  }
+  .page-heading .studio-badge {
+    padding: 5px 7px;
+    font-size: 0.6rem;
+  }
+  .tabs button {
+    padding: 9px 12px;
+    font-size: 0.74rem;
+  }
+  .panel-heading {
+    margin-bottom: 20px;
+  }
+  .panel {
+    padding: 20px;
+    border-radius: 22px;
+  }
+  .save-bar {
+    position: sticky;
+    bottom: 8px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-float);
+    z-index: 15;
+    align-items: center;
+  }
+  .save-message {
+    font-size: 0.68rem;
+    max-width: 22ch;
+  }
+  .save-actions {
+    gap: 2px;
+  }
+  .save-actions .button {
+    padding: 9px 12px;
+    font-size: 0.72rem;
+  }
+  .identity-card {
+    padding: 20px;
+    gap: 14px;
+  }
+  .identity-card .avatar {
+    width: 58px;
+    height: 58px;
+    font-size: 1.3rem;
+    border-radius: 50%;
+  }
+  .identity-card h2 {
+    font-size: 1.15rem;
+  }
+  .identity-card .studio-badge {
+    display: none;
+  }
+  .identity-card p {
+    font-size: 0.72rem;
+  }
+  .login-page {
+    padding: 22px;
+  }
+  .login-main {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 48px 0 28px;
+    gap: 32px;
+  }
+  .login-intro h1 {
+    font-size: 2.6rem;
+    max-width: 15ch;
+  }
+  .login-intro > p:not(.eyebrow) {
+    font-size: 0.88rem;
+    max-width: 38ch;
+    margin-top: 18px;
+  }
+  .login-features {
+    margin-top: 28px;
+    padding-bottom: 25px;
+    gap: 12px;
+  }
+  .login-feature {
+    flex: 1;
+    min-width: 0;
+    min-height: 104px;
+    padding: 15px 12px;
+    gap: 16px;
+  }
+  .login-card {
+    max-width: none;
+    padding: 26px;
+  }
+  .login-card h2 {
+    font-size: 1.35rem;
+  }
+  .login-top .brand-wordmark {
+    font-size: 1.3rem;
+  }
+  .login-footer {
+    font-size: 0.63rem;
+    align-items: flex-start;
+  }
+  .login-footer span {
+    max-width: 30ch;
+  }
+  .preview-strip {
+    padding: 18px;
+    align-items: flex-start;
+  }
+  .mini-ui {
+    gap: 5px;
+  }
+  .mini-ui > span {
+    width: 27px;
+    height: 32px;
+  }
+  .typography-controls {
+    grid-template-columns: 1fr;
+  }
+  .type-specimen {
+    gap: 20px;
+  }
+  .workspace-footnote {
+    font-size: 0.6rem;
+  }
+  .workspace-footnote > span:last-child {
+    display: none;
+  }
+  .dialog {
+    padding: 20px;
+  }
+  .dialog-heading h2 {
+    font-size: 1rem;
+  }
+  .shortcut-list > div {
+    gap: 10px;
+  }
+  .shortcut-list dt {
+    font-size: 0.72rem;
+  }
+  kbd {
+    font-size: 0.57rem;
+    padding: 3px 4px;
+  }
+}

@@ -1,0 +1,78 @@
+# Fyura — Design System & Frontend Architecture
+
+**Version:** 2.0 (30 November 2026)  
+**Scope:** Public exhibition (`/foundation`, `/login`) and authenticated workspace (`/dashboard`, `/daily-tracker`, `/weekly-scheduler`, `/projects`, `/jobs`, `/settings`, `/profile`).
+
+---
+
+## 1. Design Philosophy & Visual Language
+
+Fyura is a personal productivity workspace built on **Apple-clean hierarchy** paired with **expressive spectrum color** and **liquid/frosted glass depth**.
+
+- **65–80% Calm Neutral / Frosted Workspace:** Content, tables, calendars, and forms live on high-legibility neutral glass surfaces so data leads.
+- **20–35% Purposeful Spectrum Accents:** Six coordinated spectrum tokens drive primary actions, KPI indicators, orbit motifs, and pocket notes.
+- **Full-Width Desktop Composition:** Zero narrow global `max-width` wrappers; outer gutter `16px` (`8px` mobile), sidebar `244px` (`76px` collapsed), navbar `56px` transparent glass.
+- **Deliberate Dark Mode:** Navy-tinted neutral surfaces (`#101522` canvas, `rgba(31, 39, 59, 0.84)` surface), crisp rim highlights, and independent foreground/background pairs—never a mechanical light-mode inversion.
+
+---
+
+## 2. Color System & Token Architecture
+
+Source of truth: [`src/styles/tokens.css`](../../src/styles/tokens.css), [`src/styles/surfaces.css`](../../src/styles/surfaces.css), and [`src/styles/controls.css`](../../src/styles/controls.css).
+
+### 2.1 Core Spectrum Tokens
+
+| Token      | Value     | Primary Role                                          |
+| ---------- | --------- | ----------------------------------------------------- |
+| `--aqua`   | `#06d6c6` | Flow, clarity, Account access surface, orbit accents  |
+| `--blue`   | `#185be8` | Structural depth, Bento exhibition, orbit accents     |
+| `--violet` | `#6842f5` | Focus identity, interactive states, orbit accents     |
+| `--pink`   | `#c51b62` | High-priority signals (follow-ups due), orbit accents |
+| `--orange` | `#ff853c` | Warm contrast, Saturday pocket note, orbit accents    |
+| `--lime`   | `#c6f32f` | Primary CTA (`--accent`), active nav, orbit accents   |
+
+### 2.2 Derived Ambient & Surface Tokens
+
+All background ambient glows (`--ambient-a/b/c`), edge orbits, and Weekly Scheduler dark pocket notes (`--note-lime` through `--note-orange`, plus `--note-teal: #1b1d22`) are derived via `color-mix()` from the six core spectrum tokens and `--canvas`/`--ink`. Updating a core token propagates across the entire UI automatically.
+
+### 2.3 Surface & Contrast Contract
+
+- **Every surface owns its foreground pair:** Dark surfaces (`tone="ink"`, dark pocket notes, `Account access` white-text card) enforce `#ffffff` primary text and `rgba(255, 255, 255, 0.86–0.9)` secondary text.
+- **Nested inputs & buttons:** Controls never blindly inherit colored parent text; `.button--secondary` and `.field-input` use `--field-bg` / `--field-ink` (`#f8faff` / `#20263c` light; `#222e46` / `#f0f4ff` dark).
+- **Focus visibility:** All interactive controls preserve a visible `3px` `--focus` ring. Pill containers like `.command-input` apply `:focus-within` on the outer pill so no harsh inner box appears.
+
+---
+
+## 3. Global Backdrop & Hero Orbit System
+
+- **Global Workspace Backdrop ([`background.tsx`](../../src/components/foundation/background.tsx)):** Subtle radial ambient washes paired with signature circular SVG orbits (`--aqua`, `--lime`, `--violet`, `--pink`, `--blue`) across all pages. Respects `aurora`, `mist`, and `solid` background preferences.
+- **Black Orbit Hero Cards ([`hero-orbits.tsx`](../../src/components/foundation/hero-orbits.tsx)):** Every workspace page (`/dashboard`, `/daily-tracker`, `/weekly-scheduler`, `/projects`, `/jobs`, `/settings`, `/profile`) opens below `PageHeading` with a black (`tone="ink"`) card featuring a **unique SVG orbit arrangement** and concise **design-essence typography** (no quotation marks, no duplicated page titles).
+
+---
+
+## 4. Typography, Spacing & Motion
+
+- **Font:** Self-hosted `InterVariable.woff2` (`--font-inter`) with `System` fallback; tabular numerals (`font-variant-numeric: tabular-nums`) on all KPIs, durations, and counts.
+- **Scale & Density:** Supports user `fontScale` (`90–120%`) and `density` (`comfortable` / `compact`).
+- **Motion:** `100–140ms` feedback, `160–200ms` state transitions, `200–260ms` overlays with `cubic-bezier(0.2, 0.8, 0.2, 1)`. Zero `transition: all`. Canvas drag/resize uses `requestAnimationFrame` throttling with zero CSS lag during active pointer movement.
+
+---
+
+## 5. Layout & Module Patterns
+
+| Module / Route                             | Key Pattern & Contract                                                                                                                                                           |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Foundation** (`/foundation`)             | Public Design System Exhibition: live appearance studio + asymmetric 12-col Bento showcase of spectrum, orbits, and controls.                                                    |
+| **Dashboard** (`/dashboard`)               | Default 4-tile KPI strip + 12-col Bento canvas (drag anywhere on card, 8-edge/corner resize, zero grid-label clutter) + right-side Widget Builder Drawer with live mini preview. |
+| **Daily Tracker** (`/daily-tracker`)       | Actual `time_blocks` only (`uniqueMinutes` primary); 15-min drag create/move/resize; browser-local weekly-resetting timer & agenda checkmarks.                                   |
+| **Weekly Scheduler** (`/weekly-scheduler`) | 7 hanging pocket notes in dark spectrum tones with white text, independent scroll, fold/unfold, and full-day frosted dialog.                                                     |
+| **Project Tracker** (`/projects`)          | Hero card above board selector; optimistic drag-anywhere Kanban cards + serialized background queue (`0ms` live KPI updates).                                                    |
+| **Job Tracker** (`/jobs`)                  | Table/board views; relaxed optional entry (`"-"` fallback, safe URI filtering); dated confirmation & follow-up timeline.                                                         |
+| **Profile** (`/profile`)                   | Single oversized circular avatar (`124px`) in black orbit hero + aqua `Account access` card with white text and adaptive dark/light personalize button.                          |
+
+---
+
+## 6. Accessibility, Security & Verification
+
+- **Accessibility:** `44px` minimum touch targets, keyboard navigation across `Select`, `Dialog`, `Tabs`, and `SearchDialog`, `aria-live` / `role="status"` feedback, and `prefers-reduced-motion` / `reduceTransparency` support.
+- **Public vs Protected Boundary:** Only `/login` and `/foundation` (plus `/api/health`, `/api/auth/*`, `/icon.svg`) are publicly accessible. All workspace pages enforce `requireAccount()`, and `/api/v1/*` enforces session, `ALLOWED_EMAILS`, `Origin` match, rate limits, and PostgreSQL RLS.

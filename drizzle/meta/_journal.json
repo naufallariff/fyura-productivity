@@ -5,71 +5,57 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1795051057283,
-      "tag": "0000_green_lethal_legion",
+      "when": 1795832869398,
+      "tag": "0000_pink_logan",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
-      "when": 1795051140866,
-      "tag": "0001_baseline_rls",
+      "when": 1795832881554,
+      "tag": "0001_security",
       "breakpoints": true
     },
     {
       "idx": 2,
       "version": "7",
-      "when": 1795077113111,
-      "tag": "0002_fair_lockheed",
+      "when": 1795836274205,
+      "tag": "0002_lame_lady_mastermind",
       "breakpoints": true
     },
     {
       "idx": 3,
       "version": "7",
-      "when": 1795077191151,
-      "tag": "0003_rls_capture_tadabur",
+      "when": 1795860072544,
+      "tag": "0003_weekly_schedule_reference",
       "breakpoints": true
     },
     {
       "idx": 4,
       "version": "7",
-      "when": 1795080537186,
-      "tag": "0004_fast_whiplash",
+      "when": 1795860639034,
+      "tag": "0004_profile_photo",
       "breakpoints": true
     },
     {
       "idx": 5,
       "version": "7",
-      "when": 1795080564549,
-      "tag": "0005_rls_career",
+      "when": 1795860995982,
+      "tag": "0005_plain_weekly_titles",
       "breakpoints": true
     },
     {
       "idx": 6,
       "version": "7",
-      "when": 1795082074815,
-      "tag": "0006_flawless_frightful_four",
+      "when": 1795914516926,
+      "tag": "0006_spooky_kabuki",
       "breakpoints": true
     },
     {
       "idx": 7,
       "version": "7",
-      "when": 1795082101145,
-      "tag": "0007_rls_learning",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "7",
-      "when": 1795084674151,
-      "tag": "0008_flimsy_energizer",
-      "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "7",
-      "when": 1795533760083,
-      "tag": "0009_typical_warpath",
+      "when": 1796029255443,
+      "tag": "0007_previous_spot",
       "breakpoints": true
     }
   ]

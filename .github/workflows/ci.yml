@@ -27,10 +27,6 @@ jobs:
       AUTH_GOOGLE_ID: ci-placeholder
       AUTH_GOOGLE_SECRET: ci-placeholder
       ALLOWED_EMAILS: ci@example.com
-      PRIVATE_PIN_PEPPER: ci-placeholder-pepper-min-32-characters-long
-      ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-      ENCRYPTION_KEY_VERSION: "1"
-      CRON_SECRET: ci-placeholder-cron-secret-min-32-characters
 
     steps:
       - name: Checkout
@@ -56,9 +52,6 @@ jobs:
 
       - name: Unit tests
         run: pnpm test
-
-      - name: Theme contrast and i18n gates
-        run: pnpm vitest run tests/theme tests/i18n
 
       - name: Build
         run: pnpm build
