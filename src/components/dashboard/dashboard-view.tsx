@@ -1,0 +1,485 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import { LayoutDashboard, Plus, RefreshCw } from "lucide-react";
+import { PageHeading } from "@/components/foundation/page-heading";
+import { Button, IconButton } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
+import { getTimeSummary } from "@/client/daily-tracker";
+import { listJobs } from "@/client/job-tracker";
+import {
+  createDashboardWidget,
+  deleteDashboardWidget,
+  getOverview,
+  listCategories,
+  listDashboardWidgets,
+  updateDashboardWidget,
+} from "@/client/dashboard";
+import { localDate, type ActivityCategory, type TimeSummary } from "@/shared/daily-tracker/model";
+import type { JobStatus } from "@/shared/job-tracker/model";
+import {
+  DEFAULT_DASHBOARD_LAYOUT,
+  WIDGET_CATALOG,
+  clampDays,
+  formatMinutes,
+  snapMovedWidget,
+  snapResizedWidget,
+  sortWidgets,
+  summarizeOverviewTasks,
+  widgetDateRange,
+  type DashboardWidget,
+  type DashboardWidgetInput,
+  type OverviewData,
+} from "@/shared/dashboard/model";
+import { WidgetCard } from "./widget-card";
+import { WidgetDrawer } from "./widget-drawer";
+import "./dashboard.css";
+
+type DrawerState = { type: "create" } | { type: "edit"; widget: DashboardWidget } | null;
+
+interface CanvasInteraction {
+  id: string;
+  mode: "move" | "resize";
+  startX: number;
+  startY: number;
+  origin: { gridX: number; gridY: number; width: number; height: number };
+  preview: { gridX: number; gridY: number; width: number; height: number };
+}
+
+export function DashboardView({ timezone }: { timezone: string }) {
+  const [widgets, setWidgets] = useState<DashboardWidget[]>([]);
+  const [overview, setOverview] = useState<OverviewData | null>(null);
+  const [categories, setCategories] = useState<ActivityCategory[]>([]);
+  const [jobStatuses, setJobStatuses] = useState<JobStatus[]>([]);
+  const [loadedRevision, setLoadedRevision] = useState(-1);
+  const [revision, setRevision] = useState(0);
+  const [loadFailure, setLoadFailure] = useState<{ revision: number; message: string } | null>(
+    null,
+  );
+  const [summaryState, setSummaryState] = useState<{
+    key: string;
+    data: Record<number, TimeSummary>;
+  }>({ key: "", data: {} });
+  const [extraDays, setExtraDays] = useState<number[]>([]);
+  const [mutationError, setMutationError] = useState("");
+  const [drawer, setDrawer] = useState<DrawerState>(null);
+  const [actionError, setActionError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [interaction, setInteraction] = useState<CanvasInteraction | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const mutationLock = useRef(false);
+
+  const reload = useCallback(() => {
+    setMutationError("");
+    setRevision((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void Promise.all([
+      listDashboardWidgets(controller.signal),
+      getOverview(controller.signal),
+      listCategories(controller.signal),
+      listJobs<JobStatus>("job-statuses", controller.signal),
+    ])
+      .then(([loadedWidgets, loadedOverview, loadedCategories, loadedStatuses]) => {
+        if (controller.signal.aborted) return;
+        setWidgets(loadedWidgets);
+        setOverview(loadedOverview);
+        setCategories(loadedCategories);
+        setJobStatuses(loadedStatuses);
+        setLoadedRevision(revision);
+        setLoadFailure(null);
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setLoadFailure({
+          revision,
+          message: err instanceof Error ? err.message : "Could not load dashboard.",
+        });
+      });
+    return () => controller.abort();
+  }, [revision]);
+
+  const loading = loadedRevision !== revision && loadFailure?.revision !== revision;
+  const error = mutationError || (loadFailure?.revision === revision ? loadFailure.message : "");
+  const today = overview?.today ?? localDate(new Date(), timezone);
+
+  const dayList = [
+    ...new Set([
+      7,
+      ...extraDays,
+      ...widgets
+        .filter((w) => WIDGET_CATALOG[w.widgetKey].supportsDays)
+        .map((w) => clampDays(w.config.days, WIDGET_CATALOG[w.widgetKey].defaultDays)),
+    ]),
+  ].sort((a, b) => a - b);
+  const summaryKey = `${today}:${timezone}:${dayList.join(",")}`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void Promise.all(
+      dayList.map(async (days) => {
+        const range = widgetDateRange(today, days, timezone);
+        const data = await getTimeSummary(
+          { from: range.from, until: range.until },
+          controller.signal,
+        );
+        return [days, data] as const;
+      }),
+    )
+      .then((entries) => {
+        if (!controller.signal.aborted) {
+          setSummaryState({ key: summaryKey, data: Object.fromEntries(entries) });
+        }
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setMutationError(err instanceof Error ? err.message : "Could not load time summary.");
+        }
+      });
+
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summaryKey]);
+
+  const summaries = summaryState.data;
+  const summaryLoading = summaryState.key !== summaryKey && !error;
+
+  const commitPlacement = useCallback(
+    async (id: string, next: { gridX: number; gridY: number; width: number; height: number }) => {
+      const previous = widgets;
+      setWidgets((current) =>
+        sortWidgets(current.map((item) => (item.id === id ? { ...item, ...next } : item))),
+      );
+      setMutationError("");
+      try {
+        const updated = await updateDashboardWidget(id, next);
+        setWidgets((current) =>
+          sortWidgets(current.map((item) => (item.id === updated.id ? updated : item))),
+        );
+      } catch (err) {
+        setWidgets(previous);
+        setMutationError(err instanceof Error ? err.message : "Could not save widget layout.");
+      }
+    },
+    [widgets],
+  );
+
+  useEffect(() => {
+    if (!interaction) return;
+    const active = interaction;
+    function onPointerMove(event: PointerEvent) {
+      const grid = gridRef.current;
+      if (!grid) return;
+      const rect = grid.getBoundingClientRect();
+      const colStep = (rect.width + 16) / 12;
+      const rowStep = 172;
+      const deltaCols = Math.round((event.clientX - active.startX) / colStep);
+      const deltaRows = Math.round((event.clientY - active.startY) / rowStep);
+      const widget = widgets.find((w) => w.id === active.id);
+      const meta = widget ? WIDGET_CATALOG[widget.widgetKey] : undefined;
+      const preview =
+        active.mode === "move"
+          ? snapMovedWidget(active.origin, deltaCols, deltaRows)
+          : snapResizedWidget(
+              active.origin,
+              deltaCols,
+              deltaRows,
+              meta?.minWidth ?? 3,
+              meta?.minHeight ?? 1,
+            );
+      setInteraction((current) => (current ? { ...current, preview } : null));
+    }
+
+    function onPointerUp() {
+      setInteraction((current) => {
+        if (!current) return null;
+        const changed =
+          current.preview.gridX !== current.origin.gridX ||
+          current.preview.gridY !== current.origin.gridY ||
+          current.preview.width !== current.origin.width ||
+          current.preview.height !== current.origin.height;
+        if (changed) {
+          void commitPlacement(current.id, current.preview);
+        }
+        return null;
+      });
+    }
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp, { once: true });
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+    };
+  }, [interaction, widgets, commitPlacement]);
+
+  function startCanvasInteraction(
+    widget: DashboardWidget,
+    mode: "move" | "resize",
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) {
+    event.preventDefault();
+    const origin = {
+      gridX: widget.gridX,
+      gridY: widget.gridY,
+      width: widget.width,
+      height: widget.height,
+    };
+    setInteraction({
+      id: widget.id,
+      mode,
+      startX: event.clientX,
+      startY: event.clientY,
+      origin,
+      preview: origin,
+    });
+  }
+
+  function closeDrawer() {
+    if (busy) return;
+    setDrawer(null);
+    setActionError("");
+  }
+
+  async function handleSaveWidget(input: DashboardWidgetInput) {
+    if (mutationLock.current) return;
+    mutationLock.current = true;
+    setBusy(true);
+    setActionError("");
+    try {
+      if (drawer?.type === "edit") {
+        const updated = await updateDashboardWidget(drawer.widget.id, {
+          gridX: input.gridX,
+          gridY: input.gridY,
+          width: input.width,
+          height: input.height,
+          ...(input.config ? { config: input.config } : {}),
+        });
+        setWidgets((current) =>
+          sortWidgets(current.map((item) => (item.id === updated.id ? updated : item))),
+        );
+      } else {
+        const created = await createDashboardWidget(input);
+        setWidgets((current) => sortWidgets([...current, created]));
+      }
+      setDrawer(null);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Could not save widget.");
+    } finally {
+      mutationLock.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function handleInitializeLayout() {
+    if (mutationLock.current || widgets.length > 0) return;
+    mutationLock.current = true;
+    setBusy(true);
+    setMutationError("");
+    try {
+      const created: DashboardWidget[] = [];
+      for (const spec of DEFAULT_DASHBOARD_LAYOUT) {
+        created.push(await createDashboardWidget(spec));
+      }
+      setWidgets(sortWidgets(created));
+    } catch (err) {
+      setMutationError(err instanceof Error ? err.message : "Could not initialize bento layout.");
+      reload();
+    } finally {
+      mutationLock.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function handleDeleteWidget(id: string) {
+    if (mutationLock.current) return;
+    mutationLock.current = true;
+    setBusy(true);
+    setMutationError("");
+    try {
+      await deleteDashboardWidget(id);
+      setWidgets((current) => current.filter((item) => item.id !== id));
+      setConfirmDeleteId(null);
+    } catch (err) {
+      setMutationError(err instanceof Error ? err.message : "Could not remove widget.");
+    } finally {
+      mutationLock.current = false;
+      setBusy(false);
+    }
+  }
+
+  const weekSummary = summaries[7];
+  const taskStats = overview ? summarizeOverviewTasks(overview.tasks) : null;
+  const activeApps = overview ? overview.jobPipeline.reduce((sum, item) => sum + item.total, 0) : 0;
+
+  return (
+    <div className="dashboard-workspace">
+      <PageHeading
+        eyebrow="Workspace"
+        title="Dashboard"
+        description="Your KPI command center and customizable bento canvas."
+        action={
+          <div className="dashboard-heading-actions">
+            <IconButton label="Refresh dashboard" onClick={reload} disabled={loading || busy}>
+              <RefreshCw size={17} />
+            </IconButton>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setActionError("");
+                setDrawer({ type: "create" });
+              }}
+              disabled={busy}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Add widget
+            </Button>
+          </div>
+        }
+      />
+
+      <Panel tone="ink" className="dashboard-intro">
+        <div>
+          <p className="dashboard-eyebrow">Command overview</p>
+          <h2>Live pulse across your time, projects, and career moves.</h2>
+          <p>
+            Drag any card by its grip to reposition or pull its corner handle to resize on the
+            12-column bento canvas. All numbers come directly from recorded data.
+          </p>
+        </div>
+        <div className="dashboard-intro-icon" aria-hidden="true">
+          <LayoutDashboard size={32} />
+        </div>
+      </Panel>
+
+      <section className="dashboard-kpi-strip" aria-label="Default key metrics">
+        <Panel tone="neutral" className="dashboard-kpi-tile dashboard-kpi-tile--lime">
+          <span>7-day unique time</span>
+          <strong>{weekSummary ? formatMinutes(weekSummary.uniqueMinutes) : "—"}</strong>
+          <small>Overlap excluded</small>
+        </Panel>
+        <Panel tone="neutral" className="dashboard-kpi-tile">
+          <span>7-day focus time</span>
+          <strong>{weekSummary ? formatMinutes(weekSummary.focusMinutes) : "—"}</strong>
+          <small>Focus-marked categories</small>
+        </Panel>
+        <Panel tone="neutral" className="dashboard-kpi-tile dashboard-kpi-tile--violet">
+          <span>Active projects</span>
+          <strong>{overview ? overview.activeProjects : "—"}</strong>
+          <small>
+            {taskStats ? `${taskStats.done}/${taskStats.total} tasks done` : "Loading tasks"}
+          </small>
+        </Panel>
+        <Panel tone="neutral" className="dashboard-kpi-tile dashboard-kpi-tile--pink">
+          <span>Active job pipeline</span>
+          <strong>{overview ? activeApps : "—"}</strong>
+          <small>{overview ? `${overview.followUpsDue} follow-ups due` : "Loading pipeline"}</small>
+        </Panel>
+      </section>
+
+      {error && (
+        <div className="dashboard-banner" role="alert">
+          <span>{error}</span>
+          <Button variant="secondary" onClick={reload} disabled={busy}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {loading ? (
+        <Panel tone="neutral" className="dashboard-empty">
+          <p>Loading your bento canvas...</p>
+        </Panel>
+      ) : widgets.length === 0 ? (
+        <Panel tone="neutral" className="dashboard-empty">
+          <h2>Your bento canvas is ready</h2>
+          <p>
+            Default KPIs are live above. Add individual widgets from the right-side builder or
+            initialize the asymmetric bento layout below.
+          </p>
+          <div className="dashboard-empty-actions">
+            <Button variant="primary" onClick={() => void handleInitializeLayout()} disabled={busy}>
+              {busy ? "Initializing..." : "Initialize bento layout"}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setActionError("");
+                setDrawer({ type: "create" });
+              }}
+              disabled={busy}
+            >
+              Open widget builder
+            </Button>
+          </div>
+        </Panel>
+      ) : (
+        <div className={`dashboard-canvas-wrap ${interaction ? "is-arranging" : ""}`}>
+          <div className="dashboard-canvas-guides" aria-hidden="true">
+            {Array.from({ length: 12 }, (_, index) => (
+              <div key={index} className="dashboard-canvas-guide-col" />
+            ))}
+          </div>
+          <div ref={gridRef} className="dashboard-grid">
+            {widgets.map((widget) => {
+              const displayWidget =
+                interaction?.id === widget.id ? { ...widget, ...interaction.preview } : widget;
+              const meta = WIDGET_CATALOG[widget.widgetKey];
+              const days = clampDays(widget.config.days, meta.defaultDays);
+              return (
+                <WidgetCard
+                  key={widget.id}
+                  widget={displayWidget}
+                  overview={overview}
+                  categories={categories}
+                  jobStatuses={jobStatuses}
+                  timeSummary={meta.supportsDays ? summaries[days] : undefined}
+                  summaryLoading={summaryLoading}
+                  interacting={interaction?.id === widget.id}
+                  confirmingDelete={confirmDeleteId === widget.id}
+                  busy={busy}
+                  onStartMove={(e) => startCanvasInteraction(widget, "move", e)}
+                  onStartResize={(e) => startCanvasInteraction(widget, "resize", e)}
+                  onEdit={() => {
+                    setActionError("");
+                    setDrawer({ type: "edit", widget });
+                  }}
+                  onRequestDelete={() => setConfirmDeleteId(widget.id)}
+                  onConfirmDelete={() => void handleDeleteWidget(widget.id)}
+                  onCancelDelete={() => setConfirmDeleteId(null)}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <WidgetDrawer
+        key={drawer ? (drawer.type === "edit" ? drawer.widget.id : "create") : "closed"}
+        open={drawer !== null}
+        mode={drawer?.type === "edit" ? "edit" : "create"}
+        initial={drawer?.type === "edit" ? drawer.widget : undefined}
+        existingWidgets={widgets}
+        overview={overview}
+        categories={categories}
+        jobStatuses={jobStatuses}
+        summaries={summaries}
+        summaryLoading={summaryLoading}
+        busy={busy}
+        error={actionError}
+        onRequestDays={(d) => setExtraDays((prev) => (prev.includes(d) ? prev : [...prev, d]))}
+        onSubmit={handleSaveWidget}
+        onClose={closeDrawer}
+      />
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { listProjects, loadBoard } from "@/client/project-tracker";
 import { EMPTY_BOARD, type BoardData, type Project } from "@/shared/project-tracker/model";
 
@@ -22,7 +22,11 @@ export function useProjectWorkspace() {
     message: string;
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const lock = useRef(false);
+  const queueRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingCountRef = useRef(0);
+
   useEffect(() => {
     const controller = new AbortController();
     listProjects(controller.signal)
@@ -46,6 +50,7 @@ export function useProjectWorkspace() {
       });
     return () => controller.abort();
   }, [revision]);
+
   useEffect(() => {
     if (!selectedId) return;
     const controller = new AbortController();
@@ -61,6 +66,41 @@ export function useProjectWorkspace() {
       });
     return () => controller.abort();
   }, [selectedId, revision]);
+
+  const applyOptimisticBoard = useCallback(
+    (updater: (current: BoardData) => BoardData) => {
+      setSnapshot((current) => {
+        if (!current || current.id !== selectedId) return current;
+        return { ...current, board: updater(current.board) };
+      });
+    },
+    [selectedId],
+  );
+
+  const enqueueOptimistic = useCallback(
+    (updater: (current: BoardData) => BoardData, operation: () => Promise<unknown>) => {
+      applyOptimisticBoard(updater);
+      pendingCountRef.current += 1;
+      setSyncing(true);
+      const task = queueRef.current
+        .catch(() => {})
+        .then(async () => {
+          await operation();
+        })
+        .catch((failure: unknown) => {
+          setRevision((value) => value + 1);
+          throw failure;
+        })
+        .finally(() => {
+          pendingCountRef.current = Math.max(0, pendingCountRef.current - 1);
+          if (pendingCountRef.current === 0) setSyncing(false);
+        });
+      queueRef.current = task.catch(() => {});
+      return task;
+    },
+    [applyOptimisticBoard],
+  );
+
   async function mutate(operation: () => Promise<unknown>) {
     if (lock.current) throw new Error("A change is already being saved. Please wait.");
     lock.current = true;
@@ -73,6 +113,7 @@ export function useProjectWorkspace() {
       setBusy(false);
     }
   }
+
   const board = snapshot?.id === selectedId ? snapshot.board : EMPTY_BOARD;
   return {
     projects,
@@ -80,7 +121,9 @@ export function useProjectWorkspace() {
     select: setSelectedId,
     board,
     mutate,
+    enqueueOptimistic,
     busy,
+    syncing,
     error:
       projectError ||
       (boardError?.id === selectedId && boardError.revision === revision ? boardError.message : ""),

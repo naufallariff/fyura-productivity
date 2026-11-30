@@ -240,10 +240,11 @@
   color: var(--muted);
 }
 .project-filter {
-  align-items: end;
+  align-items: flex-end;
 }
 .project-filter .field {
   min-width: 175px;
+  margin-bottom: 0;
 }
 .project-list {
   display: grid;

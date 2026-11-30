@@ -107,15 +107,18 @@ export function JobView({ timezone }: { timezone: string }) {
         title="Job tracker"
         description="Your next chapter, one conversation at a time."
       />
-      <Panel tone="ink" className="job-intro">
+      <Panel tone="pink" className="job-intro">
         <div>
-          <span className="job-eyebrow">CAREER WORKSPACE</span>
+          <span className="job-eyebrow">CAREER PIPELINE</span>
           <h2>
             Keep the possibility.
             <br />
             Remember the conversation.
           </h2>
-          <p>A flexible pipeline, with the details and history that matter to you.</p>
+          <p>
+            A relaxed, flexible record for your applications, stages, and follow-up dates—with full
+            timeline history preserved.
+          </p>
         </div>
         <span className="job-intro-icon">
           <BriefcaseBusiness size={40} aria-hidden="true" />

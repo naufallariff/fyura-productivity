@@ -20,6 +20,11 @@ it("preserves optional salary text, manual dates and HTTPS links", () => {
   expect(
     applicationsCreate.safeParse({ ...value, listingUrl: "javascript:alert(1)" }).success,
   ).toBe(false);
+  const relaxed = applicationsCreate.parse({ listingUrl: "-" });
+  expect(relaxed.company).toBe("-");
+  expect(relaxed.role).toBe("-");
+  expect(relaxed.status).toBe("-");
+  expect(relaxed.listingUrl).toBe("-");
 });
 it("accepts configurable status classification and rejects owner injection", () => {
   expect(statusCreate.parse({ name: "Interview", outcome: "open", position: 2 }).name).toBe(

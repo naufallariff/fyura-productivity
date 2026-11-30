@@ -2,13 +2,21 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Camera } from "lucide-react";
+import { Camera, Check } from "lucide-react";
 import { prepareProfilePhoto } from "@/client/profile-photo";
 import { requestJson } from "@/client/http";
 import { Button } from "@/components/ui/button";
-import { Panel } from "@/components/ui/panel";
 import { Avatar } from "./avatar";
-export function PhotoEditor({ name, version }: { name: string; version?: string | null }) {
+
+export function PhotoEditor({
+  name,
+  email,
+  version,
+}: {
+  name: string | null;
+  email: string;
+  version?: string | null;
+}) {
   const router = useRouter();
   const file = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
@@ -18,6 +26,8 @@ export function PhotoEditor({ name, version }: { name: string; version?: string 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const displayName = name || "Your workspace";
+
   async function select(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.target.files?.[0];
     if (!selected || lock.current) return;
@@ -36,6 +46,7 @@ export function PhotoEditor({ name, version }: { name: string; version?: string 
       event.target.value = "";
     }
   }
+
   async function save(remove = false) {
     if (lock.current || (!remove && !prepared)) return;
     lock.current = true;
@@ -57,79 +68,87 @@ export function PhotoEditor({ name, version }: { name: string; version?: string 
       setBusy(false);
     }
   }
+
   return (
-    <Panel title="Profile photo" subtitle="A small image. A familiar face." icon={Camera}>
-      <div className="photo-editor">
+    <section className="identity-card identity-card--lime" aria-label="Account identity and photo">
+      <div className="identity-avatar-wrap">
         {prepared ? (
           <span className="avatar">
             <Image
               unoptimized
               src={prepared.preview}
-              width={96}
-              height={96}
+              width={128}
+              height={128}
               alt="New profile photo preview"
             />
           </span>
         ) : (
-          <Avatar name={name} version={version} />
+          <Avatar name={name || email} version={version} />
         )}
-        <div>
-          <p className="field-hint">
-            JPEG, PNG or WebP, up to 10 MiB. Center-cropped and compressed to a small avatar.
-            Originals are never uploaded.
-          </p>
-          {prepared && (
-            <p className="field-hint">
-              {Math.ceil(prepared.originalSize / 1024)} KiB → {Math.ceil(prepared.blob.size / 1024)}{" "}
-              KiB prepared · 256 × 256
-            </p>
-          )}
-          <input
-            className="sr-only"
-            ref={file}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            aria-label="Choose profile photo"
-            disabled={busy}
-            onChange={(event) => void select(event)}
-          />
-          <div className="button-row">
-            <Button variant="secondary" disabled={busy} onClick={() => file.current?.click()}>
-              Choose photo
-            </Button>
-            {prepared && (
-              <>
-                <Button disabled={busy} onClick={() => void save()}>
-                  {busy ? "Saving…" : "Save photo"}
-                </Button>
-                <Button variant="ghost" disabled={busy} onClick={() => setPrepared(null)}>
-                  Cancel
-                </Button>
-              </>
-            )}
-            {version && !prepared && (
-              <Button variant="ghost" disabled={busy} onClick={() => void save(true)}>
-                Remove photo
-              </Button>
-            )}
-          </div>
-        </div>
       </div>
-      {busy && (
-        <p role="status" className="field-hint">
-          Preparing or saving your photo…
+
+      <div className="identity-copy">
+        <span className="identity-badge">
+          <Check size={13} aria-hidden="true" />
+          Personal account
+        </span>
+        <h2>{displayName}</h2>
+        <p className="identity-email">{email}</p>
+        <p className="identity-hint">
+          JPEG, PNG or WebP up to 10 MiB. Center-cropped to 256×256 WebP; originals are never
+          uploaded.
         </p>
-      )}
-      {message && (
-        <p role="status" className="save-message is-success">
-          {message}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="field-error">
-          {error}
-        </p>
-      )}
-    </Panel>
+        {prepared && (
+          <p className="identity-hint">
+            {Math.ceil(prepared.originalSize / 1024)} KiB → {Math.ceil(prepared.blob.size / 1024)}{" "}
+            KiB prepared · 256 × 256
+          </p>
+        )}
+        <input
+          className="sr-only"
+          ref={file}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          aria-label="Choose profile photo"
+          disabled={busy}
+          onChange={(event) => void select(event)}
+        />
+        <div className="button-row">
+          <Button variant="secondary" disabled={busy} onClick={() => file.current?.click()}>
+            <Camera size={16} aria-hidden="true" />
+            {version ? "Change photo" : "Upload photo"}
+          </Button>
+          {prepared && (
+            <>
+              <Button disabled={busy} onClick={() => void save()}>
+                {busy ? "Saving…" : "Save photo"}
+              </Button>
+              <Button variant="ghost" disabled={busy} onClick={() => setPrepared(null)}>
+                Cancel
+              </Button>
+            </>
+          )}
+          {version && !prepared && (
+            <Button variant="ghost" disabled={busy} onClick={() => void save(true)}>
+              Remove photo
+            </Button>
+          )}
+        </div>
+        {busy && (
+          <p role="status" className="identity-status">
+            Preparing or saving your photo…
+          </p>
+        )}
+        {(message || error) && (
+          <p
+            role="status"
+            className={`save-message ${error ? "is-error" : "is-success"}`}
+            style={{ marginTop: 10 }}
+          >
+            {error || message}
+          </p>
+        )}
+      </div>
+    </section>
   );
 }

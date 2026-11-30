@@ -11,7 +11,6 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import Link from "next/link";
-import { Avatar } from "./avatar";
 import { PhotoEditor } from "./photo-editor";
 import { requestJson } from "@/client/http";
 import { PageHeading } from "@/components/foundation/page-heading";
@@ -70,18 +69,7 @@ export function ProfileView({
         title="Profile"
         description="A familiar face. Your own little corner of the world."
       />
-      <section className="identity-card" aria-label="Account identity">
-        <Avatar name={profile.name || profile.email} version={profile.photoVersion} />
-        <div>
-          <h2>{profile.name || "Your workspace"}</h2>
-          <p>{profile.email}</p>
-        </div>
-        <span className="studio-badge">
-          <Check size={13} />
-          Personal account
-        </span>
-      </section>
-      <PhotoEditor name={profile.name || profile.email} version={profile.photoVersion} />
+      <PhotoEditor name={profile.name} email={profile.email} version={profile.photoVersion} />
       <div className="profile-grid">
         <Panel
           title="Your details"

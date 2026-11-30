@@ -222,6 +222,19 @@ export function DailyView({
           </Button>
         }
       />
+      <Panel tone="violet" className="daily-intro">
+        <div>
+          <span className="eyebrow">DAILY TIME LOG</span>
+          <h2>{dateLabel}</h2>
+          <p>
+            Time blocks record what actually happened. Overlapping intervals are never counted
+            twice, while weekly agenda checkmarks and timers stay local to this browser.
+          </p>
+        </div>
+        <span className="daily-intro-icon" aria-hidden="true">
+          <Clock3 size={34} />
+        </span>
+      </Panel>
       <div className="daily-toolbar">
         <div className="daily-nav">
           <IconButton label="Previous day" onClick={() => selectDate(shiftDate(date, -1))}>

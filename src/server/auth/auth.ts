@@ -11,9 +11,12 @@ import { logEvent } from "@/server/observability/logger";
 process.env.AUTH_URL ??= env.APP_URL;
 
 const THIRTY_DAYS_SECONDS = 60 * 60 * 24 * 30;
+const ONE_DAY_SECONDS = 60 * 60 * 24;
+const useSecureCookies = env.APP_URL.startsWith("https://");
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/login", error: "/login" },
+  useSecureCookies,
   logger: {
     error(error) {
       logEvent("error", "Authentication failed", { name: error.name });
@@ -22,7 +25,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       logEvent("warn", "Authentication warning", { warning: code });
     },
   },
-  session: { strategy: "jwt", maxAge: THIRTY_DAYS_SECONDS },
+  session: {
+    strategy: "jwt",
+    maxAge: THIRTY_DAYS_SECONDS,
+    updateAge: ONE_DAY_SECONDS,
+  },
+  cookies: {
+    sessionToken: {
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: useSecureCookies,
+      },
+    },
+  },
   providers: [
     Google({
       clientId: env.AUTH_GOOGLE_ID,

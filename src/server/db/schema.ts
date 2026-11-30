@@ -376,11 +376,11 @@ export const jobApplications = pgTable(
     check("job_applications_status_chk", sql`char_length(btrim(${t.status})) between 1 and 80`),
     check(
       "job_applications_listing_url_chk",
-      sql`${t.listingUrl} is null or (${t.listingUrl} like 'https://%' and char_length(${t.listingUrl}) <= 2000)`,
+      sql`${t.listingUrl} is null or char_length(${t.listingUrl}) <= 2000`,
     ),
     check(
       "job_applications_archive_url_chk",
-      sql`${t.descriptionArchiveUrl} is null or (${t.descriptionArchiveUrl} like 'https://%' and char_length(${t.descriptionArchiveUrl}) <= 2000)`,
+      sql`${t.descriptionArchiveUrl} is null or char_length(${t.descriptionArchiveUrl}) <= 2000`,
     ),
     check(
       "job_applications_notes_chk",

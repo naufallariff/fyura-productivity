@@ -125,6 +125,22 @@ export function ScheduleView({
           </Button>
         }
       />
+      <Panel tone="ink" className="weekly-intro">
+        <div>
+          <span className="eyebrow">RECURRING BASELINE</span>
+          <h2>Seven pocket notes for your weekly rhythm.</h2>
+          <p>
+            Each day holds its own independent time ranges. Click any note to open the full day or
+            fold cards you do not need right now.
+          </p>
+        </div>
+        <div className="weekly-intro-stats" aria-label="Weekly summary">
+          <span className="weekly-intro-pill">{entries.length} total entries</span>
+          <span className="weekly-intro-pill">
+            {new Set(entries.map((item) => item.weekday)).size}/7 days active
+          </span>
+        </div>
+      </Panel>
       <div className="weekly-caption">
         <span>One week. Plenty of possibilities.</span>
         <span>Local time · {timezone}</span>

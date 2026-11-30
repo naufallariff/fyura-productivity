@@ -28,7 +28,19 @@ type Editor =
   | { type: "task"; columnId: string; task?: ProjectTask };
 export function ProjectView({ timezone }: { timezone: string }) {
   const workspace = useProjectWorkspace();
-  const { projects, selectedId, select, board, mutate, busy, loading, error, refresh } = workspace;
+  const {
+    projects,
+    selectedId,
+    select,
+    board,
+    mutate,
+    enqueueOptimistic,
+    busy,
+    syncing,
+    loading,
+    error,
+    refresh,
+  } = workspace;
   const [editor, setEditor] = useState<Editor | null>(null);
   const [search, setSearch] = useState("");
   const [mode, setMode] = useState<"board" | "list">("board");
@@ -79,11 +91,36 @@ export function ProjectView({ timezone }: { timezone: string }) {
     if (!busy) setEditor(null);
   }
   async function move(taskId: string, columnId: string, beforeId: string | null) {
-    await action(() =>
-      requestJson(`/api/v1/projects/${selectedId}/move-card`, {
-        method: "POST",
-        body: JSON.stringify({ taskId, columnId, beforeId }),
-      }),
+    setActionError("");
+    await enqueueOptimistic(
+      (current) => {
+        const moving = current.tasks.find((task) => task.id === taskId);
+        if (!moving) return current;
+        const siblings = current.tasks
+          .filter((task) => task.columnId === columnId && !task.archivedAt && task.id !== taskId)
+          .sort(byPosition);
+        const insertAt = beforeId
+          ? Math.max(
+              0,
+              siblings.findIndex((task) => task.id === beforeId),
+            )
+          : siblings.length;
+        const reordered = [
+          ...siblings.slice(0, insertAt),
+          { ...moving, columnId },
+          ...siblings.slice(insertAt),
+        ].map((task, index) => ({ ...task, position: index }));
+        const updatedById = new Map(reordered.map((task) => [task.id, task]));
+        return {
+          ...current,
+          tasks: current.tasks.map((task) => updatedById.get(task.id) ?? task),
+        };
+      },
+      () =>
+        requestJson(`/api/v1/projects/${selectedId}/move-card`, {
+          method: "POST",
+          body: JSON.stringify({ taskId, columnId, beforeId }),
+        }),
     );
   }
   async function saveTask(input: TaskInput) {
@@ -203,9 +240,13 @@ export function ProjectView({ timezone }: { timezone: string }) {
           )}
         </div>
       )}
-      {(loading || message) && (
+      {(loading || syncing || message) && (
         <p role="status" className="project-status">
-          {loading && !error ? "Loading your workspace…" : message}
+          {loading && !error
+            ? "Loading your workspace…"
+            : syncing
+              ? "Saving changes in background…"
+              : message}
         </p>
       )}
       {!loading && !projects.length && !error && (
@@ -224,13 +265,16 @@ export function ProjectView({ timezone }: { timezone: string }) {
       )}
       {project && (
         <>
-          <section className="project-intro panel" data-tone="ink">
+          <section className="project-intro panel" data-tone="blue">
             <div>
               <span className="eyebrow">
-                {project.archivedAt ? "Archived project" : "Your board, your rhythm"}
+                {project.archivedAt ? "Archived project" : "Project board"}
               </span>
               <h2>{project.title}</h2>
-              <p>{project.description || "A place for ideas to become small, useful steps."}</p>
+              <p>
+                {project.description ||
+                  "Organize columns, tasks, checklists, and upcoming deadlines on one live board."}
+              </p>
             </div>
             <span
               className="project-intro-mark"

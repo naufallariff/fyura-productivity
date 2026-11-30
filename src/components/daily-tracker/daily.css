@@ -5,6 +5,36 @@
 .daily-workspace > .page-heading {
   margin-bottom: 4px;
 }
+.daily-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 26px 30px;
+}
+.daily-intro h2 {
+  font-size: clamp(1.25rem, 1.85vw, 1.65rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  margin: 8px 0;
+}
+.daily-intro p {
+  color: var(--muted);
+  max-width: 60ch;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.daily-intro-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 74px;
+  height: 74px;
+  border-radius: 22px;
+  background: var(--lime);
+  color: #172006;
+  transform: rotate(6deg);
+}
 .daily-toolbar,
 .daily-nav {
   display: flex;

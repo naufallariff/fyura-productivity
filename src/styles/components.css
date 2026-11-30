@@ -517,56 +517,93 @@ kbd {
 .identity-card {
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding: 24px;
+  gap: 28px;
+  padding: 28px 32px;
   background: var(--violet-soft);
   border: 1px solid var(--border);
-  border-radius: 24px;
+  border-radius: 26px;
   margin-bottom: var(--grid-gap);
 }
+.identity-card--lime {
+  --tone-fill: #3b5808;
+  --ink: #ffffff;
+  --muted: #ecf9c7;
+  --subtle: #ecf9c7;
+  --surface: #2d4405;
+  --surface-soft: #486b0b;
+  --border: rgba(255, 255, 255, 0.22);
+  --focus: #ffffff;
+  background: #3b5808;
+  color: #ffffff;
+  color-scheme: dark;
+}
+.identity-avatar-wrap {
+  flex-shrink: 0;
+}
 .identity-card .avatar {
-  width: 72px;
-  height: 72px;
-  font-size: 1.6rem;
+  width: 124px;
+  height: 124px;
+  font-size: 2.5rem;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--violet) 40%, var(--surface));
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.34);
 }
-.photo-editor {
-  display: flex;
+.identity-copy {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.identity-badge {
+  display: inline-flex;
   align-items: center;
-  gap: 24px;
-}
-.photo-editor .avatar {
-  width: 96px;
-  height: 96px;
-}
-.photo-editor .button-row {
-  margin-top: 12px;
-  flex-wrap: wrap;
-}
-.photo-editor + .save-message {
-  margin-top: 12px;
-}
-.photo-editor .field-hint {
-  max-width: 65ch;
-}
-@media (max-width: 619px) {
-  .photo-editor {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+  gap: 6px;
+  width: fit-content;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
 }
 .identity-card h2 {
-  font-size: 1.4rem;
-  margin-bottom: 5px;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  margin: 2px 0 0;
+  color: #ffffff;
 }
-.identity-card p {
-  font-size: 0.8rem;
-  color: var(--muted);
+.identity-email {
+  font-size: 0.9375rem;
+  color: rgba(255, 255, 255, 0.9);
   overflow-wrap: anywhere;
 }
-.identity-card .studio-badge {
-  margin-left: auto;
+.identity-hint,
+.identity-status {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.82);
+  max-width: 60ch;
+  line-height: 1.5;
+}
+.identity-copy .button-row {
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+@media (max-width: 619px) {
+  .identity-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 24px 20px;
+  }
+  .identity-card .avatar {
+    width: 96px;
+    height: 96px;
+    font-size: 2rem;
+  }
 }
 .profile-form fieldset {
   border: 0;

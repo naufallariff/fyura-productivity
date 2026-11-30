@@ -5,21 +5,39 @@ import {
   text,
   instant,
   dateOnly,
-  httpsUrl,
   listQuery,
   nonemptyPatch,
   position,
 } from "@/server/core/validation";
 
+const relaxedRequiredText = (length: number) =>
+  z
+    .string()
+    .trim()
+    .max(length)
+    .transform((value) => value || "-");
+
+const relaxedLinkText = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine(
+    (value) => !/^(?:javascript|data|vbscript):/i.test(value),
+    "Unsafe URL scheme is not allowed",
+  )
+  .transform((value) => value || null)
+  .nullable()
+  .optional();
+
 export const applicationsCreate = z
   .object({
-    company: title(160),
-    role: title(160),
-    status: title(80),
+    company: relaxedRequiredText(160).default("-"),
+    role: relaxedRequiredText(160).default("-"),
+    status: relaxedRequiredText(80).default("-"),
     workArrangement: text(80),
     location: text(200),
-    listingUrl: httpsUrl.nullable().optional(),
-    descriptionArchiveUrl: httpsUrl.nullable().optional(),
+    listingUrl: relaxedLinkText,
+    descriptionArchiveUrl: relaxedLinkText,
     cvVersion: text(200),
     expectedSalary: text(500),
     appliedOn: dateOnly.nullable().optional(),

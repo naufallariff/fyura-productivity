@@ -50,6 +50,13 @@
       "when": 1795914516926,
       "tag": "0006_spooky_kabuki",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796029255443,
+      "tag": "0007_previous_spot",
+      "breakpoints": true
     }
   ]
 }

@@ -115,13 +115,16 @@ export function ApplicationEditor({
     lock.current = true;
     setBusy(true);
     try {
-      const value = Object.fromEntries(
-        Object.entries(draft).map(([key, value]) => [
-          key,
-          typeof value === "string" ? value.trim() || null : value,
-        ]),
+      const normalized = Object.fromEntries(
+        Object.entries(draft).map(([key, val]) => {
+          const trimmed = typeof val === "string" ? val.trim() : val;
+          if (key === "company" || key === "role" || key === "status") {
+            return [key, trimmed || "-"];
+          }
+          return [key, trimmed || null];
+        }),
       ) as ApplicationInput;
-      await onSave(value, eventInstant(wall, timezone));
+      await onSave(normalized, eventInstant(wall, timezone));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Unable to save application.");
     } finally {
@@ -177,10 +180,11 @@ export function ApplicationEditor({
                   id={`job-${key}`}
                   value={draft[key] ?? ""}
                   onChange={(e) => update(key, e.target.value)}
-                  required={key === "company" || key === "role"}
                   maxLength={maxLength}
-                  type={key.endsWith("Url") ? "url" : key.endsWith("On") ? "date" : "text"}
-                  pattern={key.endsWith("Url") ? "https://.*" : undefined}
+                  type={key.endsWith("On") ? "date" : "text"}
+                  placeholder={
+                    key === "company" || key === "role" ? "Optional (defaults to -)" : "Optional"
+                  }
                   autoFocus={key === "company"}
                 />
               </Field>
@@ -206,8 +210,8 @@ export function ApplicationEditor({
               id="job-custom-status"
               value={draft.status}
               onChange={(e) => update("status", e.target.value)}
-              required
               maxLength={80}
+              placeholder="Optional (defaults to -)"
             />
           </Field>
           {(["notes", "postMortem"] as const).map((key) => (

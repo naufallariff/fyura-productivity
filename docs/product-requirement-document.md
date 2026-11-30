@@ -202,8 +202,8 @@ Do not re-ask settled decisions unless the user changes them. Suggestions above 
 | Weekly Scheduler | Owner-approved vivid pocket notes; API-connected; seeded entries rendered in real session                      | Preserve UI; historical real-account mutation review remains unverified                     |
 | Daily Tracker    | Implementation batch complete; calendar, CRUD, metrics, categories and local widgets implemented               | Optional visual review is not a prerequisite; direct DB integration remains unverified      |
 | Project Tracker  | Board/list, project/column/task editors, checklist/labels, metrics and atomic initialization/order implemented | Optional owner review; real-account write/RLS verification remains open                     |
-| Job Tracker      | Implemented: applications, configurable stages, dated timeline and follow-ups                                  | Manual entry; migration 0006 applied; authenticated writes remain unverified                |
-| Dashboard        | Backend endpoints exist; UI deferred                                                                           | Build last from verified source metrics                                                     |
+| Job Tracker      | Implemented: applications, configurable stages, dated timeline, relaxed optional fields & 0007 applied         | Authenticated write/RLS verification remains open                                           |
+| Dashboard        | Implemented: KPI strip, 12-col bento canvas drag/resize, right-side builder drawer with live preview           | Production build passed; authenticated browser verification remains open                    |
 
 This is a continuation checkpoint, not permission to reset infrastructure or recreate removed legacy UI. Continue from current source. Preview URLs/ports are session-local and must be verified before claiming the server is running.
 
