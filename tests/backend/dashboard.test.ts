@@ -54,6 +54,9 @@ describe("dashboard domain helpers", () => {
       width: 7,
       height: 1,
     });
+    expect(
+      snapResizedWidget({ gridX: 5, gridY: 2, width: 5, height: 2 }, -2, -1, 3, 1, "nw"),
+    ).toEqual({ gridX: 3, gridY: 1, width: 7, height: 3 });
   });
 
   it("finds the first non-overlapping slot on the 12-column grid", () => {

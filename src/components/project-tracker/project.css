@@ -38,6 +38,8 @@
   justify-content: space-between;
   gap: 24px;
   overflow: hidden;
+  padding: 26px 30px;
+  background: linear-gradient(135deg, #123ea3 0%, #185be8 62%, #2b6ef5 100%);
 }
 .project-intro h2 {
   font-size: clamp(1.5rem, 2.4vw, 2rem);

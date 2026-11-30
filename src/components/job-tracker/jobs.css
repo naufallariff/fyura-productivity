@@ -11,6 +11,8 @@
   justify-content: space-between;
   align-items: center;
   gap: 24px;
+  padding: 26px 30px;
+  background: linear-gradient(135deg, #8e1145 0%, #c51b62 62%, #dd2e78 100%);
 }
 .job-intro h2 {
   font-size: clamp(1.6rem, 2.5vw, 2.3rem);

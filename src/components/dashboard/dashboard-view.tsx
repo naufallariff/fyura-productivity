@@ -36,6 +36,7 @@ import {
   type DashboardWidget,
   type DashboardWidgetInput,
   type OverviewData,
+  type ResizeEdge,
 } from "@/shared/dashboard/model";
 import { WidgetCard } from "./widget-card";
 import { WidgetDrawer } from "./widget-drawer";
@@ -46,6 +47,7 @@ type DrawerState = { type: "create" } | { type: "edit"; widget: DashboardWidget 
 interface CanvasInteraction {
   id: string;
   mode: "move" | "resize";
+  edge?: ResizeEdge;
   startX: number;
   startY: number;
   origin: { gridX: number; gridY: number; width: number; height: number };
@@ -176,14 +178,19 @@ export function DashboardView({ timezone }: { timezone: string }) {
   useEffect(() => {
     if (!interaction) return;
     const active = interaction;
-    function onPointerMove(event: PointerEvent) {
+    let frame = 0;
+    let latestX = active.startX;
+    let latestY = active.startY;
+
+    function updatePreview() {
+      frame = 0;
       const grid = gridRef.current;
       if (!grid) return;
       const rect = grid.getBoundingClientRect();
       const colStep = (rect.width + 16) / 12;
       const rowStep = 172;
-      const deltaCols = Math.round((event.clientX - active.startX) / colStep);
-      const deltaRows = Math.round((event.clientY - active.startY) / rowStep);
+      const deltaCols = Math.round((latestX - active.startX) / colStep);
+      const deltaRows = Math.round((latestY - active.startY) / rowStep);
       const widget = widgets.find((w) => w.id === active.id);
       const meta = widget ? WIDGET_CATALOG[widget.widgetKey] : undefined;
       const preview =
@@ -195,11 +202,30 @@ export function DashboardView({ timezone }: { timezone: string }) {
               deltaRows,
               meta?.minWidth ?? 3,
               meta?.minHeight ?? 1,
+              active.edge ?? "se",
             );
-      setInteraction((current) => (current ? { ...current, preview } : null));
+      setInteraction((current) => {
+        if (!current) return null;
+        if (
+          current.preview.gridX === preview.gridX &&
+          current.preview.gridY === preview.gridY &&
+          current.preview.width === preview.width &&
+          current.preview.height === preview.height
+        ) {
+          return current;
+        }
+        return { ...current, preview };
+      });
+    }
+
+    function onPointerMove(event: PointerEvent) {
+      latestX = event.clientX;
+      latestY = event.clientY;
+      if (!frame) frame = requestAnimationFrame(updatePreview);
     }
 
     function onPointerUp() {
+      if (frame) cancelAnimationFrame(frame);
       setInteraction((current) => {
         if (!current) return null;
         const changed =
@@ -217,15 +243,17 @@ export function DashboardView({ timezone }: { timezone: string }) {
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp, { once: true });
     return () => {
+      if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
     };
-  }, [interaction, widgets, commitPlacement]);
+  }, [interaction?.id, interaction?.mode, interaction?.edge, widgets, commitPlacement]);
 
   function startCanvasInteraction(
     widget: DashboardWidget,
     mode: "move" | "resize",
-    event: ReactPointerEvent<HTMLButtonElement>,
+    event: ReactPointerEvent<HTMLElement>,
+    edge?: ResizeEdge,
   ) {
     event.preventDefault();
     const origin = {
@@ -237,6 +265,7 @@ export function DashboardView({ timezone }: { timezone: string }) {
     setInteraction({
       id: widget.id,
       mode,
+      edge,
       startX: event.clientX,
       startY: event.clientY,
       origin,
@@ -448,7 +477,7 @@ export function DashboardView({ timezone }: { timezone: string }) {
                   confirmingDelete={confirmDeleteId === widget.id}
                   busy={busy}
                   onStartMove={(e) => startCanvasInteraction(widget, "move", e)}
-                  onStartResize={(e) => startCanvasInteraction(widget, "resize", e)}
+                  onStartResize={(edge, e) => startCanvasInteraction(widget, "resize", e, edge)}
                   onEdit={() => {
                     setActionError("");
                     setDrawer({ type: "edit", widget });

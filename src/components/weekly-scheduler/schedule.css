@@ -83,6 +83,11 @@
   gap: 24px;
   padding: 26px 30px;
   margin-bottom: 18px;
+  background: linear-gradient(135deg, #074f56 0%, #09646b 60%, #0e828c 100%);
+  color: #ffffff;
+  --ink: #ffffff;
+  --muted: rgba(255, 255, 255, 0.88);
+  --surface-soft: rgba(255, 255, 255, 0.16);
 }
 .weekly-intro h2 {
   font-size: clamp(1.25rem, 1.85vw, 1.65rem);

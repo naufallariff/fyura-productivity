@@ -6,9 +6,7 @@ import {
   BriefcaseBusiness,
   Clock,
   Columns3,
-  GripHorizontal,
   PieChart,
-  Scaling,
   Settings2,
   Trash2,
 } from "lucide-react";
@@ -25,6 +23,7 @@ import {
   summarizeOverviewTasks,
   type DashboardWidget,
   type OverviewData,
+  type ResizeEdge,
   type WidgetKey,
 } from "@/shared/dashboard/model";
 
@@ -34,6 +33,8 @@ const WIDGET_ICONS: Record<WidgetKey, typeof Clock> = {
   "project-progress": Columns3,
   "job-pipeline": BriefcaseBusiness,
 };
+
+const RESIZE_EDGES: readonly ResizeEdge[] = ["n", "s", "e", "w", "nw", "ne", "sw", "se"];
 
 interface WidgetCardProps {
   widget: DashboardWidget;
@@ -46,8 +47,8 @@ interface WidgetCardProps {
   interacting?: boolean;
   confirmingDelete?: boolean;
   busy?: boolean;
-  onStartMove?: (event: ReactPointerEvent<HTMLButtonElement>) => void;
-  onStartResize?: (event: ReactPointerEvent<HTMLButtonElement>) => void;
+  onStartMove?: (event: ReactPointerEvent<HTMLElement>) => void;
+  onStartResize?: (edge: ResizeEdge, event: ReactPointerEvent<HTMLDivElement>) => void;
   onEdit?: () => void;
   onRequestDelete?: () => void;
   onConfirmDelete?: () => void;
@@ -86,10 +87,18 @@ export function WidgetCard({
         gridRow: `${widget.gridY + 1} / span ${widget.height}`,
       };
 
+  function handleCardPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (previewOnly || !onStartMove) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("button, a, input, select, textarea, [data-resize-edge]")) return;
+    onStartMove(event);
+  }
+
   return (
     <div
       style={gridStyle}
-      className={`dashboard-widget-slot ${interacting ? "is-interacting" : ""}`}
+      onPointerDown={handleCardPointerDown}
+      className={`dashboard-widget-slot ${!previewOnly ? "is-draggable" : ""} ${interacting ? "is-interacting" : ""}`}
     >
       <Panel
         tone={meta.tone}
@@ -98,21 +107,9 @@ export function WidgetCard({
       >
         <div className="dashboard-widget-header">
           <div className="dashboard-widget-title">
-            {previewOnly ? (
-              <span className="dashboard-drag-handle" aria-hidden="true">
-                <Icon size={17} />
-              </span>
-            ) : (
-              <button
-                type="button"
-                className="dashboard-drag-handle"
-                aria-label={`Drag to move ${meta.title}`}
-                title="Drag to move on canvas"
-                onPointerDown={onStartMove}
-              >
-                <GripHorizontal size={17} />
-              </button>
-            )}
+            <span className="dashboard-widget-icon" aria-hidden="true">
+              <Icon size={17} />
+            </span>
             <div>
               <h2>{meta.title}</h2>
               <p className="dashboard-widget-subtitle">{subtitle}</p>
@@ -170,29 +167,28 @@ export function WidgetCard({
           )}
         </div>
 
-        <div className="dashboard-widget-footer">
-          <span>
-            {widget.width}×{widget.height} bento
-          </span>
-          {!previewOnly && (
+        {!previewOnly && (
+          <div className="dashboard-widget-footer">
             <Link href={meta.href} className="dashboard-widget-link">
               {meta.linkLabel}
               <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
-          )}
-        </div>
-
-        {!previewOnly && (
-          <button
-            type="button"
-            className="dashboard-resize-handle"
-            aria-label={`Resize ${meta.title}`}
-            title="Drag to resize"
-            onPointerDown={onStartResize}
-          >
-            <Scaling size={13} aria-hidden="true" />
-          </button>
+          </div>
         )}
+
+        {!previewOnly &&
+          RESIZE_EDGES.map((edge) => (
+            <div
+              key={edge}
+              data-resize-edge={edge}
+              className={`dashboard-resize-edge dashboard-resize-edge--${edge}`}
+              aria-hidden="true"
+              onPointerDown={(event) => {
+                event.stopPropagation();
+                onStartResize?.(edge, event);
+              }}
+            />
+          ))}
       </Panel>
     </div>
   );

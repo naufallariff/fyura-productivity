@@ -11,6 +11,7 @@
   align-items: center;
   gap: 24px;
   padding: 26px 30px;
+  background: linear-gradient(135deg, #4b2ab8 0%, #6842f5 62%, #185be8 100%);
 }
 .daily-intro h2 {
   font-size: clamp(1.25rem, 1.85vw, 1.65rem);

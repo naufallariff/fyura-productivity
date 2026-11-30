@@ -125,7 +125,7 @@ export function ScheduleView({
           </Button>
         }
       />
-      <Panel tone="ink" className="weekly-intro">
+      <Panel tone="blue" className="weekly-intro">
         <div>
           <span className="eyebrow">RECURRING BASELINE</span>
           <h2>Seven pocket notes for your weekly rhythm.</h2>

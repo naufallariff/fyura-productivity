@@ -177,22 +177,44 @@ export function snapMovedWidget(
   });
 }
 
+export type ResizeEdge = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
+
 export function snapResizedWidget(
   origin: { gridX: number; gridY: number; width: number; height: number },
   deltaCols: number,
   deltaRows: number,
   minWidth = 3,
   minHeight = 1,
+  edge: ResizeEdge = "se",
 ) {
-  const maxWidth = 12 - origin.gridX;
-  const width = Math.max(minWidth, Math.min(maxWidth, Math.round(origin.width + deltaCols)));
-  const height = Math.max(minHeight, Math.min(12, Math.round(origin.height + deltaRows)));
-  return clampWidgetPlacement({
-    gridX: origin.gridX,
-    gridY: origin.gridY,
-    width,
-    height,
-  });
+  let gridX = origin.gridX;
+  let gridY = origin.gridY;
+  let width = origin.width;
+  let height = origin.height;
+
+  if (edge.includes("e")) {
+    width = Math.max(minWidth, Math.min(12 - origin.gridX, Math.round(origin.width + deltaCols)));
+  }
+  if (edge.includes("w")) {
+    const rightEdge = origin.gridX + origin.width;
+    const nextX = Math.max(0, Math.min(rightEdge - minWidth, Math.round(origin.gridX + deltaCols)));
+    gridX = nextX;
+    width = rightEdge - nextX;
+  }
+  if (edge.includes("s")) {
+    height = Math.max(minHeight, Math.min(12, Math.round(origin.height + deltaRows)));
+  }
+  if (edge.includes("n")) {
+    const bottomEdge = origin.gridY + origin.height;
+    const nextY = Math.max(
+      0,
+      Math.min(bottomEdge - minHeight, Math.round(origin.gridY + deltaRows)),
+    );
+    gridY = nextY;
+    height = bottomEdge - nextY;
+  }
+
+  return clampWidgetPlacement({ gridX, gridY, width, height });
 }
 
 export function sortWidgets<T extends Pick<DashboardWidget, "id" | "gridX" | "gridY">>(

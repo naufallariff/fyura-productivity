@@ -615,16 +615,23 @@ kbd {
   margin-top: 5px;
 }
 
+.access-card {
+  --ink: #ffffff;
+  --muted: rgba(255, 255, 255, 0.9);
+  --subtle: rgba(255, 255, 255, 0.85);
+  color: #ffffff;
+}
 .access-card > svg {
   margin: 10px 0 18px;
-  color: var(--focus);
+  color: #ffffff;
 }
 .access-card h3 {
   margin-bottom: 10px;
+  color: #ffffff;
 }
 .access-card p {
   font-size: 0.8rem;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.9);
   max-width: 55ch;
 }
 .access-card ul {
@@ -633,6 +640,7 @@ kbd {
   list-style: none;
   display: grid;
   gap: 14px;
+  color: #ffffff;
 }
 .access-card li {
   display: flex;
