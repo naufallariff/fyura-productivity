@@ -77,7 +77,12 @@ export function DashboardView({ timezone }: { timezone: string }) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [interaction, setInteraction] = useState<CanvasInteraction | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const widgetsRef = useRef(widgets);
   const mutationLock = useRef(false);
+
+  useEffect(() => {
+    widgetsRef.current = widgets;
+  }, [widgets]);
 
   const reload = useCallback(() => {
     setMutationError("");
@@ -158,7 +163,7 @@ export function DashboardView({ timezone }: { timezone: string }) {
 
   const commitPlacement = useCallback(
     async (id: string, next: { gridX: number; gridY: number; width: number; height: number }) => {
-      const previous = widgets;
+      const previous = widgetsRef.current;
       setWidgets((current) =>
         sortWidgets(current.map((item) => (item.id === id ? { ...item, ...next } : item))),
       );
@@ -173,37 +178,43 @@ export function DashboardView({ timezone }: { timezone: string }) {
         setMutationError(err instanceof Error ? err.message : "Could not save widget layout.");
       }
     },
-    [widgets],
+    [],
   );
 
+  const interactionId = interaction?.id;
+  const interactionMode = interaction?.mode;
+  const interactionEdge = interaction?.edge;
+  const interactionStartX = interaction?.startX ?? 0;
+  const interactionStartY = interaction?.startY ?? 0;
+  const interactionOrigin = interaction?.origin;
+
   useEffect(() => {
-    if (!interaction) return;
-    const active = interaction;
+    if (!interactionId || !interactionMode || !interactionOrigin) return;
     let frame = 0;
-    let latestX = active.startX;
-    let latestY = active.startY;
+    let latestX = interactionStartX;
+    let latestY = interactionStartY;
 
     function updatePreview() {
       frame = 0;
       const grid = gridRef.current;
-      if (!grid) return;
+      if (!grid || !interactionOrigin) return;
       const rect = grid.getBoundingClientRect();
       const colStep = (rect.width + 16) / 12;
       const rowStep = 172;
-      const deltaCols = Math.round((latestX - active.startX) / colStep);
-      const deltaRows = Math.round((latestY - active.startY) / rowStep);
-      const widget = widgets.find((w) => w.id === active.id);
+      const deltaCols = Math.round((latestX - interactionStartX) / colStep);
+      const deltaRows = Math.round((latestY - interactionStartY) / rowStep);
+      const widget = widgetsRef.current.find((w) => w.id === interactionId);
       const meta = widget ? WIDGET_CATALOG[widget.widgetKey] : undefined;
       const preview =
-        active.mode === "move"
-          ? snapMovedWidget(active.origin, deltaCols, deltaRows)
+        interactionMode === "move"
+          ? snapMovedWidget(interactionOrigin, deltaCols, deltaRows)
           : snapResizedWidget(
-              active.origin,
+              interactionOrigin,
               deltaCols,
               deltaRows,
               meta?.minWidth ?? 3,
               meta?.minHeight ?? 1,
-              active.edge ?? "se",
+              interactionEdge ?? "se",
             );
       setInteraction((current) => {
         if (!current) return null;
@@ -248,7 +259,15 @@ export function DashboardView({ timezone }: { timezone: string }) {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
     };
-  }, [interaction?.id, interaction?.mode, interaction?.edge, widgets, commitPlacement]);
+  }, [
+    interactionId,
+    interactionMode,
+    interactionEdge,
+    interactionStartX,
+    interactionStartY,
+    interactionOrigin,
+    commitPlacement,
+  ]);
 
   function startCanvasInteraction(
     widget: DashboardWidget,
@@ -256,6 +275,7 @@ export function DashboardView({ timezone }: { timezone: string }) {
     event: ReactPointerEvent<HTMLElement>,
     edge?: ResizeEdge,
   ) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
     event.preventDefault();
     const origin = {
       gridX: widget.gridX,

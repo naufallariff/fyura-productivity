@@ -666,8 +666,8 @@ kbd {
   color: #ffffff;
 }
 .panel.access-card--lime {
-  --tone-fill: var(--lime);
-  background: var(--lime);
+  --tone-fill: var(--aqua);
+  background: var(--aqua);
   --ink: #ffffff;
   --muted: #ffffff;
   --subtle: #ffffff;

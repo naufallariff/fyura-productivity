@@ -28,9 +28,9 @@
   --shadow-card: 0 3px 12px #161b2310;
   --shadow-float: 0 8px 28px #161b2312, inset 0 1px 0 var(--rim);
   --shadow-overlay: 0 24px 80px #10111340;
-  --ribbon-a: #06d6c64d;
-  --ribbon-b: #6842f538;
-  --ribbon-c: #ff408638;
+  --ribbon-a: color-mix(in srgb, var(--aqua) 30%, transparent);
+  --ribbon-b: color-mix(in srgb, var(--violet) 24%, transparent);
+  --ribbon-c: color-mix(in srgb, var(--pink) 24%, transparent);
   --radius-control: 14px;
   --radius-panel: 24px;
   --radius-shell: 28px;
@@ -56,13 +56,13 @@
   --solid-surface: #f8faff;
   --overlay-surface: #eef2fa;
   --control-shadow: 0 4px 12px #26335618, inset 0 1px 2px #ffffffb3;
-  --note-lime: #3b5808;
-  --note-aqua: #09646b;
-  --note-blue: #1746b5;
-  --note-violet: #5232c9;
-  --note-pink: #a81552;
-  --note-orange: #9e3e0b;
-  --note-teal: #3f2a6e;
+  --note-lime: color-mix(in srgb, var(--lime) 42%, #111622);
+  --note-aqua: color-mix(in srgb, var(--aqua) 46%, #0c1820);
+  --note-blue: color-mix(in srgb, var(--blue) 74%, #0d1322);
+  --note-violet: color-mix(in srgb, var(--violet) 78%, #101220);
+  --note-pink: color-mix(in srgb, var(--pink) 82%, #140e16);
+  --note-orange: color-mix(in srgb, var(--orange) 56%, #18110d);
+  --note-teal: color-mix(in srgb, var(--violet) 45%, color-mix(in srgb, var(--aqua) 30%, #101522));
   --field-bg: #f8faff;
   --field-ink: #20263c;
   --field-muted: #57627c;
@@ -73,9 +73,9 @@
   --menu-active: #e0e8fa;
   --key-bg: #edf1fa;
   --key-ink: #273451;
-  --ambient-a: #c7f3f6;
-  --ambient-b: #b8aee3;
-  --ambient-c: #fadcfe;
+  --ambient-a: color-mix(in srgb, var(--aqua) 24%, var(--canvas));
+  --ambient-b: color-mix(in srgb, var(--violet) 22%, var(--canvas));
+  --ambient-c: color-mix(in srgb, var(--pink) 16%, var(--canvas));
   color-scheme: light;
 }
 [data-mode="dark"] {
@@ -116,9 +116,9 @@
   --menu-active: #3b4768;
   --key-bg: #34415e;
   --key-ink: #f0f4ff;
-  --ambient-a: #225d70;
-  --ambient-b: #53477d;
-  --ambient-c: #693e6c;
+  --ambient-a: color-mix(in srgb, var(--aqua) 32%, var(--canvas));
+  --ambient-b: color-mix(in srgb, var(--violet) 34%, var(--canvas));
+  --ambient-c: color-mix(in srgb, var(--pink) 28%, var(--canvas));
   color-scheme: dark;
 }
 [data-font="system"] {

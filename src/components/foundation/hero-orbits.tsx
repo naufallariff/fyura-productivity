@@ -16,7 +16,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="40"
             r="110"
             fill="none"
-            stroke="#c6f32f"
+            stroke="var(--lime)"
             strokeWidth="18"
             opacity="0.28"
           />
@@ -25,7 +25,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="40"
             r="68"
             fill="none"
-            stroke="#06d6c6"
+            stroke="var(--aqua)"
             strokeWidth="14"
             opacity="0.34"
           />
@@ -34,7 +34,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="195"
             r="52"
             fill="none"
-            stroke="#6842f5"
+            stroke="var(--violet)"
             strokeWidth="12"
             opacity="0.3"
           />
@@ -47,7 +47,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="115"
             r="105"
             fill="none"
-            stroke="#6842f5"
+            stroke="var(--violet)"
             strokeWidth="20"
             opacity="0.35"
           />
@@ -56,7 +56,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="50"
             r="62"
             fill="none"
-            stroke="#06d6c6"
+            stroke="var(--aqua)"
             strokeWidth="14"
             opacity="0.34"
           />
@@ -65,7 +65,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="30"
             r="40"
             fill="none"
-            stroke="#ff853c"
+            stroke="var(--orange)"
             strokeWidth="11"
             opacity="0.32"
           />
@@ -78,7 +78,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="175"
             r="120"
             fill="none"
-            stroke="#06d6c6"
+            stroke="var(--aqua)"
             strokeWidth="16"
             opacity="0.3"
           />
@@ -87,7 +87,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="155"
             r="85"
             fill="none"
-            stroke="#c51b62"
+            stroke="var(--pink)"
             strokeWidth="16"
             opacity="0.34"
           />
@@ -96,7 +96,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="190"
             r="56"
             fill="none"
-            stroke="#c6f32f"
+            stroke="var(--lime)"
             strokeWidth="12"
             opacity="0.28"
           />
@@ -109,7 +109,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="60"
             r="95"
             fill="none"
-            stroke="#185be8"
+            stroke="var(--blue)"
             strokeWidth="18"
             opacity="0.36"
           />
@@ -118,7 +118,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="125"
             r="82"
             fill="none"
-            stroke="#6842f5"
+            stroke="var(--violet)"
             strokeWidth="16"
             opacity="0.34"
           />
@@ -127,7 +127,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="185"
             r="46"
             fill="none"
-            stroke="#c6f32f"
+            stroke="var(--lime)"
             strokeWidth="12"
             opacity="0.28"
           />
@@ -140,7 +140,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="160"
             r="115"
             fill="none"
-            stroke="#c51b62"
+            stroke="var(--pink)"
             strokeWidth="20"
             opacity="0.36"
           />
@@ -149,7 +149,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="55"
             r="64"
             fill="none"
-            stroke="#ff853c"
+            stroke="var(--orange)"
             strokeWidth="14"
             opacity="0.32"
           />
@@ -158,7 +158,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="45"
             r="44"
             fill="none"
-            stroke="#06d6c6"
+            stroke="var(--aqua)"
             strokeWidth="11"
             opacity="0.3"
           />
@@ -171,7 +171,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="70"
             r="108"
             fill="none"
-            stroke="#06d6c6"
+            stroke="var(--aqua)"
             strokeWidth="18"
             opacity="0.32"
           />
@@ -180,7 +180,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="150"
             r="76"
             fill="none"
-            stroke="#c6f32f"
+            stroke="var(--lime)"
             strokeWidth="14"
             opacity="0.3"
           />
@@ -189,7 +189,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="180"
             r="48"
             fill="none"
-            stroke="#185be8"
+            stroke="var(--blue)"
             strokeWidth="12"
             opacity="0.32"
           />
@@ -202,7 +202,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="95"
             r="105"
             fill="none"
-            stroke="#c6f32f"
+            stroke="var(--lime)"
             strokeWidth="18"
             opacity="0.28"
           />
@@ -211,7 +211,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="175"
             r="68"
             fill="none"
-            stroke="#6842f5"
+            stroke="var(--violet)"
             strokeWidth="14"
             opacity="0.32"
           />
@@ -220,7 +220,7 @@ export function HeroOrbits({ variant }: { variant: HeroOrbitVariant }) {
             cy="35"
             r="42"
             fill="none"
-            stroke="#c51b62"
+            stroke="var(--pink)"
             strokeWidth="12"
             opacity="0.32"
           />
