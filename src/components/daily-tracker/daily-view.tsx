@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
+import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -222,7 +223,8 @@ export function DailyView({
           </Button>
         }
       />
-      <Panel tone="violet" className="daily-intro">
+      <Panel tone="ink" className="daily-intro">
+        <HeroOrbits variant="daily" />
         <div>
           <span className="eyebrow">DAILY TIME LOG</span>
           <h2>{dateLabel}</h2>

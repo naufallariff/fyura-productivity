@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Columns3, Plus, Star, Settings2, RotateCw, List, LayoutGrid } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
+import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -265,7 +266,8 @@ export function ProjectView({ timezone }: { timezone: string }) {
       )}
       {project && (
         <>
-          <section className="project-intro panel" data-tone="blue">
+          <section className="project-intro panel" data-tone="ink">
+            <HeroOrbits variant="project" />
             <div>
               <span className="eyebrow">
                 {project.archivedAt ? "Archived project" : "Project board"}

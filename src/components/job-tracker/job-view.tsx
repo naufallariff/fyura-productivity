@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BriefcaseBusiness, Plus, RefreshCw, Search } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
+import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { Button, IconButton } from "@/components/ui/button";
 import { Field, Input, Select, Switch } from "@/components/ui/field";
 import { Panel } from "@/components/ui/panel";
@@ -107,7 +108,8 @@ export function JobView({ timezone }: { timezone: string }) {
         title="Job tracker"
         description="Your next chapter, one conversation at a time."
       />
-      <Panel tone="pink" className="job-intro">
+      <Panel tone="ink" className="job-intro">
+        <HeroOrbits variant="job" />
         <div>
           <span className="job-eyebrow">CAREER PIPELINE</span>
           <h2>

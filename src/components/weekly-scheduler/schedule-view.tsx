@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { requestJson } from "@/client/http";
 import { listScheduleResource } from "@/client/weekly-scheduler";
 import { PageHeading } from "@/components/foundation/page-heading";
+import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { Button } from "@/components/ui/button";
 import { Dialog, type DialogOrigin } from "@/components/ui/dialog";
 import { PocketNote } from "./pocket-note";
@@ -125,7 +126,8 @@ export function ScheduleView({
           </Button>
         }
       />
-      <Panel tone="blue" className="weekly-intro">
+      <Panel tone="ink" className="weekly-intro">
+        <HeroOrbits variant="weekly" />
         <div>
           <span className="eyebrow">RECURRING BASELINE</span>
           <h2>Seven pocket notes for your weekly rhythm.</h2>

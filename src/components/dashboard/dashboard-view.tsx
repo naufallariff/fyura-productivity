@@ -9,6 +9,7 @@ import {
 } from "react";
 import { LayoutDashboard, Plus, RefreshCw } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
+import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { Button, IconButton } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { getTimeSummary } from "@/client/daily-tracker";
@@ -377,6 +378,7 @@ export function DashboardView({ timezone }: { timezone: string }) {
       />
 
       <Panel tone="ink" className="dashboard-intro">
+        <HeroOrbits variant="dashboard" />
         <div>
           <p className="dashboard-eyebrow">Command overview</p>
           <h2>Live pulse across your time, projects, and career moves.</h2>

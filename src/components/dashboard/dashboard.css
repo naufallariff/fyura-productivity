@@ -16,12 +16,13 @@
 }
 
 .dashboard-intro {
+  position: relative;
+  overflow: hidden;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 28px;
   padding: 28px 32px;
-  background: linear-gradient(135deg, #161922 0%, #1c2436 62%, #243312 100%);
 }
 
 .dashboard-intro h2 {

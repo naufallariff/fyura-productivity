@@ -10,9 +10,10 @@
   - **Dashboard (`/dashboard`):** KPI strip default di atas, Bento Grid 12 kolom dengan **drag di mana saja pada card** (tanpa tombol grip 6-titik) dan **resize di 8 sisi/sudut** (throttled `requestAnimationFrame` tanpa lag), label ukuran `"4×1 bento"` dihapus, dan **Widget Builder Drawer** di sisi kanan dengan live mini preview.
   - **Profile (`/profile`):** 1 avatar melingkar besar (`124px`) di hero `dark-lime` (`#3b5808`) teks putih; kartu `Account access` memakai aksen biru dengan seluruh teks putih.
   - **Foundation (`/foundation`):** dibersihkan dari preview Weekly Scheduler yang tertinggal (hanya Settings studio + Component studio).
-  - **Overview cards semua halaman:** masing-masing punya variasi gradien aksen sendiri (`ink-lime` di Dashboard, `violet` di Daily, `deep-teal` di Weekly, `blue` di Project, `pink` di Job).
+  - **Overview cards semua halaman:** seluruh kartu overview memakai background hitam (`tone="ink"`) + teks putih dengan variasi aksen cincin/orbit SVG unik per halaman (`HeroOrbits`).
+  - **Searchbar:** focus ring dipindahkan ke kontainer pill `.command-input:focus-within` sehingga tidak muncul kotak fokus tajam di dalam input.
   - **Weekly Scheduler (`/weekly-scheduler`):** 7 warna dark curated Apple-clean dengan teks putih.
-  - **Project Tracker (`/projects`):** alignment `Add column` sejajar `Show tasks` diperbaiki; drag-and-drop memakai optimistic state + serial background queue (`0ms` update KPI tanpa loading kejut).
+  - **Project Tracker (`/projects`):** drag-and-drop card aktif di seluruh permukaan kartu (tanpa tombol grip 6-titik), alignment `Add column` sejajar `Show tasks`, dan optimistic state + serial background queue (`0ms` update KPI tanpa loading kejut).
   - **Job Tracker (`/jobs`):** seluruh field opsional (`company`/`role`/`status` kosong menjadi `"-"`, URL menerima teks bebas/kosong, skema berbahaya tetap ditolak). Migrasi `drizzle/0007_previous_spot.sql` telah diterapkan via `pnpm.cmd db:migrate` (melonggarkan constraint URL & mencabut `EXECUTE` `PUBLIC`/`anon`/`authenticated` pada `public.rls_auto_enable()` bila ada).
   - **Session:** `src/server/auth/auth.ts` menambahkan rolling refresh `updateAge: 86400` pada sesi JWT 30 hari dan cookie flags eksplisit (`httpOnly`, `sameSite: "lax"`, `secure` untuk HTTPS).
 
