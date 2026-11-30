@@ -666,11 +666,16 @@ kbd {
   color: #ffffff;
 }
 .panel.access-card--lime {
-  --tone-fill: #3b5808;
-  background: #3b5808;
-  --surface: #2d4405;
-  --surface-soft: #486b0b;
+  --tone-fill: var(--lime);
+  background: var(--lime);
+  --ink: #ffffff;
+  --muted: #ffffff;
+  --subtle: #ffffff;
   --focus: #ffffff;
+  color: #ffffff;
+}
+.panel.access-card--lime .profile-personalize {
+  color: var(--field-ink);
 }
 .access-card > svg {
   margin: 10px 0 18px;
