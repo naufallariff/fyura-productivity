@@ -127,25 +127,27 @@ summary:focus-visible {
   right: -25vw;
   background: radial-gradient(ellipse, var(--ambient-c), transparent 68%);
 }
-.edge-ribbons {
+.edge-orbits {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.5;
-  stroke-width: 1.2;
+  opacity: 0.72;
 }
 [data-mode="dark"] .ambient {
   opacity: 0.78;
 }
+[data-mode="dark"] .edge-orbits {
+  opacity: 0.85;
+}
 [data-background="mist"] .ambient {
   opacity: 0.95;
 }
-[data-background="mist"] .edge-ribbons {
-  opacity: 0.15;
+[data-background="mist"] .edge-orbits {
+  opacity: 0.25;
 }
 [data-background="solid"] .ambient,
-[data-background="solid"] .edge-ribbons {
+[data-background="solid"] .edge-orbits {
   display: none;
 }
 [data-background="solid"] .workspace-background {

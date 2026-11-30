@@ -62,7 +62,7 @@
   --note-violet: color-mix(in srgb, var(--violet) 78%, #101220);
   --note-pink: color-mix(in srgb, var(--pink) 82%, #140e16);
   --note-orange: color-mix(in srgb, var(--orange) 56%, #18110d);
-  --note-teal: color-mix(in srgb, var(--violet) 45%, color-mix(in srgb, var(--aqua) 30%, #101522));
+  --note-teal: #1b1d22;
   --field-bg: #f8faff;
   --field-ink: #20263c;
   --field-muted: #57627c;

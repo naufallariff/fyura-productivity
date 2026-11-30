@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import { currentAccount } from "@/server/auth/account";
 import { WorkspaceShell } from "@/components/shell/shell";
 import { SettingsView } from "@/components/settings/settings-view";
 import { ComponentStudio } from "@/components/foundation/component-studio";
 
 export const metadata: Metadata = { title: "Foundation studio" };
 
-export default function FoundationPage() {
+export default async function FoundationPage() {
+  const account = await currentAccount();
   return (
-    <WorkspaceShell profile={null}>
+    <WorkspaceShell profile={account?.profile ?? null}>
       <SettingsView studio />
-      <ComponentStudio />
+      <ComponentStudio signedIn={Boolean(account)} />
     </WorkspaceShell>
   );
 }

@@ -1,47 +1,102 @@
+<div align="center">
+
 # Fyura Workspace
 
-Personal productivity workspace with authentication, profile and settings, Daily Tracker, Weekly Scheduler, Project Tracker and Job Tracker. Application code lives under `src/`. Dashboard is still a placeholder and is the final planned module.
+**A calm, expressive personal workspace for your days, rhythm, projects, and career pipeline.**
 
-## Active scope
+[![Next.js](https://img.shields.io/badge/Next.js-16.4-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Drizzle ORM](https://img.shields.io/badge/Drizzle-ORM-C5F74F?style=flat-square&logo=drizzle&logoColor=black)](https://orm.drizzle.team/)
+[![PostgreSQL RLS](https://img.shields.io/badge/PostgreSQL-RLS_Enforced-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-User/profile/preferences, shared activity categories, Daily Tracker time blocks, Weekly Scheduler, Project Tracker, Job Tracker, and Dashboard layout/aggregates. Finance, personal notes/learning, Private Room and Google Workspace remain coming soon with no active endpoints.
+</div>
 
-Daily checklist checkmarks and timer history are browser-only weekly data. Actual activity and time metrics come from entered time blocks.
+---
 
-## Continue development
+## Preview
 
-Start with [AGENTS.md](AGENTS.md), then read the [PRD checkpoint and next steps](docs/product-requirement-document.md#10-delivery-checkpoint-and-continuation). Continue with Dashboard and the release-readiness checks; do not restart the foundation or reset the database.
+|                 Foundation Studio & Spectrum                 |               12-Column Bento Design System                |
+| :----------------------------------------------------------: | :--------------------------------------------------------: |
+| ![Fyura Foundation Studio](docs/images/foundation-hero.webp) | ![Fyura Bento Showcase](docs/images/foundation-bento.webp) |
 
-## Start
+---
 
-Use the Node.js version in `.nvmrc` and the package manager declared in `package.json`. Manage local credentials yourself using `.env.example` as a key reference; never commit secrets.
+## Modules
 
-```powershell
-pnpm.cmd dev
+| Module                   | Route                                  | Highlights                                                                                                                                                      |
+| :----------------------- | :------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**            | `/dashboard`                           | Default 4-tile KPI strip, 12-column Bento canvas (drag anywhere, 8-edge resize), and right-side Widget Builder Drawer with live mini preview.                   |
+| **Daily Tracker**        | `/daily-tracker`                       | Time-block logging with `uniqueMinutes` primary metric (overlapping intervals never double-counted), 15-min drag edit, and weekly-resetting local timer/agenda. |
+| **Weekly Scheduler**     | `/weekly-scheduler`                    | Seven dark-spectrum hanging pocket notes with independent scroll, fold/unfold, full-day frosted dialog, and non-blocking overlap warnings.                      |
+| **Project Tracker**      | `/projects`                            | Kanban board & list views, explicit board initialization, checklists, labels, and optimistic drag-and-drop with `0ms` live KPI updates.                         |
+| **Job Tracker**          | `/jobs`                                | Table & board pipeline, configurable stages, relaxed optional entry (`"-"` fallback, safe URI filtering), dated confirmations, and follow-up timeline.          |
+| **Foundation & Account** | `/foundation`, `/profile`, `/settings` | Public Design System exhibition (`/foundation`), appearance customization, and private 256px WebP profile avatar.                                               |
+
+> **Deferred (“Coming Soon”):** Personal Finance, Personal Notes / Learning / Tadabur, Private Room, and Google Workspace integrations have no active endpoints or widgets in v1.
+
+---
+
+## Architecture & Security
+
+```text
+src/
+  app/                 App Router pages, layouts, and API route handlers
+  client/              Browser API clients and live appearance provider
+  components/          Shared UI primitives (Input, Field, Select, Dialog, Panel) & module views
+  server/
+    auth/              NextAuth v5 Google OAuth + ALLOWED_EMAILS allowlist + rolling 30d JWT
+    core/              Zod validation, domain errors, and DB-backed fixed-window rate limits
+    db/                Drizzle schema, connection pool, and transaction-local withUser() RLS
+    http/              Session/allowlist, Origin check, 64 KiB body cap, and safe error responses
+    modules/           Cohesive domain services, rules, metrics, and repositories
+  shared/              Framework-free domain helpers and appearance contracts
+  styles/              Tokenized spectrum CSS (tokens, surfaces, controls, responsive)
+drizzle/               Append-only PostgreSQL migrations (0000–0007)
 ```
 
-Public design studio: `/foundation`. Google sign-in: `/login`. Settings and profile require a real account. Health: `/api/health`. API: `/api/v1`. Configure the Google callback as `APP_URL/api/auth/callback/google`. In production NextAuth uses `AUTH_URL` when provided, otherwise validated `APP_URL` as its canonical origin. No auth bypass or development-user endpoint exists.
+- **Public vs. Protected Boundary:** Only `/login`, `/foundation`, `/api/health`, `/api/auth/*`, and `/icon.svg` are public. All workspace pages enforce `requireAccount()`, and `/api/v1/*` routes enforce allowlisted session, exact `Origin` matching on writes, and per-user rate limits.
+- **Database Isolation:** Runtime queries execute as the restricted `app_runtime` role inside `withUser()` transactions setting transaction-local `app.user_id` for PostgreSQL Row-Level Security (`FORCE ROW LEVEL SECURITY` on all 15 feature tables).
 
-## Structure and API
+---
 
-- [Backend handbook: architecture, API, schema and migrations](docs/backend/README.md)
-- [Frontend design and implementation specification](docs/frontend/DESIGN.md)
-- [Product requirements](docs/product-requirement-document.md)
-- [Personal visual preferences](docs/product-persona.md)
-- [Agent guide](AGENTS.md)
+## Getting Started
 
-Next.js App Router handles HTTP, module services handle validation/use cases/transactions, and explicit Drizzle repositories access Supabase PostgreSQL as the restricted `app_runtime` role. The existing Google allowlist, JWT sessions, transaction-local identity, database RLS, nonce CSP and defensive headers are retained.
+1. **Install dependencies** using Node.js (`.nvmrc`) and `pnpm`:
 
-## Checks
+   ```powershell
+   pnpm.cmd install
+   ```
+
+2. **Configure environment variables** using `.env.example` as a reference (`APP_URL`, `DATABASE_URL`, `DATABASE_URL_MIGRATE`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ALLOWED_EMAILS`). Set the Google OAuth callback to `APP_URL/api/auth/callback/google`. Never commit `.env.local`.
+
+3. **Apply migrations & start dev server:**
+
+   ```powershell
+   pnpm.cmd db:migrate
+   pnpm.cmd dev
+   ```
+
+---
+
+## Verification & Migrations
 
 ```powershell
-pnpm.cmd typecheck
-pnpm.cmd lint
-pnpm.cmd test
-pnpm.cmd test:db
-pnpm.cmd build
+pnpm.cmd test        # Offline unit & contract tests (Vitest)
+pnpm.cmd typecheck   # TypeScript strict check
+pnpm.cmd lint        # ESLint
+pnpm.cmd build       # Next.js production build
+pnpm.cmd test:db     # Opt-in live database CRUD/RLS tests (temporary fixture users)
 ```
 
-`test` is offline. `test:db` is opt-in and loads the local environment internally; it creates temporary fixture users/data, exercises CRUD and ownership isolation through the runtime role, and cleans those fixtures using the administrator connection. HTTP tests mock session resolution; a full Google OAuth browser login has not been verified.
+All schema, constraint, grant, and policy changes use append-only Drizzle migrations (`pnpm.cmd db:generate` → inspect SQL → `pnpm.cmd db:migrate`).
 
-Migrations are append-only. `pnpm.cmd db:generate` uses `src/server/db/schema.ts`; `pnpm.cmd db:migrate` uses the official Drizzle postgres-js migrator. Supabase MCP is for read-only inspection, not migration writes.
+---
+
+## Documentation
+
+- [Design System & Frontend Architecture](docs/frontend/DESIGN.md)
+- [Backend Handbook (API, Schema & Operations)](docs/backend/README.md)
+- [Product Requirements (PRD)](docs/product-requirement-document.md)
+- [Product Persona & Visual Preferences](docs/product-persona.md)
+- [Progress, Evaluation & Release Plan](docs/progres.md)
+- [Agent Guide](AGENTS.md)

@@ -1,23 +1,26 @@
-# Fyura — Progres dan handoff lanjutan
+# Fyura — Progres, Evaluasi & Rencana Lanjutan
 
-**Checkpoint:** 30 November 2026 (branch `refactor/v2-ui-architecture`). Catatan ini adalah ringkasan status terakhir; selalu verifikasi ulang `git status`, source, dan environment sebelum mengambil keputusan rilis.
+**Checkpoint:** 30 November 2026 (branch `refactor/v2-ui-architecture`).
 
-## Status produk
+## 1. Status Produk & Verifikasi Terakhir
 
-- **Selesai:** Foundation (`/login`, `/settings`, `/profile`, `/foundation`), Weekly Scheduler (`/weekly-scheduler`), Daily Tracker (`/daily-tracker`), Project Tracker (`/projects`), Job Tracker (`/jobs`), dan Dashboard (`/dashboard`).
-- **Di luar scope ("coming soon"):** Finance, personal notes/learning/tadabur, private room, dan Google Workspace.
-- **Revisi terbaru (30 November 2026):**
-  - **Dashboard (`/dashboard`):** KPI strip default di atas, Bento Grid 12 kolom dengan **drag di mana saja pada card** (tanpa tombol grip 6-titik) dan **resize di 8 sisi/sudut** (throttled `requestAnimationFrame` tanpa lag), label ukuran `"4×1 bento"` dihapus, dan **Widget Builder Drawer** di sisi kanan dengan live mini preview.
-  - **Profile (`/profile`):** 1 avatar melingkar besar (`124px`) di hero `dark-lime` (`#3b5808`) teks putih; kartu `Account access` memakai aksen biru dengan seluruh teks putih.
-  - **Foundation (`/foundation`):** dibersihkan dari preview Weekly Scheduler yang tertinggal (hanya Settings studio + Component studio).
-  - **Overview cards semua halaman:** seluruh kartu overview memakai background hitam (`tone="ink"`) + teks putih dengan variasi aksen cincin/orbit SVG unik per halaman (`HeroOrbits`).
-  - **Searchbar:** focus ring dipindahkan ke kontainer pill `.command-input:focus-within` sehingga tidak muncul kotak fokus tajam di dalam input.
-  - **Weekly Scheduler (`/weekly-scheduler`):** 7 warna dark curated Apple-clean dengan teks putih.
-  - **Project Tracker (`/projects`):** drag-and-drop card aktif di seluruh permukaan kartu (tanpa tombol grip 6-titik), alignment `Add column` sejajar `Show tasks`, dan optimistic state + serial background queue (`0ms` update KPI tanpa loading kejut).
-  - **Job Tracker (`/jobs`):** seluruh field opsional (`company`/`role`/`status` kosong menjadi `"-"`, URL menerima teks bebas/kosong, skema berbahaya tetap ditolak). Migrasi `drizzle/0007_previous_spot.sql` telah diterapkan via `pnpm.cmd db:migrate` (melonggarkan constraint URL & mencabut `EXECUTE` `PUBLIC`/`anon`/`authenticated` pada `public.rls_auto_enable()` bila ada).
-  - **Session:** `src/server/auth/auth.ts` menambahkan rolling refresh `updateAge: 86400` pada sesi JWT 30 hari dan cookie flags eksplisit (`httpOnly`, `sameSite: "lax"`, `secure` untuk HTTPS).
+Seluruh modul v1 in-scope sudah selesai dan terhubung: Foundation (`/login`, `/settings`, `/profile`, `/foundation`), Weekly Scheduler (`/weekly-scheduler`), Daily Tracker (`/daily-tracker`), Project Tracker (`/projects`), Job Tracker (`/jobs`), dan Dashboard (`/dashboard`).
 
-## Verifikasi & gap menuju Vercel
+- **Lulus setelah revisi terakhir:**
+  - `pnpm.cmd test`: **19/19 file, 71/71 tes offline lulus**
+  - `pnpm.cmd typecheck` (`tsc --noEmit`): **lulus**
+  - `pnpm.cmd lint` (`eslint .`): **lulus (0 error, 0 warning)**
+  - `pnpm.cmd build` (`next build`): **lulus** (21 static/dynamic route)
+  - `pnpm.cmd db:migrate`: **`0000`–`0007` diterapkan**
+  - Preview README terkompresi di `docs/images/` (`foundation-hero.webp` 51 KB, `foundation-bento.webp` 63 KB).
 
-- **Lulus:** `pnpm.cmd test` (71/71 tes offline), `pnpm.cmd typecheck`, `pnpm.cmd lint`, `pnpm.cmd build` (Next.js 16.4.5 production build penuh, 21 routes), `pnpm.cmd db:migrate` (`0007`), dan redirect anonim `http://localhost:3000/dashboard` → `/login`. Folder `test-results/` sudah dihapus.
-- **Belum terverifikasi:** uji browser terautentikasi Google login nyata untuk seluruh interaksi terbaru, uji RLS dua pengguna live, pemindaian secret menyeluruh pada riwayat repo GitHub publik, dan preview deployment Vercel. Jangan push atau deploy sebelum verifikasi live selesai.
+## 2. Evaluasi, Kritik & Saran
+
+- **Kekuatan:** Sistem token spektrum terpusat (`tokens.css`), motif orbit global (`background.tsx` + `hero-orbits.tsx`), interaksi cepat (Dashboard 8-edge resize + Project Kanban `0ms` optimistic queue), dan keamanan boundary ketat (hanya `/login` & `/foundation` publik; workspace & `/api/v1/*` dilindungi Google allowlist, `Origin` check, rate limit, dan PostgreSQL RLS).
+- **Saran lanjutan:** Lakukan uji interaktif browser terautentikasi di domain Vercel Preview, lengkapi readiness check pada `/api/health` bila dibutuhkan monitoring, dan jalankan pemindaian secret menyeluruh (`gitleaks`) + `pnpm audit` sebelum promosi ke production.
+
+## 3. Next Progress (Persiapan Rilis Vercel)
+
+1. Push branch `refactor/v2-ui-architecture` dan buat **Vercel Preview Deployment** (jangan deploy branch `main` lama).
+2. Set env vars di Vercel (`APP_URL`, `DATABASE_URL` sebagai `app_runtime`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ALLOWED_EMAILS`) serta daftarkan callback `https://<domain-vercel>/api/auth/callback/google` di Google Cloud Console.
+3. Uji login Google OAuth, CRUD semua modul, dan isolasi RLS dua pengguna live sebelum promosi ke production.
