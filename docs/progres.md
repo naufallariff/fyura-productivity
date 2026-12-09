@@ -1,26 +1,29 @@
 # Fyura — Progres, Evaluasi & Rencana Lanjutan
 
-**Checkpoint:** 9 Desember 2026 (optimasi latensi, server prefetch, dan React Query cache pada working copy dari `main`).
+**Checkpoint:** 10 Desember 2026 (branch `perf/low-latency`).
 
 ## 1. Status Produk & Verifikasi Terakhir
 
 Seluruh modul v1 in-scope sudah selesai dan terhubung: Foundation (`/login`, `/settings`, `/profile`, `/foundation`), Weekly Scheduler (`/weekly-scheduler`), Daily Tracker (`/daily-tracker`), Project Tracker (`/projects`), Job Tracker (`/jobs`), dan Dashboard (`/dashboard`).
 
-- **Lulus setelah revisi terakhir (9 Desember 2026):**
-  - `vitest run`: **21/21 file, 78/78 tes offline lulus** (termasuk `tests/backend/performance-contracts.test.ts` & `tests/backend/bootstrap.test.ts`)
+- **Lulus setelah revisi terakhir (10 Desember 2026):**
+  - `vitest run`: **21/21 file, 81/81 tes offline lulus** (termasuk kontrak baru di `tests/backend/performance-contracts.test.ts` & `tests/backend/bootstrap.test.ts`)
   - `tsc --noEmit` (`typecheck`): **lulus**
   - `eslint .` (`lint`): **lulus (0 error, 0 warning)**
-  - `next build --webpack` (dengan placeholder env di sandbox): **lulus** (seluruh route terkompilasi & ter-trace; build Turbopack default perlu dijalankan di luar sandbox karena pembatasan symlink/junction Windows pada `sharp`).
+  - `next build --webpack` (dengan placeholder env di sandbox): **lulus** (seluruh route terkompilasi & ter-trace).
   - `pnpm.cmd db:migrate`: **`0000`–`0007` diterapkan** (historis, 30 November 2026; tidak ada perubahan skema pada batch performa ini).
   - Preview README terkompresi di `docs/images/` (`foundation-hero.webp` 51 KB, `foundation-bento.webp` 63 KB).
 
 ## 2. Evaluasi, Kritik & Saran
 
-- **Optimasi Performa (9 Desember 2026):**
-  - Meng-cache pengecekan `pg_roles` di `withUser()` sekali per proses, memindahkan rate-limit `GET` (`read`) ke in-memory fixed-window bucket (0 DB RTT) sambil menjaga DB rate limit untuk `write`, memperbesar pool (`max: 8/10` + `idle_timeout` + `connect_timeout`), mem-pipeline query `getAccount`, `readOverview`, dan `board-operations` (`Promise.all` + skip update posisi tak berubah), serta mengizinkan cache privat browser untuk avatar ber-versi (`?v=`).
-  - Menghilangkan client waterfall dengan server bootstrap (`<Suspense>` + `initialData`) serta endpoint bootstrap tunggal (`/api/v1/dashboard/bootstrap`, `/api/v1/daily-tracker/bootstrap`, `/api/v1/projects/[id]/board`).
-  - Mengaktifkan `@tanstack/react-query` (`staleTime: 60s`, `refetchOnWindowFocus: false`) untuk navigasi instan antar modul, optimistic updates pada Daily/Dashboard/Weekly/Project, memoization lookup Kanban, dan menonaktifkan `backdrop-filter` saat drag/resize Dashboard.
-- **Saran lanjutan:** Pastikan region deployment Vercel dan database Supabase berada di region yang sama (mis. Singapore) agar baseline RTT tetap minimal, jalankan `pnpm build` (Turbopack) dan `pnpm test:db` di luar sandbox, serta lakukan uji browser terautentikasi di Vercel Preview sebelum promosi ke production.
+- **Optimasi Performa Lanjutan (10 Desember 2026):**
+  - Menambahkan `vercel.json` (`regions: ["sin1"]`) agar Vercel Functions se-region dengan Supabase Asia.
+  - Menghilangkan seluruh transaksi DB dari `consumeRateLimit()` (read 300/min & write 60/min memakai in-memory limiter atau opsional Upstash Redis REST pipeline saat env diset).
+  - Menambahkan TTL cache 60s pada `getAccount()` dengan invalidasi otomatis saat update profil, preferensi, atau foto agar navigasi halaman tidak mengulang query akun ke Postgres.
+  - Menambahkan endpoint bootstrap tunggal untuk seluruh 5 modul (`/api/v1/projects/bootstrap`, `/api/v1/weekly-scheduler/bootstrap`, `/api/v1/job-tracker/bootstrap`) beserta prefetch otomatis saat hover/focus link sidebar.
+  - Menerapkan **0ms True Optimistic UI** (tutup dialog & update cache React Query langsung, sinkron ke server di background dengan rollback otomatis bila gagal) pada Project Tasks, Checklist, Labels, Daily Time Blocks, Weekly Schedule, dan Job Applications.
+  - Membersihkan file/dependensi tidak terpakai (`preview-web-video/`, `playwright.config.ts` kosong, route mati `[module]`, serta paket `@tiptap/*` & `isomorphic-dompurify`).
+- **Saran lanjutan:** Merge branch `perf/low-latency` → `main` lewat GitHub PR agar CI check lulus dan Vercel Preview/Production terdeploy dengan region `sin1`, lalu jalankan `pnpm test:db` terhadap live Supabase.
 
 ## 3. Next Progress (Persiapan Rilis Vercel)
 

@@ -4,6 +4,7 @@ import { withUser } from "@/server/db/tx";
 import { requireRecord } from "@/server/core/errors";
 import { compressProfilePhoto } from "./photo-image";
 import { findPhoto, replacePhoto } from "./repository";
+import { invalidateAccountCache } from "./service";
 
 export function getProfilePhoto(userId: string) {
   return withUser(userId, async (tx) => {
@@ -14,12 +15,16 @@ export function getProfilePhoto(userId: string) {
 }
 export async function saveProfilePhoto(userId: string, input: Uint8Array) {
   const photoData = await compressProfilePhoto(input);
-  return withUser(userId, async (tx) =>
+  const saved = await withUser(userId, async (tx) =>
     requireRecord(await replacePhoto(tx, userId, { photoData, photoVersion: randomUUID() })),
   );
+  invalidateAccountCache(userId);
+  return saved;
 }
-export function removeProfilePhoto(userId: string) {
-  return withUser(userId, async (tx) =>
+export async function removeProfilePhoto(userId: string) {
+  const removed = await withUser(userId, async (tx) =>
     requireRecord(await replacePhoto(tx, userId, { photoData: null, photoVersion: null })),
   );
+  invalidateAccountCache(userId);
+  return removed;
 }

@@ -111,9 +111,30 @@ export function DailyView({
   async function saveBlock(input: BlockInput) {
     if (lock.current) return;
     lock.current = true;
-    setBusy(true);
+    const id = selection?.block?.id;
+    const tempId = id ?? crypto.randomUUID();
+    const previousSnapshot = queryClient.getQueryData<DailyBootstrapPayload>([
+      "daily-tracker",
+      "bootstrap",
+      date,
+    ]);
+    queryClient.setQueryData<DailyBootstrapPayload>(
+      ["daily-tracker", "bootstrap", date],
+      (current) => {
+        if (!current) return current;
+        const nextBlock: TimeBlock = { id: tempId, ...input };
+        return {
+          ...current,
+          blocks: (id
+            ? current.blocks.map((item) => (item.id === id ? nextBlock : item))
+            : [...current.blocks, nextBlock]
+          ).sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
+        };
+      },
+    );
+    setSelection(null);
+    setMessage("Time block saved.");
     try {
-      const id = selection?.block?.id;
       const saved = await requestJson<TimeBlock>(`/api/v1/time-blocks${id ? `/${id}` : ""}`, {
         method: id ? "PATCH" : "POST",
         body: JSON.stringify(input),
@@ -124,47 +145,58 @@ export function DailyView({
           current
             ? {
                 ...current,
-                blocks: (id
-                  ? current.blocks.map((item) => (item.id === id ? saved : item))
-                  : [...current.blocks, saved]
-                ).sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
+                blocks: current.blocks
+                  .map((item) => (item.id === tempId ? saved : item))
+                  .sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
               }
             : current,
       );
-      setSelection(null);
-      setMessage("Time block saved.");
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["daily-tracker", "bootstrap", date] }),
         queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
       ]);
+    } catch (failure) {
+      if (previousSnapshot) {
+        queryClient.setQueryData(["daily-tracker", "bootstrap", date], previousSnapshot);
+      }
+      setMessage(failure instanceof Error ? failure.message : "Could not save time block.");
+      throw failure;
     } finally {
       lock.current = false;
-      setBusy(false);
     }
   }
   async function deleteBlock() {
     if (lock.current || !selection?.block) return;
     lock.current = true;
-    setBusy(true);
     const targetId = selection.block.id;
+    const previousSnapshot = queryClient.getQueryData<DailyBootstrapPayload>([
+      "daily-tracker",
+      "bootstrap",
+      date,
+    ]);
+    queryClient.setQueryData<DailyBootstrapPayload>(
+      ["daily-tracker", "bootstrap", date],
+      (current) =>
+        current
+          ? { ...current, blocks: current.blocks.filter((item) => item.id !== targetId) }
+          : current,
+    );
+    setSelection(null);
+    setMessage("Time block deleted.");
     try {
       await requestJson(`/api/v1/time-blocks/${targetId}`, { method: "DELETE" });
-      queryClient.setQueryData<DailyBootstrapPayload>(
-        ["daily-tracker", "bootstrap", date],
-        (current) =>
-          current
-            ? { ...current, blocks: current.blocks.filter((item) => item.id !== targetId) }
-            : current,
-      );
-      setSelection(null);
-      setMessage("Time block deleted.");
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: ["daily-tracker", "bootstrap", date] }),
         queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
       ]);
+    } catch (failure) {
+      if (previousSnapshot) {
+        queryClient.setQueryData(["daily-tracker", "bootstrap", date], previousSnapshot);
+      }
+      setMessage(failure instanceof Error ? failure.message : "Could not delete time block.");
+      throw failure;
     } finally {
       lock.current = false;
-      setBusy(false);
     }
   }
   async function saveCategory(input: CategoryInput) {

@@ -8,7 +8,7 @@ import { Field, Input, Select, Switch } from "@/components/ui/field";
 import { Panel } from "@/components/ui/panel";
 import { Dialog } from "@/components/ui/dialog";
 import { localDate } from "@/shared/daily-tracker/model";
-import { jobMetrics, pipelineNames } from "@/shared/job-tracker/model";
+import { jobMetrics, pipelineNames, type Application } from "@/shared/job-tracker/model";
 import { jobCommand, writeJob } from "@/client/job-tracker";
 import { ApplicationEditor, UrlOverview } from "./application-editor";
 import { Timeline } from "./timeline";
@@ -26,7 +26,7 @@ export function JobView({
   initialData?: JobsBootstrapPayload;
 }) {
   const workspace = useJobWorkspace(initialData);
-  const { applications, statuses, loading, error, reload } = workspace;
+  const { applications, statuses, loading, error, reload, applyOptimistic } = workspace;
   const [search, setSearch] = useState(""),
     [status, setStatus] = useState(""),
     [view, setView] = useState("table"),
@@ -83,30 +83,38 @@ export function JobView({
     setConfirm(null);
     setActionError("");
   }
-  async function detailAction() {
+  function detailAction() {
     if (lock.current || !selected) return;
     lock.current = true;
-    setBusy(true);
+    const target = selected;
+    const actionKind = confirm;
+    const nextArchivedAt = target.archivedAt ? null : new Date().toISOString();
+    setModal(null);
+    setConfirm(null);
     setActionError("");
-    try {
-      if (confirm === "delete")
-        await writeJob("job-applications", "DELETE", undefined, selected.id);
-      else
-        await writeJob(
-          "job-applications",
-          "PATCH",
-          { archivedAt: selected.archivedAt ? null : new Date().toISOString() },
-          selected.id,
+    void applyOptimistic(
+      (current) => ({
+        ...current,
+        applications:
+          actionKind === "delete"
+            ? current.applications.filter((item) => item.id !== target.id)
+            : current.applications.map((item) =>
+                item.id === target.id ? { ...item, archivedAt: nextArchivedAt } : item,
+              ),
+      }),
+      () =>
+        actionKind === "delete"
+          ? writeJob("job-applications", "DELETE", undefined, target.id)
+          : writeJob("job-applications", "PATCH", { archivedAt: nextArchivedAt }, target.id),
+    )
+      .catch((failure) => {
+        setActionError(
+          failure instanceof Error ? failure.message : "Unable to update application.",
         );
-      setModal(null);
-      setConfirm(null);
-      await reload();
-    } catch (failure) {
-      setActionError(failure instanceof Error ? failure.message : "Unable to update application.");
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
+      })
+      .finally(() => {
+        lock.current = false;
+      });
   }
   return (
     <div className="job-workspace">
@@ -316,21 +324,59 @@ export function JobView({
             timezone={timezone}
             onCancel={close}
             onSave={async (input, occurredAt) => {
-              setBusy(true);
-              try {
-                if (modal.type === "edit" && selected)
-                  await jobCommand(`job-applications/${selected.id}/confirm`, {
-                    expectedStatus: selected.status,
-                    expectedFollowUpOn: selected.followUpOn,
-                    changes: input,
-                    occurredAt,
-                  });
-                else await writeJob("job-applications", "POST", input);
-                setModal(null);
-                await reload();
-              } finally {
-                setBusy(false);
-              }
+              const editingTarget = modal.type === "edit" ? selected : undefined;
+              const tempId = editingTarget?.id ?? crypto.randomUUID();
+              const optimisticApp: Application = {
+                id: tempId,
+                company: String(input.company ?? editingTarget?.company ?? ""),
+                role: String(input.role ?? editingTarget?.role ?? ""),
+                status: String(input.status ?? editingTarget?.status ?? "Applied"),
+                workArrangement: (input.workArrangement as string | null | undefined) ?? null,
+                location: (input.location as string | null | undefined) ?? null,
+                listingUrl: (input.listingUrl as string | null | undefined) ?? null,
+                descriptionArchiveUrl:
+                  (input.descriptionArchiveUrl as string | null | undefined) ?? null,
+                cvVersion: (input.cvVersion as string | null | undefined) ?? null,
+                expectedSalary: (input.expectedSalary as string | null | undefined) ?? null,
+                appliedOn: (input.appliedOn as string | null | undefined) ?? null,
+                followUpOn: (input.followUpOn as string | null | undefined) ?? null,
+                recruiterName: (input.recruiterName as string | null | undefined) ?? null,
+                recruiterContact: (input.recruiterContact as string | null | undefined) ?? null,
+                notes: (input.notes as string | null | undefined) ?? null,
+                postMortem: (input.postMortem as string | null | undefined) ?? null,
+                archivedAt: editingTarget?.archivedAt ?? null,
+              };
+              setModal(null);
+              setActionError("");
+              void applyOptimistic(
+                (current) => ({
+                  ...current,
+                  applications: editingTarget
+                    ? current.applications.map((item) =>
+                        item.id === editingTarget.id ? optimisticApp : item,
+                      )
+                    : [...current.applications, optimisticApp],
+                }),
+                () =>
+                  editingTarget
+                    ? jobCommand<Application>(`job-applications/${editingTarget.id}/confirm`, {
+                        expectedStatus: editingTarget.status,
+                        expectedFollowUpOn: editingTarget.followUpOn,
+                        changes: input,
+                        occurredAt,
+                      })
+                    : writeJob<Application>("job-applications", "POST", input),
+                (saved, current) => ({
+                  ...current,
+                  applications: current.applications.map((item) =>
+                    item.id === tempId ? saved : item,
+                  ),
+                }),
+              ).catch((failure) => {
+                setActionError(
+                  failure instanceof Error ? failure.message : "Unable to save application.",
+                );
+              });
             }}
           />
         )}

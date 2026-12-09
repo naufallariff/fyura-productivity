@@ -1,58 +1,85 @@
 "use client";
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { writeProjectResource } from "@/client/project-tracker";
 import type { ProjectTask, ChecklistItem } from "@/shared/project-tracker/model";
-import type { Mutate } from "./use-project-workspace";
+import type { EnqueueOptimistic } from "./use-project-workspace";
+
 export function TaskChecklist({
   task,
   items,
   busy,
-  mutate,
+  enqueueOptimistic,
 }: {
   task: ProjectTask;
   items: ChecklistItem[];
   busy: boolean;
-  mutate: Mutate;
+  enqueueOptimistic: EnqueueOptimistic;
 }) {
   const [title, setTitle] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const lock = useRef(false);
-  async function run(operation: () => Promise<unknown>) {
-    if (lock.current) return;
-    lock.current = true;
-    try {
-      await mutate(operation);
-      setError("");
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Unable to change checklist.");
-    } finally {
-      lock.current = false;
-    }
-  }
-  async function submit(event: FormEvent) {
+
+  function submit(event: FormEvent) {
     event.preventDefault();
-    if (!title.trim()) return;
-    await run(async () => {
-      await writeProjectResource(
-        "task-checklist-items",
-        editing ? "PATCH" : "POST",
-        editing
-          ? { title: title.trim() }
-          : {
-              projectId: task.projectId,
-              taskId: task.id,
-              title: title.trim(),
-              position: Math.max(-1, ...items.map((item) => item.position)) + 1,
-            },
-        editing ?? undefined,
-      );
+    const trimmed = title.trim();
+    if (!trimmed) return;
+    setError("");
+    if (editing) {
+      const targetId = editing;
       setTitle("");
       setEditing(null);
-    });
+      void enqueueOptimistic(
+        (current) => ({
+          ...current,
+          checklist: current.checklist.map((item) =>
+            item.id === targetId ? { ...item, title: trimmed } : item,
+          ),
+        }),
+        () =>
+          writeProjectResource<ChecklistItem>(
+            "task-checklist-items",
+            "PATCH",
+            { title: trimmed },
+            targetId,
+          ),
+      ).catch((failure: Error) => setError(failure.message));
+      return;
+    }
+
+    const position = Math.max(-1, ...items.map((item) => item.position)) + 1;
+    const tempId = crypto.randomUUID();
+    setTitle("");
+    void enqueueOptimistic(
+      (current) => ({
+        ...current,
+        checklist: [
+          ...current.checklist,
+          {
+            id: tempId,
+            projectId: task.projectId,
+            taskId: task.id,
+            title: trimmed,
+            position,
+            isDone: false,
+          },
+        ],
+      }),
+      () =>
+        writeProjectResource<ChecklistItem>("task-checklist-items", "POST", {
+          projectId: task.projectId,
+          taskId: task.id,
+          title: trimmed,
+          position,
+        }),
+      (saved, current) => ({
+        ...current,
+        checklist: current.checklist.map((item) => (item.id === tempId ? saved : item)),
+      }),
+    ).catch((failure: Error) => setError(failure.message));
   }
+
   return (
     <section className="project-detail-section">
       <h3>
@@ -68,16 +95,25 @@ export function TaskChecklist({
               type="checkbox"
               checked={item.isDone}
               disabled={busy}
-              onChange={() =>
-                void run(() =>
-                  writeProjectResource(
-                    "task-checklist-items",
-                    "PATCH",
-                    { isDone: !item.isDone },
-                    item.id,
-                  ),
-                )
-              }
+              onChange={() => {
+                setError("");
+                const nextDone = !item.isDone;
+                void enqueueOptimistic(
+                  (current) => ({
+                    ...current,
+                    checklist: current.checklist.map((row) =>
+                      row.id === item.id ? { ...row, isDone: nextDone } : row,
+                    ),
+                  }),
+                  () =>
+                    writeProjectResource<ChecklistItem>(
+                      "task-checklist-items",
+                      "PATCH",
+                      { isDone: nextDone },
+                      item.id,
+                    ),
+                ).catch((failure: Error) => setError(failure.message));
+              }}
             />
             <span>{item.title}</span>
           </label>
@@ -94,11 +130,16 @@ export function TaskChecklist({
           <Button
             variant="ghost"
             disabled={busy}
-            onClick={() =>
-              void run(() =>
-                writeProjectResource("task-checklist-items", "DELETE", undefined, item.id),
-              )
-            }
+            onClick={() => {
+              setError("");
+              void enqueueOptimistic(
+                (current) => ({
+                  ...current,
+                  checklist: current.checklist.filter((row) => row.id !== item.id),
+                }),
+                () => writeProjectResource("task-checklist-items", "DELETE", undefined, item.id),
+              ).catch((failure: Error) => setError(failure.message));
+            }}
           >
             Remove
           </Button>

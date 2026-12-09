@@ -34,11 +34,11 @@ import * as user from "@/server/modules/user/service";
 import sharp from "sharp";
 import * as photo from "@/server/modules/user/photo-service";
 import * as photoRoute from "@/app/api/v1/me/photo/route";
-import { consumeRateLimit } from "@/server/core/rate-limit";
+import { consumeRateLimit, resetInMemoryRateLimits } from "@/server/core/rate-limit";
 import { env } from "@/server/config/env";
 import { upsertUserByEmail } from "@/server/db/users";
 import { db, sqlClient } from "@/server/db/client";
-import { activityCategories, rateLimits, users } from "@/server/db/schema";
+import { activityCategories, users } from "@/server/db/schema";
 import { withUser } from "@/server/db/tx";
 import * as collection from "@/app/api/v1/[resource]/route";
 import * as item from "@/app/api/v1/[resource]/[id]/route";
@@ -412,19 +412,14 @@ integration("live runtime services and API boundary", () => {
       (await collection.GET(new Request(url), { params: Promise.resolve({ resource: "notes" }) }))
         .status,
     ).toBe(404);
-    const windowStart = new Date(Math.floor(Date.now() / 60000) * 60000);
-    await withUser(owner, (tx) =>
-      tx
-        .insert(rateLimits)
-        .values({ userId: owner, bucket: "write", windowStart, count: 60 })
-        .onConflictDoUpdate({
-          target: [rateLimits.userId, rateLimits.bucket],
-          set: { windowStart, count: 60 },
-        }),
-    );
+    resetInMemoryRateLimits();
+    for (let i = 0; i < 60; i += 1) {
+      await consumeRateLimit(owner, "write");
+    }
     expect((await collection.POST(request("POST", { name: "Rate blocked" }), context)).status).toBe(
       429,
     );
+    resetInMemoryRateLimits();
     session.user = null;
   });
 });

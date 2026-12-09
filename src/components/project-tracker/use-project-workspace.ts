@@ -7,6 +7,11 @@ import { EMPTY_BOARD, type BoardData, type Project } from "@/shared/project-trac
 const EMPTY_PROJECTS: Project[] = [];
 
 export type Mutate = (operation: () => Promise<unknown>) => Promise<void>;
+export type EnqueueOptimistic = <T = unknown>(
+  updater: (current: BoardData) => BoardData,
+  operation: () => Promise<T>,
+  reconcile?: (result: T, current: BoardData) => BoardData,
+) => Promise<T>;
 
 export interface ProjectsBootstrapPayload {
   projects: Project[];
@@ -58,20 +63,35 @@ export function useProjectWorkspace(initialData?: ProjectsBootstrapPayload) {
     [activeSelectedId, queryClient],
   );
 
-  const enqueueOptimistic = useCallback(
-    (updater: (current: BoardData) => BoardData, operation: () => Promise<unknown>) => {
+  const enqueueOptimistic: EnqueueOptimistic = useCallback(
+    <T,>(
+      updater: (current: BoardData) => BoardData,
+      operation: () => Promise<T>,
+      reconcile?: (result: T, current: BoardData) => BoardData,
+    ) => {
+      const targetId = activeSelectedId;
+      const previous = targetId
+        ? queryClient.getQueryData<BoardData>(["projects", "board", targetId])
+        : undefined;
       applyOptimisticBoard(updater);
       pendingCountRef.current += 1;
       setSyncing(true);
-      const targetId = activeSelectedId;
       const task = queueRef.current
         .catch(() => {})
         .then(async () => {
-          await operation();
+          const result = await operation();
+          if (targetId && reconcile) {
+            queryClient.setQueryData<BoardData>(["projects", "board", targetId], (current) =>
+              current ? reconcile(result, current) : current,
+            );
+          }
           void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+          return result;
         })
         .catch((failure: unknown) => {
-          if (targetId) {
+          if (targetId && previous) {
+            queryClient.setQueryData(["projects", "board", targetId], previous);
+          } else if (targetId) {
             void queryClient.invalidateQueries({ queryKey: ["projects", "board", targetId] });
           }
           throw failure;
@@ -80,7 +100,10 @@ export function useProjectWorkspace(initialData?: ProjectsBootstrapPayload) {
           pendingCountRef.current = Math.max(0, pendingCountRef.current - 1);
           if (pendingCountRef.current === 0) setSyncing(false);
         });
-      queueRef.current = task.catch(() => {});
+      queueRef.current = task.then(
+        () => undefined,
+        () => undefined,
+      );
       return task;
     },
     [activeSelectedId, applyOptimisticBoard, queryClient],

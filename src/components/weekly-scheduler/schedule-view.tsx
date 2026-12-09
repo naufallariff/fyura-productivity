@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { requestJson } from "@/client/http";
-import { listScheduleResource } from "@/client/weekly-scheduler";
+import { getWeeklyBootstrap, type WeeklyBootstrapPayload } from "@/client/weekly-scheduler";
 import { PageHeading } from "@/components/foundation/page-heading";
 import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { Button } from "@/components/ui/button";
@@ -15,15 +15,9 @@ import {
   WEEKDAYS,
   overlappingEntryIds,
   type scheduleInput,
-  type ScheduleCategory,
   type ScheduleEntry,
 } from "@/shared/weekly-scheduler/model";
 import { EntryEditor } from "./entry-editor";
-
-export interface WeeklyBootstrapPayload {
-  entries: ScheduleEntry[];
-  categories: ScheduleCategory[];
-}
 
 const EMPTY_ENTRIES: ScheduleEntry[] = [];
 
@@ -41,13 +35,7 @@ export function ScheduleView({
   const [previewEntries, setPreviewEntries] = useState<ScheduleEntry[]>(referenceEntries ?? []);
   const weeklyQuery = useQuery({
     queryKey: ["weekly-scheduler", "bootstrap"],
-    queryFn: async ({ signal }) => {
-      const [entries, categories] = await Promise.all([
-        listScheduleResource<ScheduleEntry>("weekly-schedule", signal),
-        listScheduleResource<ScheduleCategory>("categories", signal),
-      ]);
-      return { entries, categories };
-    },
+    queryFn: ({ signal }) => getWeeklyBootstrap(signal),
     initialData,
     enabled: !preview,
   });
@@ -71,7 +59,7 @@ export function ScheduleView({
   const [origin, setOrigin] = useState<DialogOrigin>();
   const [editor, setEditor] = useState<{ entry?: ScheduleEntry; weekday: number } | null>(null);
   const [deleting, setDeleting] = useState<ScheduleEntry | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy] = useState(false);
   const mutationLock = useRef(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
@@ -79,69 +67,91 @@ export function ScheduleView({
   async function save(input: ReturnType<typeof scheduleInput>) {
     if (mutationLock.current) return;
     mutationLock.current = true;
-    setBusy(true);
-    try {
-      const id = editor?.entry?.id;
-      const saved = preview
-        ? { ...input, id: id ?? crypto.randomUUID() }
-        : await requestJson<ScheduleEntry>(`/api/v1/weekly-schedule${id ? `/${id}` : ""}`, {
-            method: id ? "PATCH" : "POST",
-            body: JSON.stringify(input),
-          });
-      if (preview) {
-        setPreviewEntries((before) =>
-          id ? before.map((item) => (item.id === id ? saved : item)) : [...before, saved],
-        );
-      } else {
-        queryClient.setQueryData<WeeklyBootstrapPayload>(
-          ["weekly-scheduler", "bootstrap"],
-          (current) =>
-            current
-              ? {
-                  ...current,
-                  entries: id
-                    ? current.entries.map((item) => (item.id === id ? saved : item))
-                    : [...current.entries, saved],
-                }
-              : current,
-        );
-        void queryClient.invalidateQueries({ queryKey: ["daily-tracker"] });
-      }
+    const id = editor?.entry?.id;
+    const tempId = id ?? crypto.randomUUID();
+    const optimistic: ScheduleEntry = { ...input, id: tempId };
+    if (preview) {
+      setPreviewEntries((before) =>
+        id ? before.map((item) => (item.id === id ? optimistic : item)) : [...before, optimistic],
+      );
       setEditor(null);
-      setMessage(preview ? "Preview updated. No database changes." : "Schedule entry saved.");
+      setMessage("Preview updated. No database changes.");
+      mutationLock.current = false;
+      return;
+    }
+    const previousSnapshot = queryClient.getQueryData<WeeklyBootstrapPayload>([
+      "weekly-scheduler",
+      "bootstrap",
+    ]);
+    queryClient.setQueryData<WeeklyBootstrapPayload>(["weekly-scheduler", "bootstrap"], (current) =>
+      current
+        ? {
+            ...current,
+            entries: id
+              ? current.entries.map((item) => (item.id === id ? optimistic : item))
+              : [...current.entries, optimistic],
+          }
+        : current,
+    );
+    setEditor(null);
+    setMessage("Schedule entry saved.");
+    try {
+      const saved = await requestJson<ScheduleEntry>(`/api/v1/weekly-schedule${id ? `/${id}` : ""}`, {
+        method: id ? "PATCH" : "POST",
+        body: JSON.stringify(input),
+      });
+      queryClient.setQueryData<WeeklyBootstrapPayload>(["weekly-scheduler", "bootstrap"], (current) =>
+        current
+          ? {
+              ...current,
+              entries: current.entries.map((item) => (item.id === tempId ? saved : item)),
+            }
+          : current,
+      );
+      void queryClient.invalidateQueries({ queryKey: ["daily-tracker"] });
+    } catch (error) {
+      if (previousSnapshot) {
+        queryClient.setQueryData(["weekly-scheduler", "bootstrap"], previousSnapshot);
+      }
+      setMessage(error instanceof Error ? error.message : "Unable to save schedule entry.");
+      throw error;
     } finally {
       mutationLock.current = false;
-      setBusy(false);
     }
   }
   async function remove() {
     if (!deleting || mutationLock.current) return;
     mutationLock.current = true;
-    setBusy(true);
     setDeleteError("");
     const targetId = deleting.id;
-    try {
-      if (!preview)
-        await requestJson(`/api/v1/weekly-schedule/${targetId}`, { method: "DELETE" });
-      if (preview) {
-        setPreviewEntries((before) => before.filter((item) => item.id !== targetId));
-      } else {
-        queryClient.setQueryData<WeeklyBootstrapPayload>(
-          ["weekly-scheduler", "bootstrap"],
-          (current) =>
-            current
-              ? { ...current, entries: current.entries.filter((item) => item.id !== targetId) }
-              : current,
-        );
-        void queryClient.invalidateQueries({ queryKey: ["daily-tracker"] });
-      }
+    if (preview) {
+      setPreviewEntries((before) => before.filter((item) => item.id !== targetId));
       setDeleting(null);
-      setMessage(preview ? "Preview updated. No database changes." : "Schedule entry removed.");
+      setMessage("Preview updated. No database changes.");
+      mutationLock.current = false;
+      return;
+    }
+    const previousSnapshot = queryClient.getQueryData<WeeklyBootstrapPayload>([
+      "weekly-scheduler",
+      "bootstrap",
+    ]);
+    queryClient.setQueryData<WeeklyBootstrapPayload>(["weekly-scheduler", "bootstrap"], (current) =>
+      current
+        ? { ...current, entries: current.entries.filter((item) => item.id !== targetId) }
+        : current,
+    );
+    setDeleting(null);
+    setMessage("Schedule entry removed.");
+    try {
+      await requestJson(`/api/v1/weekly-schedule/${targetId}`, { method: "DELETE" });
+      void queryClient.invalidateQueries({ queryKey: ["daily-tracker"] });
     } catch (error) {
+      if (previousSnapshot) {
+        queryClient.setQueryData(["weekly-scheduler", "bootstrap"], previousSnapshot);
+      }
       setDeleteError(error instanceof Error ? error.message : "Unable to remove entry.");
     } finally {
       mutationLock.current = false;
-      setBusy(false);
     }
   }
   return (

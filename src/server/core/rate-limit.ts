@@ -1,24 +1,27 @@
 import "server-only";
-import { sql } from "drizzle-orm";
-import { rateLimits } from "@/server/db/schema";
-import { withUser } from "@/server/db/tx";
 import { DomainError } from "./errors";
 
-const readBuckets = new Map<string, { windowStartMs: number; count: number }>();
+const buckets = new Map<string, { windowStartMs: number; count: number }>();
 
 export function resetInMemoryRateLimits() {
-  readBuckets.clear();
+  buckets.clear();
 }
 
-function consumeInMemoryReadLimit(userId: string, limit: number, windowStartMs: number): boolean {
-  if (readBuckets.size > 1000) {
-    for (const [key, entry] of readBuckets) {
-      if (entry.windowStartMs !== windowStartMs) readBuckets.delete(key);
+function consumeInMemoryLimit(
+  userId: string,
+  bucket: "read" | "write",
+  limit: number,
+  windowStartMs: number,
+): boolean {
+  if (buckets.size > 2000) {
+    for (const [key, entry] of buckets) {
+      if (entry.windowStartMs !== windowStartMs) buckets.delete(key);
     }
   }
-  const existing = readBuckets.get(userId);
+  const key = `${userId}:${bucket}`;
+  const existing = buckets.get(key);
   if (!existing || existing.windowStartMs !== windowStartMs) {
-    readBuckets.set(userId, { windowStartMs, count: 1 });
+    buckets.set(key, { windowStartMs, count: 1 });
     return true;
   }
   if (existing.count >= limit) return false;
@@ -26,30 +29,58 @@ function consumeInMemoryReadLimit(userId: string, limit: number, windowStartMs: 
   return true;
 }
 
+async function consumeUpstashLimit(
+  url: string,
+  token: string,
+  userId: string,
+  bucket: "read" | "write",
+  limit: number,
+  windowStartMs: number,
+): Promise<boolean> {
+  const key = `rl:${userId}:${bucket}:${windowStartMs}`;
+  const response = await fetch(`${url.replace(/\/+$/, "")}/pipeline`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify([
+      ["INCR", key],
+      ["EXPIRE", key, 65, "NX"],
+    ]),
+    signal: AbortSignal.timeout(1500),
+  });
+  if (!response.ok) throw new Error(`Upstash HTTP ${response.status}`);
+  const results = (await response.json()) as { result?: number }[];
+  const count = Number(results[0]?.result ?? 0);
+  return count <= limit;
+}
+
 export async function consumeRateLimit(userId: string, bucket: "read" | "write") {
   const limit = bucket === "write" ? 60 : 300;
   const windowStartMs = Math.floor(Date.now() / 60000) * 60000;
-  if (bucket === "read") {
-    if (!consumeInMemoryReadLimit(userId, limit, windowStartMs)) {
-      throw new DomainError("RATE_LIMITED", "Request limit reached");
+  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+
+  if (upstashUrl && upstashToken) {
+    try {
+      const allowed = await consumeUpstashLimit(
+        upstashUrl,
+        upstashToken,
+        userId,
+        bucket,
+        limit,
+        windowStartMs,
+      );
+      if (!allowed) throw new DomainError("RATE_LIMITED", "Request limit reached");
+      return;
+    } catch (error) {
+      if (error instanceof DomainError) throw error;
+      // Fall back to in-memory limiter if external Redis is temporarily unreachable.
     }
-    return;
   }
-  const window = new Date(windowStartMs);
-  const allowed = await withUser(userId, async (tx) => {
-    const [row] = await tx
-      .insert(rateLimits)
-      .values({ userId, bucket, windowStart: window, count: 1 })
-      .onConflictDoUpdate({
-        target: [rateLimits.userId, rateLimits.bucket],
-        set: {
-          windowStart: window,
-          count: sql`case when ${rateLimits.windowStart} = ${window.toISOString()} then ${rateLimits.count} + 1 else 1 end`,
-        },
-        setWhere: sql`${rateLimits.windowStart} <> ${window.toISOString()} or ${rateLimits.count} < ${limit}`,
-      })
-      .returning({ count: rateLimits.count });
-    return Boolean(row);
-  });
-  if (!allowed) throw new DomainError("RATE_LIMITED", "Request limit reached");
+
+  if (!consumeInMemoryLimit(userId, bucket, limit, windowStartMs)) {
+    throw new DomainError("RATE_LIMITED", "Request limit reached");
+  }
 }

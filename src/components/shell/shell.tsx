@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import { signOut } from "next-auth/react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   ChevronDown,
@@ -26,6 +27,12 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button, IconButton } from "@/components/ui/button";
 import { useAppearance } from "@/client/appearance/provider";
 import { Avatar } from "@/components/profile/avatar";
+import { getDashboardBootstrap } from "@/client/dashboard";
+import { getDailyBootstrap } from "@/client/daily-tracker";
+import { getWeeklyBootstrap } from "@/client/weekly-scheduler";
+import { getProjectsBootstrap } from "@/client/project-tracker";
+import { getJobsBootstrap } from "@/client/job-tracker";
+import { localDate } from "@/shared/daily-tracker/model";
 import { productivityPages, workspacePages, type ProfileSummary } from "./navigation";
 
 const SearchDialog = dynamic(() => import("./search-dialog"), { ssr: false });
@@ -95,6 +102,51 @@ export function WorkspaceShell({
   );
   const current = workspacePages.find((page) => page.href === path);
   const name = profile?.name || "Your workspace";
+  const queryClient = useQueryClient();
+
+  const prefetchRoute = useCallback(
+    (href: string) => {
+      if (!profile) return;
+      if (href === "/dashboard") {
+        void queryClient.prefetchQuery({
+          queryKey: ["dashboard", "bootstrap"],
+          queryFn: ({ signal }) => getDashboardBootstrap(signal),
+        });
+      } else if (href === "/daily-tracker") {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Jakarta";
+        const today = localDate(new Date(), tz);
+        void queryClient.prefetchQuery({
+          queryKey: ["daily-tracker", "bootstrap", today],
+          queryFn: ({ signal }) => getDailyBootstrap(today, signal),
+        });
+      } else if (href === "/weekly-scheduler") {
+        void queryClient.prefetchQuery({
+          queryKey: ["weekly-scheduler", "bootstrap"],
+          queryFn: ({ signal }) => getWeeklyBootstrap(signal),
+        });
+      } else if (href === "/projects") {
+        void queryClient
+          .fetchQuery({
+            queryKey: ["projects", "bootstrap-prefetch"],
+            queryFn: ({ signal }) => getProjectsBootstrap(signal),
+            staleTime: 60_000,
+          })
+          .then((data) => {
+            queryClient.setQueryData(["projects", "list"], data.projects);
+            if (data.selectedId) {
+              queryClient.setQueryData(["projects", "board", data.selectedId], data.board);
+            }
+          })
+          .catch(() => {});
+      } else if (href === "/jobs") {
+        void queryClient.prefetchQuery({
+          queryKey: ["jobs", "bootstrap"],
+          queryFn: ({ signal }) => getJobsBootstrap(signal),
+        });
+      }
+    },
+    [profile, queryClient],
+  );
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -175,6 +227,8 @@ export function WorkspaceShell({
           <Link
             href="/dashboard"
             onClick={() => setMobile(false)}
+            onMouseEnter={() => prefetchRoute("/dashboard")}
+            onFocus={() => prefetchRoute("/dashboard")}
             className={`nav-link ${path === "/dashboard" ? "is-active" : ""}`}
             aria-current={path === "/dashboard" ? "page" : undefined}
             title={compact ? "Dashboard" : undefined}
@@ -205,6 +259,8 @@ export function WorkspaceShell({
                     title={compact ? page.label : undefined}
                     className={`nav-link ${path === page.href ? "is-active" : ""}`}
                     aria-current={path === page.href ? "page" : undefined}
+                    onMouseEnter={() => prefetchRoute(page.href)}
+                    onFocus={() => prefetchRoute(page.href)}
                     onClick={() => setMobile(false)}
                   >
                     <page.icon size={19} aria-hidden="true" />

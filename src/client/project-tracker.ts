@@ -32,8 +32,17 @@ export async function listProjectResource<T>(
   } while (cursor);
   return items;
 }
+export interface ProjectsBootstrapPayload {
+  projects: Project[];
+  selectedId: string;
+  board: BoardData;
+}
+
 export const listProjects = (signal: AbortSignal) =>
   listProjectResource<Project>("projects", signal);
+export function getProjectsBootstrap(signal?: AbortSignal): Promise<ProjectsBootstrapPayload> {
+  return requestJson<ProjectsBootstrapPayload>("/api/v1/projects/bootstrap", { signal });
+}
 export function getProjectBoard(projectId: string, signal?: AbortSignal): Promise<BoardData> {
   return requestJson<BoardData>(`/api/v1/projects/${projectId}/board`, { signal });
 }
