@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { requestJson } from "@/client/http";
 import { listScheduleResource } from "@/client/weekly-scheduler";
@@ -19,20 +20,51 @@ import {
 } from "@/shared/weekly-scheduler/model";
 import { EntryEditor } from "./entry-editor";
 
+export interface WeeklyBootstrapPayload {
+  entries: ScheduleEntry[];
+  categories: ScheduleCategory[];
+}
+
+const EMPTY_ENTRIES: ScheduleEntry[] = [];
+
 export function ScheduleView({
   timezone,
   referenceEntries,
+  initialData,
 }: {
   timezone: string;
   referenceEntries?: ScheduleEntry[];
+  initialData?: WeeklyBootstrapPayload;
 }) {
   const preview = referenceEntries !== undefined;
-  const [entries, setEntries] = useState<ScheduleEntry[]>(referenceEntries ?? []);
-  const [categories, setCategories] = useState<ScheduleCategory[]>([]);
+  const queryClient = useQueryClient();
+  const [previewEntries, setPreviewEntries] = useState<ScheduleEntry[]>(referenceEntries ?? []);
+  const weeklyQuery = useQuery({
+    queryKey: ["weekly-scheduler", "bootstrap"],
+    queryFn: async ({ signal }) => {
+      const [entries, categories] = await Promise.all([
+        listScheduleResource<ScheduleEntry>("weekly-schedule", signal),
+        listScheduleResource<ScheduleCategory>("categories", signal),
+      ]);
+      return { entries, categories };
+    },
+    initialData,
+    enabled: !preview,
+  });
+
+  const entries = useMemo(
+    () => (preview ? previewEntries : (weeklyQuery.data?.entries ?? EMPTY_ENTRIES)),
+    [preview, previewEntries, weeklyQuery.data?.entries],
+  );
+  const categories = preview ? [] : (weeklyQuery.data?.categories ?? []);
   const overlaps = useMemo(() => overlappingEntryIds(entries), [entries]);
-  const [loading, setLoading] = useState(!preview);
-  const [loadError, setLoadError] = useState("");
-  const [retry, setRetry] = useState(0);
+  const loading = !preview && weeklyQuery.isLoading && !weeklyQuery.data;
+  const loadError =
+    !preview && weeklyQuery.isError
+      ? weeklyQuery.error instanceof Error
+        ? weeklyQuery.error.message
+        : "Unable to load your week."
+      : "";
   const [day, setDay] = useState(0);
   const [focusedDay, setFocusedDay] = useState(1);
   const [dayOpen, setDayOpen] = useState(false);
@@ -44,29 +76,6 @@ export function ScheduleView({
   const titleRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
   const [deleteError, setDeleteError] = useState("");
-  useEffect(() => {
-    if (preview) return;
-    const controller = new AbortController();
-    Promise.all([
-      listScheduleResource<ScheduleEntry>("weekly-schedule", controller.signal),
-      listScheduleResource<ScheduleCategory>("categories", controller.signal),
-    ])
-      .then(([schedule, metadata]) => {
-        if (!controller.signal.aborted) {
-          setEntries(schedule);
-          setCategories(metadata);
-          setLoadError("");
-        }
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted)
-          setLoadError(error instanceof Error ? error.message : "Unable to load your week.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [preview, retry]);
   async function save(input: ReturnType<typeof scheduleInput>) {
     if (mutationLock.current) return;
     mutationLock.current = true;
@@ -79,9 +88,25 @@ export function ScheduleView({
             method: id ? "PATCH" : "POST",
             body: JSON.stringify(input),
           });
-      setEntries((before) =>
-        id ? before.map((item) => (item.id === id ? saved : item)) : [...before, saved],
-      );
+      if (preview) {
+        setPreviewEntries((before) =>
+          id ? before.map((item) => (item.id === id ? saved : item)) : [...before, saved],
+        );
+      } else {
+        queryClient.setQueryData<WeeklyBootstrapPayload>(
+          ["weekly-scheduler", "bootstrap"],
+          (current) =>
+            current
+              ? {
+                  ...current,
+                  entries: id
+                    ? current.entries.map((item) => (item.id === id ? saved : item))
+                    : [...current.entries, saved],
+                }
+              : current,
+        );
+        void queryClient.invalidateQueries({ queryKey: ["daily-tracker"] });
+      }
       setEditor(null);
       setMessage(preview ? "Preview updated. No database changes." : "Schedule entry saved.");
     } finally {
@@ -94,10 +119,22 @@ export function ScheduleView({
     mutationLock.current = true;
     setBusy(true);
     setDeleteError("");
+    const targetId = deleting.id;
     try {
       if (!preview)
-        await requestJson(`/api/v1/weekly-schedule/${deleting.id}`, { method: "DELETE" });
-      setEntries((before) => before.filter((item) => item.id !== deleting.id));
+        await requestJson(`/api/v1/weekly-schedule/${targetId}`, { method: "DELETE" });
+      if (preview) {
+        setPreviewEntries((before) => before.filter((item) => item.id !== targetId));
+      } else {
+        queryClient.setQueryData<WeeklyBootstrapPayload>(
+          ["weekly-scheduler", "bootstrap"],
+          (current) =>
+            current
+              ? { ...current, entries: current.entries.filter((item) => item.id !== targetId) }
+              : current,
+        );
+        void queryClient.invalidateQueries({ queryKey: ["daily-tracker"] });
+      }
       setDeleting(null);
       setMessage(preview ? "Preview updated. No database changes." : "Schedule entry removed.");
     } catch (error) {
@@ -174,9 +211,7 @@ export function ScheduleView({
           <Button
             variant="secondary"
             onClick={() => {
-              setLoading(true);
-              setLoadError("");
-              setRetry((value) => value + 1);
+              void queryClient.invalidateQueries({ queryKey: ["weekly-scheduler", "bootstrap"] });
             }}
           >
             Try again

@@ -7,23 +7,21 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LayoutDashboard, Plus, RefreshCw } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
 import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { Button, IconButton } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { getTimeSummary } from "@/client/daily-tracker";
-import { listJobs } from "@/client/job-tracker";
 import {
   createDashboardWidget,
   deleteDashboardWidget,
-  getOverview,
-  listCategories,
-  listDashboardWidgets,
+  getDashboardBootstrap,
   updateDashboardWidget,
+  type DashboardBootstrapPayload,
 } from "@/client/dashboard";
-import { localDate, type ActivityCategory, type TimeSummary } from "@/shared/daily-tracker/model";
-import type { JobStatus } from "@/shared/job-tracker/model";
+import { localDate, type TimeSummary } from "@/shared/daily-tracker/model";
 import {
   DEFAULT_DASHBOARD_LAYOUT,
   WIDGET_CATALOG,
@@ -36,7 +34,6 @@ import {
   widgetDateRange,
   type DashboardWidget,
   type DashboardWidgetInput,
-  type OverviewData,
   type ResizeEdge,
 } from "@/shared/dashboard/model";
 import { WidgetCard } from "./widget-card";
@@ -55,20 +52,28 @@ interface CanvasInteraction {
   preview: { gridX: number; gridY: number; width: number; height: number };
 }
 
-export function DashboardView({ timezone }: { timezone: string }) {
-  const [widgets, setWidgets] = useState<DashboardWidget[]>([]);
-  const [overview, setOverview] = useState<OverviewData | null>(null);
-  const [categories, setCategories] = useState<ActivityCategory[]>([]);
-  const [jobStatuses, setJobStatuses] = useState<JobStatus[]>([]);
-  const [loadedRevision, setLoadedRevision] = useState(-1);
-  const [revision, setRevision] = useState(0);
-  const [loadFailure, setLoadFailure] = useState<{ revision: number; message: string } | null>(
-    null,
-  );
-  const [summaryState, setSummaryState] = useState<{
-    key: string;
-    data: Record<number, TimeSummary>;
-  }>({ key: "", data: {} });
+const EMPTY_WIDGETS: DashboardWidget[] = [];
+
+export function DashboardView({
+  timezone,
+  initialData,
+}: {
+  timezone: string;
+  initialData?: DashboardBootstrapPayload;
+}) {
+  const queryClient = useQueryClient();
+  const dashboardQuery = useQuery({
+    queryKey: ["dashboard", "bootstrap"],
+    queryFn: ({ signal }) => getDashboardBootstrap(signal),
+    initialData,
+  });
+
+  const data = dashboardQuery.data;
+  const widgets = data?.widgets ?? EMPTY_WIDGETS;
+  const overview = data?.overview ?? null;
+  const categories = data?.categories ?? [];
+  const jobStatuses = data?.jobStatuses ?? [];
+
   const [extraDays, setExtraDays] = useState<number[]>([]);
   const [mutationError, setMutationError] = useState("");
   const [drawer, setDrawer] = useState<DrawerState>(null);
@@ -86,41 +91,20 @@ export function DashboardView({ timezone }: { timezone: string }) {
 
   const reload = useCallback(() => {
     setMutationError("");
-    setRevision((n) => n + 1);
-  }, []);
+    void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+  }, [queryClient]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void Promise.all([
-      listDashboardWidgets(controller.signal),
-      getOverview(controller.signal),
-      listCategories(controller.signal),
-      listJobs<JobStatus>("job-statuses", controller.signal),
-    ])
-      .then(([loadedWidgets, loadedOverview, loadedCategories, loadedStatuses]) => {
-        if (controller.signal.aborted) return;
-        setWidgets(loadedWidgets);
-        setOverview(loadedOverview);
-        setCategories(loadedCategories);
-        setJobStatuses(loadedStatuses);
-        setLoadedRevision(revision);
-        setLoadFailure(null);
-      })
-      .catch((err) => {
-        if (controller.signal.aborted) return;
-        setLoadFailure({
-          revision,
-          message: err instanceof Error ? err.message : "Could not load dashboard.",
-        });
-      });
-    return () => controller.abort();
-  }, [revision]);
-
-  const loading = loadedRevision !== revision && loadFailure?.revision !== revision;
-  const error = mutationError || (loadFailure?.revision === revision ? loadFailure.message : "");
+  const loading = dashboardQuery.isLoading && !data;
+  const error =
+    mutationError ||
+    (dashboardQuery.isError
+      ? dashboardQuery.error instanceof Error
+        ? dashboardQuery.error.message
+        : "Could not load dashboard."
+      : "");
   const today = overview?.today ?? localDate(new Date(), timezone);
 
-  const dayList = [
+  const missingDays = [
     ...new Set([
       7,
       ...extraDays,
@@ -128,57 +112,64 @@ export function DashboardView({ timezone }: { timezone: string }) {
         .filter((w) => WIDGET_CATALOG[w.widgetKey].supportsDays)
         .map((w) => clampDays(w.config.days, WIDGET_CATALOG[w.widgetKey].defaultDays)),
     ]),
-  ].sort((a, b) => a - b);
-  const summaryKey = `${today}:${timezone}:${dayList.join(",")}`;
+  ]
+    .filter((days) => !data?.summaries[days])
+    .sort((a, b) => a - b);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void Promise.all(
-      dayList.map(async (days) => {
-        const range = widgetDateRange(today, days, timezone);
-        const data = await getTimeSummary(
-          { from: range.from, until: range.until },
-          controller.signal,
-        );
-        return [days, data] as const;
-      }),
-    )
-      .then((entries) => {
-        if (!controller.signal.aborted) {
-          setSummaryState({ key: summaryKey, data: Object.fromEntries(entries) });
-        }
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setMutationError(err instanceof Error ? err.message : "Could not load time summary.");
-        }
-      });
+  const extraSummaryQueries = useQueries({
+    queries: missingDays.map((days) => {
+      const range = widgetDateRange(today, days, timezone);
+      return {
+        queryKey: ["dashboard", "time-summary", today, timezone, days],
+        queryFn: ({ signal }) => getTimeSummary({ from: range.from, until: range.until }, signal),
+        enabled: Boolean(data),
+      };
+    }),
+  });
 
-    return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [summaryKey]);
-
-  const summaries = summaryState.data;
-  const summaryLoading = summaryState.key !== summaryKey && !error;
+  const summaries: Record<number, TimeSummary> = { ...(data?.summaries ?? {}) };
+  missingDays.forEach((days, index) => {
+    const result = extraSummaryQueries[index]?.data;
+    if (result) summaries[days] = result;
+  });
+  const summaryLoading =
+    (loading || extraSummaryQueries.some((q) => q.isLoading)) && !error;
 
   const commitPlacement = useCallback(
     async (id: string, next: { gridX: number; gridY: number; width: number; height: number }) => {
-      const previous = widgetsRef.current;
-      setWidgets((current) =>
-        sortWidgets(current.map((item) => (item.id === id ? { ...item, ...next } : item))),
+      const previous = queryClient.getQueryData<DashboardBootstrapPayload>([
+        "dashboard",
+        "bootstrap",
+      ]);
+      queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
+        current
+          ? {
+              ...current,
+              widgets: sortWidgets(
+                current.widgets.map((item) => (item.id === id ? { ...item, ...next } : item)),
+              ),
+            }
+          : current,
       );
       setMutationError("");
       try {
         const updated = await updateDashboardWidget(id, next);
-        setWidgets((current) =>
-          sortWidgets(current.map((item) => (item.id === updated.id ? updated : item))),
+        queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
+          current
+            ? {
+                ...current,
+                widgets: sortWidgets(
+                  current.widgets.map((item) => (item.id === updated.id ? updated : item)),
+                ),
+              }
+            : current,
         );
       } catch (err) {
-        setWidgets(previous);
+        if (previous) queryClient.setQueryData(["dashboard", "bootstrap"], previous);
         setMutationError(err instanceof Error ? err.message : "Could not save widget layout.");
       }
     },
-    [],
+    [queryClient],
   );
 
   const interactionId = interaction?.id;
@@ -314,12 +305,21 @@ export function DashboardView({ timezone }: { timezone: string }) {
           height: input.height,
           ...(input.config ? { config: input.config } : {}),
         });
-        setWidgets((current) =>
-          sortWidgets(current.map((item) => (item.id === updated.id ? updated : item))),
+        queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
+          current
+            ? {
+                ...current,
+                widgets: sortWidgets(
+                  current.widgets.map((item) => (item.id === updated.id ? updated : item)),
+                ),
+              }
+            : current,
         );
       } else {
         const created = await createDashboardWidget(input);
-        setWidgets((current) => sortWidgets([...current, created]));
+        queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
+          current ? { ...current, widgets: sortWidgets([...current.widgets, created]) } : current,
+        );
       }
       setDrawer(null);
     } catch (err) {
@@ -336,11 +336,12 @@ export function DashboardView({ timezone }: { timezone: string }) {
     setBusy(true);
     setMutationError("");
     try {
-      const created: DashboardWidget[] = [];
-      for (const spec of DEFAULT_DASHBOARD_LAYOUT) {
-        created.push(await createDashboardWidget(spec));
-      }
-      setWidgets(sortWidgets(created));
+      const created = await Promise.all(
+        DEFAULT_DASHBOARD_LAYOUT.map((spec) => createDashboardWidget(spec)),
+      );
+      queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
+        current ? { ...current, widgets: sortWidgets(created) } : current,
+      );
     } catch (err) {
       setMutationError(err instanceof Error ? err.message : "Could not initialize bento layout.");
       reload();
@@ -353,17 +354,21 @@ export function DashboardView({ timezone }: { timezone: string }) {
   async function handleDeleteWidget(id: string) {
     if (mutationLock.current) return;
     mutationLock.current = true;
-    setBusy(true);
+    const previous = queryClient.getQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"]);
+    queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
+      current
+        ? { ...current, widgets: current.widgets.filter((item) => item.id !== id) }
+        : current,
+    );
+    setConfirmDeleteId(null);
     setMutationError("");
     try {
       await deleteDashboardWidget(id);
-      setWidgets((current) => current.filter((item) => item.id !== id));
-      setConfirmDeleteId(null);
     } catch (err) {
+      if (previous) queryClient.setQueryData(["dashboard", "bootstrap"], previous);
       setMutationError(err instanceof Error ? err.message : "Could not remove widget.");
     } finally {
       mutationLock.current = false;
-      setBusy(false);
     }
   }
 

@@ -17,9 +17,13 @@ export async function updateProfile(userId: string, input: unknown) {
 }
 export async function getPreferences(userId: string) {
   return withUser(userId, async (tx) => {
-    requireRecord(await repository.findProfile(tx, userId));
+    const [profile, preferences] = await Promise.all([
+      repository.findProfile(tx, userId),
+      repository.findPreferences(tx, userId),
+    ]);
+    requireRecord(profile);
     return (
-      (await repository.findPreferences(tx, userId)) ?? {
+      preferences ?? {
         userId,
         ...DEFAULT_APPEARANCE,
       }
@@ -29,8 +33,11 @@ export async function getPreferences(userId: string) {
 
 export async function getAccount(userId: string) {
   return withUser(userId, async (tx) => {
-    const profile = requireRecord(await repository.findProfile(tx, userId));
-    const preferences = await repository.findPreferences(tx, userId);
+    const [rawProfile, preferences] = await Promise.all([
+      repository.findProfile(tx, userId),
+      repository.findPreferences(tx, userId),
+    ]);
+    const profile = requireRecord(rawProfile);
     return { profile, preferences: preferences ?? { ...DEFAULT_APPEARANCE, userId } };
   });
 }

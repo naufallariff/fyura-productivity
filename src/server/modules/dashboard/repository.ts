@@ -59,41 +59,43 @@ export const widgetsRepository = {
 };
 
 export async function readOverview(tx: Tx, userId: string, today: string) {
-  const activeProjects = await tx
-    .select({ total: count() })
-    .from(projects)
-    .where(and(eq(projects.userId, userId), isNull(projects.archivedAt)));
-  const taskCounts = await tx
-    .select({ done: projectColumns.isDone, total: count() })
-    .from(projectTasks)
-    .innerJoin(
-      projectColumns,
-      and(eq(projectTasks.columnId, projectColumns.id), eq(projectColumns.userId, userId)),
-    )
-    .innerJoin(projects, and(eq(projectTasks.projectId, projects.id), eq(projects.userId, userId)))
-    .where(
-      and(
-        eq(projectTasks.userId, userId),
-        isNull(projectTasks.archivedAt),
-        isNull(projects.archivedAt),
+  const [activeProjects, taskCounts, pipeline, followUps] = await Promise.all([
+    tx
+      .select({ total: count() })
+      .from(projects)
+      .where(and(eq(projects.userId, userId), isNull(projects.archivedAt))),
+    tx
+      .select({ done: projectColumns.isDone, total: count() })
+      .from(projectTasks)
+      .innerJoin(
+        projectColumns,
+        and(eq(projectTasks.columnId, projectColumns.id), eq(projectColumns.userId, userId)),
+      )
+      .innerJoin(projects, and(eq(projectTasks.projectId, projects.id), eq(projects.userId, userId)))
+      .where(
+        and(
+          eq(projectTasks.userId, userId),
+          isNull(projectTasks.archivedAt),
+          isNull(projects.archivedAt),
+        ),
+      )
+      .groupBy(projectColumns.isDone),
+    tx
+      .select({ status: jobApplications.status, total: count() })
+      .from(jobApplications)
+      .where(and(eq(jobApplications.userId, userId), isNull(jobApplications.archivedAt)))
+      .groupBy(jobApplications.status),
+    tx
+      .select({ total: count() })
+      .from(jobApplications)
+      .where(
+        and(
+          eq(jobApplications.userId, userId),
+          isNull(jobApplications.archivedAt),
+          lte(jobApplications.followUpOn, today),
+        ),
       ),
-    )
-    .groupBy(projectColumns.isDone);
-  const pipeline = await tx
-    .select({ status: jobApplications.status, total: count() })
-    .from(jobApplications)
-    .where(and(eq(jobApplications.userId, userId), isNull(jobApplications.archivedAt)))
-    .groupBy(jobApplications.status);
-  const followUps = await tx
-    .select({ total: count() })
-    .from(jobApplications)
-    .where(
-      and(
-        eq(jobApplications.userId, userId),
-        isNull(jobApplications.archivedAt),
-        lte(jobApplications.followUpOn, today),
-      ),
-    );
+  ]);
   return {
     today,
     activeProjects: activeProjects[0]!.total,

@@ -13,13 +13,19 @@ import { jobCommand, writeJob } from "@/client/job-tracker";
 import { ApplicationEditor, UrlOverview } from "./application-editor";
 import { Timeline } from "./timeline";
 import { StatusManager } from "./status-manager";
-import { useJobWorkspace } from "./use-job-workspace";
+import { useJobWorkspace, type JobsBootstrapPayload } from "./use-job-workspace";
 import { ApplicationCollection } from "./application-collection";
 import "./jobs.css";
 type Modal =
   { type: "create" } | { type: "statuses" } | { type: "detail" | "edit"; id: string } | null;
-export function JobView({ timezone }: { timezone: string }) {
-  const workspace = useJobWorkspace();
+export function JobView({
+  timezone,
+  initialData,
+}: {
+  timezone: string;
+  initialData?: JobsBootstrapPayload;
+}) {
+  const workspace = useJobWorkspace(initialData);
   const { applications, statuses, loading, error, reload } = workspace;
   const [search, setSearch] = useState(""),
     [status, setStatus] = useState(""),

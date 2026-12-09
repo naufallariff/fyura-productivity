@@ -159,6 +159,7 @@ kbd {
   backdrop-filter: blur(12px);
   border-color: var(--rim);
   box-shadow: var(--shadow-float);
+  contain: layout style;
 }
 .appearance-panel .panel-icon {
   background: var(--violet-soft);

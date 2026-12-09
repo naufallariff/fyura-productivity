@@ -153,6 +153,13 @@
   position: relative;
 }
 
+.dashboard-canvas-wrap.is-arranging .dashboard-guide-active,
+.dashboard-canvas-wrap.is-arranging .dashboard-widget {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  will-change: transform;
+}
+
 .dashboard-canvas-guides {
   position: absolute;
   inset: 0;

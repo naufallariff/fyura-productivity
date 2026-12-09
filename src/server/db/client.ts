@@ -11,7 +11,9 @@ const globalForDb = globalThis as unknown as { sql?: ReturnType<typeof postgres>
 export const sqlClient =
   globalForDb.sql ??
   postgres(env.DATABASE_URL, {
-    max: 5,
+    max: env.NODE_ENV === "production" ? 10 : 8,
+    idle_timeout: 20,
+    connect_timeout: 10,
     // Required for the Supabase transaction pooler (port 6543).
     // Prepared statements are not supported across pooled transactions.
     prepare: false,

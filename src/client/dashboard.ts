@@ -59,6 +59,21 @@ export function getOverview(signal: AbortSignal): Promise<OverviewData> {
   return requestJson<OverviewData>("/api/v1/overview", { signal });
 }
 
+import type { TimeSummary } from "@/shared/daily-tracker/model";
+import type { JobStatus } from "@/shared/job-tracker/model";
+
+export interface DashboardBootstrapPayload {
+  widgets: DashboardWidget[];
+  overview: OverviewData;
+  categories: ActivityCategory[];
+  jobStatuses: JobStatus[];
+  summaries: Record<number, TimeSummary>;
+}
+
+export function getDashboardBootstrap(signal?: AbortSignal): Promise<DashboardBootstrapPayload> {
+  return requestJson<DashboardBootstrapPayload>("/api/v1/dashboard/bootstrap", { signal });
+}
+
 export function listCategories(signal: AbortSignal): Promise<ActivityCategory[]> {
   return listAll<ActivityCategory>("/api/v1/categories", signal);
 }

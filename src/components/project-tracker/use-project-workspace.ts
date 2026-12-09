@@ -1,80 +1,61 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { listProjects, loadBoard } from "@/client/project-tracker";
+import { useCallback, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getProjectBoard, listProjects } from "@/client/project-tracker";
 import { EMPTY_BOARD, type BoardData, type Project } from "@/shared/project-tracker/model";
+
+const EMPTY_PROJECTS: Project[] = [];
 
 export type Mutate = (operation: () => Promise<unknown>) => Promise<void>;
 
-export function useProjectWorkspace() {
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [selectedId, setSelectedId] = useState("");
-  const [revision, setRevision] = useState(0);
-  const [projectRevision, setProjectRevision] = useState(-1);
-  const [snapshot, setSnapshot] = useState<{
-    id: string;
-    revision: number;
-    board: BoardData;
-  } | null>(null);
-  const [projectError, setProjectError] = useState("");
-  const [boardError, setBoardError] = useState<{
-    id: string;
-    revision: number;
-    message: string;
-  } | null>(null);
+export interface ProjectsBootstrapPayload {
+  projects: Project[];
+  selectedId: string;
+  board: BoardData;
+}
+
+export function useProjectWorkspace(initialData?: ProjectsBootstrapPayload) {
+  const queryClient = useQueryClient();
+  const [selectedId, setSelectedId] = useState(initialData?.selectedId ?? "");
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const lock = useRef(false);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
   const pendingCountRef = useRef(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    listProjects(controller.signal)
-      .then((rows) => {
-        if (controller.signal.aborted) return;
-        setProjects(
-          rows.sort(
-            (a, b) => Number(b.starred) - Number(a.starred) || a.title.localeCompare(b.title),
-          ),
-        );
-        setSelectedId((current) =>
-          rows.some((row) => row.id === current)
-            ? current
-            : (rows.find((row) => !row.archivedAt)?.id ?? rows[0]?.id ?? ""),
-        );
-        setProjectRevision(revision);
-        setProjectError("");
-      })
-      .catch((failure: Error) => {
-        if (!controller.signal.aborted) setProjectError(failure.message);
-      });
-    return () => controller.abort();
-  }, [revision]);
+  const projectsQuery = useQuery({
+    queryKey: ["projects", "list"],
+    queryFn: async ({ signal }) => {
+      const rows = await listProjects(signal);
+      return rows.sort(
+        (a, b) => Number(b.starred) - Number(a.starred) || a.title.localeCompare(b.title),
+      );
+    },
+    initialData: initialData?.projects,
+  });
 
-  useEffect(() => {
-    if (!selectedId) return;
-    const controller = new AbortController();
-    loadBoard(selectedId, controller.signal)
-      .then((board) => {
-        if (controller.signal.aborted) return;
-        setSnapshot({ id: selectedId, revision, board });
-        setBoardError(null);
-      })
-      .catch((failure: Error) => {
-        if (!controller.signal.aborted)
-          setBoardError({ id: selectedId, revision, message: failure.message });
-      });
-    return () => controller.abort();
-  }, [selectedId, revision]);
+  const projects = projectsQuery.data ?? EMPTY_PROJECTS;
+
+  const activeSelectedId = projects.some((row) => row.id === selectedId)
+    ? selectedId
+    : (projects.find((row) => !row.archivedAt)?.id ?? projects[0]?.id ?? "");
+
+  const boardQuery = useQuery({
+    queryKey: ["projects", "board", activeSelectedId],
+    queryFn: ({ signal }) => getProjectBoard(activeSelectedId, signal),
+    enabled: Boolean(activeSelectedId),
+    initialData:
+      initialData && activeSelectedId === initialData.selectedId ? initialData.board : undefined,
+  });
 
   const applyOptimisticBoard = useCallback(
     (updater: (current: BoardData) => BoardData) => {
-      setSnapshot((current) => {
-        if (!current || current.id !== selectedId) return current;
-        return { ...current, board: updater(current.board) };
-      });
+      if (!activeSelectedId) return;
+      queryClient.setQueryData<BoardData>(["projects", "board", activeSelectedId], (current) =>
+        current ? updater(current) : current,
+      );
     },
-    [selectedId],
+    [activeSelectedId, queryClient],
   );
 
   const enqueueOptimistic = useCallback(
@@ -82,13 +63,17 @@ export function useProjectWorkspace() {
       applyOptimisticBoard(updater);
       pendingCountRef.current += 1;
       setSyncing(true);
+      const targetId = activeSelectedId;
       const task = queueRef.current
         .catch(() => {})
         .then(async () => {
           await operation();
+          void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
         })
         .catch((failure: unknown) => {
-          setRevision((value) => value + 1);
+          if (targetId) {
+            void queryClient.invalidateQueries({ queryKey: ["projects", "board", targetId] });
+          }
           throw failure;
         })
         .finally(() => {
@@ -98,7 +83,7 @@ export function useProjectWorkspace() {
       queueRef.current = task.catch(() => {});
       return task;
     },
-    [applyOptimisticBoard],
+    [activeSelectedId, applyOptimisticBoard, queryClient],
   );
 
   async function mutate(operation: () => Promise<unknown>) {
@@ -107,29 +92,45 @@ export function useProjectWorkspace() {
     setBusy(true);
     try {
       await operation();
-      setRevision((value) => value + 1);
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["projects"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]);
     } finally {
       lock.current = false;
       setBusy(false);
     }
   }
 
-  const board = snapshot?.id === selectedId ? snapshot.board : EMPTY_BOARD;
+  const refresh = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ["projects"] });
+  }, [queryClient]);
+
+  const error = projectsQuery.isError
+    ? projectsQuery.error instanceof Error
+      ? projectsQuery.error.message
+      : "Unable to load projects."
+    : boardQuery.isError
+      ? boardQuery.error instanceof Error
+        ? boardQuery.error.message
+        : "Unable to load board."
+      : "";
+
+  const loading =
+    (projectsQuery.isLoading && !projectsQuery.data) ||
+    (Boolean(activeSelectedId) && boardQuery.isLoading && !boardQuery.data);
+
   return {
     projects,
-    selectedId,
+    selectedId: activeSelectedId,
     select: setSelectedId,
-    board,
+    board: boardQuery.data ?? EMPTY_BOARD,
     mutate,
     enqueueOptimistic,
     busy,
     syncing,
-    error:
-      projectError ||
-      (boardError?.id === selectedId && boardError.revision === revision ? boardError.message : ""),
-    loading:
-      projectRevision !== revision ||
-      Boolean(selectedId && (snapshot?.id !== selectedId || snapshot.revision !== revision)),
-    refresh: () => setRevision((value) => value + 1),
+    error,
+    loading,
+    refresh,
   };
 }
