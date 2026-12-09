@@ -1,4 +1,14 @@
 import { requestJson } from "./http";
+import type { ScheduleCategory, ScheduleEntry } from "@/shared/weekly-scheduler/model";
+
+export interface WeeklyBootstrapPayload {
+  entries: ScheduleEntry[];
+  categories: ScheduleCategory[];
+}
+
+export function getWeeklyBootstrap(signal?: AbortSignal): Promise<WeeklyBootstrapPayload> {
+  return requestJson<WeeklyBootstrapPayload>("/api/v1/weekly-scheduler/bootstrap", { signal });
+}
 
 export async function listScheduleResource<T>(
   resource: "weekly-schedule" | "categories",

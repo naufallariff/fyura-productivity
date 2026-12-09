@@ -1,21 +1,22 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { requestJson } from "@/client/http";
 import { writeProjectResource } from "@/client/project-tracker";
 import type { ProjectTask, ProjectLabel } from "@/shared/project-tracker/model";
-import type { Mutate } from "./use-project-workspace";
+import type { EnqueueOptimistic } from "./use-project-workspace";
+
 export function TaskLabels({
   task,
   labels,
   busy,
-  mutate,
+  enqueueOptimistic,
 }: {
   task: ProjectTask;
   labels: ProjectLabel[];
   busy: boolean;
-  mutate: Mutate;
+  enqueueOptimistic: EnqueueOptimistic;
 }) {
   const [assigned, setAssigned] = useState<string[] | null>(null);
   const [name, setName] = useState("");
@@ -23,7 +24,7 @@ export function TaskLabels({
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-  const lock = useRef(false);
+
   useEffect(() => {
     const controller = new AbortController();
     requestJson<{ id: string }[]>(`/api/v1/project-tasks/${task.id}/labels`, {
@@ -37,50 +38,73 @@ export function TaskLabels({
       });
     return () => controller.abort();
   }, [task.id]);
-  async function toggle(labelId: string) {
-    if (lock.current || !assigned) return;
-    lock.current = true;
+
+  function toggle(labelId: string) {
+    if (!assigned) return;
     const selected = assigned.includes(labelId);
-    try {
-      await mutate(() =>
-        requestJson(`/api/v1/project-tasks/${task.id}/labels/${labelId}`, {
-          method: selected ? "DELETE" : "PUT",
-        }),
-      );
-      setAssigned((current) =>
-        selected ? current!.filter((id) => id !== labelId) : [...current!, labelId],
-      );
-      setError("");
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Unable to change label.");
-    } finally {
-      lock.current = false;
-    }
+    const prev = assigned;
+    setAssigned(selected ? prev.filter((id) => id !== labelId) : [...prev, labelId]);
+    setError("");
+    void requestJson(`/api/v1/project-tasks/${task.id}/labels/${labelId}`, {
+      method: selected ? "DELETE" : "PUT",
+    }).catch((failure: Error) => {
+      setAssigned(prev);
+      setError(failure.message || "Unable to change label.");
+    });
   }
-  async function create(event: FormEvent) {
+
+  function create(event: FormEvent) {
     event.preventDefault();
-    if (lock.current) return;
-    lock.current = true;
-    try {
-      await mutate(() =>
-        writeProjectResource(
-          "project-labels",
-          editing ? "PATCH" : "POST",
-          editing
-            ? { name: name.trim(), color }
-            : { projectId: task.projectId, name: name.trim(), color },
-          editing ?? undefined,
-        ),
-      );
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    setError("");
+    if (editing) {
+      const targetId = editing;
+      const targetColor = color;
       setName("");
       setEditing(null);
-      setError("");
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Unable to add label.");
-    } finally {
-      lock.current = false;
+      void enqueueOptimistic(
+        (current) => ({
+          ...current,
+          labels: current.labels.map((label) =>
+            label.id === targetId ? { ...label, name: trimmed, color: targetColor } : label,
+          ),
+        }),
+        () =>
+          writeProjectResource<ProjectLabel>(
+            "project-labels",
+            "PATCH",
+            { name: trimmed, color: targetColor },
+            targetId,
+          ),
+      ).catch((failure: Error) => setError(failure.message));
+      return;
     }
+
+    const tempId = crypto.randomUUID();
+    const targetColor = color;
+    setName("");
+    void enqueueOptimistic(
+      (current) => ({
+        ...current,
+        labels: [
+          ...current.labels,
+          { id: tempId, projectId: task.projectId, name: trimmed, color: targetColor },
+        ],
+      }),
+      () =>
+        writeProjectResource<ProjectLabel>("project-labels", "POST", {
+          projectId: task.projectId,
+          name: trimmed,
+          color: targetColor,
+        }),
+      (saved, current) => ({
+        ...current,
+        labels: current.labels.map((label) => (label.id === tempId ? saved : label)),
+      }),
+    ).catch((failure: Error) => setError(failure.message));
   }
+
   return (
     <section className="project-detail-section">
       <h3>Labels</h3>
@@ -92,7 +116,7 @@ export function TaskLabels({
                 type="checkbox"
                 checked={assigned?.includes(label.id) ?? false}
                 disabled={busy || assigned === null}
-                onChange={() => void toggle(label.id)}
+                onChange={() => toggle(label.id)}
               />
               <span className="project-color-dot" style={{ background: label.color }} />
               {label.name}
@@ -115,26 +139,21 @@ export function TaskLabels({
                 <Button
                   variant="danger"
                   disabled={busy}
-                  onClick={async () => {
-                    if (lock.current) return;
-                    lock.current = true;
-                    try {
-                      await mutate(() =>
-                        writeProjectResource("project-labels", "DELETE", undefined, label.id),
-                      );
-                      setAssigned((current) => current?.filter((id) => id !== label.id) ?? null);
-                      setConfirmDelete(null);
-                      if (editing === label.id) {
-                        setEditing(null);
-                        setName("");
-                      }
-                    } catch (failure) {
-                      setError(
-                        failure instanceof Error ? failure.message : "Unable to remove label.",
-                      );
-                    } finally {
-                      lock.current = false;
+                  onClick={() => {
+                    const targetId = label.id;
+                    setAssigned((current) => current?.filter((id) => id !== targetId) ?? null);
+                    setConfirmDelete(null);
+                    if (editing === targetId) {
+                      setEditing(null);
+                      setName("");
                     }
+                    void enqueueOptimistic(
+                      (current) => ({
+                        ...current,
+                        labels: current.labels.filter((row) => row.id !== targetId),
+                      }),
+                      () => writeProjectResource("project-labels", "DELETE", undefined, targetId),
+                    ).catch((failure: Error) => setError(failure.message));
                   }}
                 >
                   Remove label

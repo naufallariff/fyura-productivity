@@ -1,25 +1,15 @@
 "use client";
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { listJobs } from "@/client/job-tracker";
-import type { Application, JobStatus } from "@/shared/job-tracker/model";
+import { getJobsBootstrap, type JobsBootstrapPayload } from "@/client/job-tracker";
 
-export interface JobsBootstrapPayload {
-  applications: Application[];
-  statuses: JobStatus[];
-}
+export type { JobsBootstrapPayload };
 
 export function useJobWorkspace(initialData?: JobsBootstrapPayload) {
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["jobs", "bootstrap"],
-    queryFn: async ({ signal }) => {
-      const [applications, statuses] = await Promise.all([
-        listJobs<Application>("job-applications", signal),
-        listJobs<JobStatus>("job-statuses", signal),
-      ]);
-      return { applications, statuses };
-    },
+    queryFn: ({ signal }) => getJobsBootstrap(signal),
     initialData,
   });
 
@@ -29,6 +19,33 @@ export function useJobWorkspace(initialData?: JobsBootstrapPayload) {
       queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
     ]);
   }, [queryClient]);
+
+  const applyOptimistic = useCallback(
+    async <T,>(
+      updater: (current: JobsBootstrapPayload) => JobsBootstrapPayload,
+      operation: () => Promise<T>,
+      reconcile?: (result: T, current: JobsBootstrapPayload) => JobsBootstrapPayload,
+    ) => {
+      const previous = queryClient.getQueryData<JobsBootstrapPayload>(["jobs", "bootstrap"]);
+      queryClient.setQueryData<JobsBootstrapPayload>(["jobs", "bootstrap"], (current) =>
+        current ? updater(current) : current,
+      );
+      try {
+        const result = await operation();
+        if (reconcile) {
+          queryClient.setQueryData<JobsBootstrapPayload>(["jobs", "bootstrap"], (current) =>
+            current ? reconcile(result, current) : current,
+          );
+        }
+        void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+        return result;
+      } catch (failure) {
+        if (previous) queryClient.setQueryData(["jobs", "bootstrap"], previous);
+        throw failure;
+      }
+    },
+    [queryClient],
+  );
 
   const error = query.isError
     ? query.error instanceof Error
@@ -42,5 +59,6 @@ export function useJobWorkspace(initialData?: JobsBootstrapPayload) {
     error,
     loading: query.isLoading && !query.data,
     reload,
+    applyOptimistic,
   };
 }

@@ -130,7 +130,7 @@ export function ProjectView({
         }),
     );
   }
-  async function saveTask(input: TaskInput) {
+  function saveTask(input: TaskInput) {
     if (editor?.type !== "task") return;
     const task = editor.task;
     const moved = task && input.columnId !== task.columnId;
@@ -139,17 +139,53 @@ export function ProjectView({
         -1,
         ...board.tasks.filter((row) => row.columnId === input.columnId).map((row) => row.position),
       ) + 1;
-    await action(() =>
-      writeProjectResource(
-        "project-tasks",
-        task ? "PATCH" : "POST",
-        task
-          ? { ...input, ...(moved ? { position } : {}) }
-          : { ...input, projectId: selectedId, position },
-        task?.id,
-      ),
-    );
+    const tempId = task?.id ?? crypto.randomUUID();
     setEditor(null);
+    setActionError("");
+    setMessage("Saved.");
+    void enqueueOptimistic(
+      (current) => {
+        if (task) {
+          return {
+            ...current,
+            tasks: current.tasks.map((row) =>
+              row.id === task.id
+                ? { ...row, ...input, ...(moved ? { position } : {}) }
+                : row,
+            ),
+          };
+        }
+        return {
+          ...current,
+          tasks: [
+            ...current.tasks,
+            {
+              id: tempId,
+              projectId: selectedId,
+              columnId: input.columnId,
+              title: input.title,
+              description: input.description,
+              position,
+              dueOn: input.dueOn,
+              archivedAt: null,
+            },
+          ],
+        };
+      },
+      () =>
+        writeProjectResource<ProjectTask>(
+          "project-tasks",
+          task ? "PATCH" : "POST",
+          task
+            ? { ...input, ...(moved ? { position } : {}) }
+            : { ...input, projectId: selectedId, position },
+          task?.id,
+        ),
+      (saved, current) => ({
+        ...current,
+        tasks: current.tasks.map((row) => (row.id === tempId ? saved : row)),
+      }),
+    ).catch((failure: Error) => setActionError(failure.message));
   }
   const showMetrics = project && !loading && !error;
   return (
@@ -617,7 +653,7 @@ export function ProjectView({
             columnId={editor.columnId}
             board={board}
             busy={busy || loading}
-            mutate={mutate}
+            enqueueOptimistic={enqueueOptimistic}
             onSave={saveTask}
             onClose={close}
             onMove={(columnId, beforeId) => move(editor.task!.id, columnId, beforeId)}

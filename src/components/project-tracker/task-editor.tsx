@@ -10,7 +10,7 @@ export type TaskInput = {
   columnId: string;
   dueOn: string | null;
 };
-import type { Mutate } from "./use-project-workspace";
+import type { EnqueueOptimistic } from "./use-project-workspace";
 import { TaskChecklist } from "./task-checklist";
 import { TaskLabels } from "./task-labels";
 
@@ -19,7 +19,7 @@ export function TaskEditor({
   columnId,
   board,
   busy,
-  mutate,
+  enqueueOptimistic,
   onSave,
   onClose,
   onMove,
@@ -28,8 +28,8 @@ export function TaskEditor({
   columnId: string;
   board: BoardData;
   busy: boolean;
-  mutate: Mutate;
-  onSave: (input: TaskInput) => Promise<void>;
+  enqueueOptimistic: EnqueueOptimistic;
+  onSave: (input: TaskInput) => void | Promise<void>;
   onClose: () => void;
   onMove: (columnId: string, beforeId: string | null) => Promise<void>;
 }) {
@@ -64,12 +64,14 @@ export function TaskEditor({
         onSubmit={(event) => {
           event.preventDefault();
           void run(() =>
-            onSave({
-              title: title.trim(),
-              description: description || null,
-              columnId: destination,
-              dueOn: dueOn || null,
-            }),
+            Promise.resolve(
+              onSave({
+                title: title.trim(),
+                description: description || null,
+                columnId: destination,
+                dueOn: dueOn || null,
+              }),
+            ),
           );
         }}
       >
@@ -152,26 +154,37 @@ export function TaskEditor({
             task={task}
             items={board.checklist.filter((item) => item.taskId === task.id).sort(byPosition)}
             busy={busy}
-            mutate={mutate}
+            enqueueOptimistic={enqueueOptimistic}
           />
-          <TaskLabels task={task} labels={board.labels} busy={busy} mutate={mutate} />
+          <TaskLabels
+            task={task}
+            labels={board.labels}
+            busy={busy}
+            enqueueOptimistic={enqueueOptimistic}
+          />
           <div className="project-danger">
             <Button
               variant="secondary"
               disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  await mutate(() =>
+              onClick={() => {
+                const nextArchivedAt = current?.archivedAt ? null : new Date().toISOString();
+                onClose();
+                void enqueueOptimistic(
+                  (curr) => ({
+                    ...curr,
+                    tasks: curr.tasks.map((row) =>
+                      row.id === task.id ? { ...row, archivedAt: nextArchivedAt } : row,
+                    ),
+                  }),
+                  () =>
                     writeProjectResource(
                       "project-tasks",
                       "PATCH",
-                      { archivedAt: current?.archivedAt ? null : new Date().toISOString() },
+                      { archivedAt: nextArchivedAt },
                       task.id,
                     ),
-                  );
-                  onClose();
-                })
-              }
+                ).catch((failure: Error) => setError(failure.message));
+              }}
             >
               {current?.archivedAt ? "Restore task" : "Archive task"}
             </Button>
@@ -182,14 +195,17 @@ export function TaskEditor({
                   <Button
                     variant="danger"
                     disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        await mutate(() =>
-                          writeProjectResource("project-tasks", "DELETE", undefined, task.id),
-                        );
-                        onClose();
-                      })
-                    }
+                    onClick={() => {
+                      onClose();
+                      void enqueueOptimistic(
+                        (curr) => ({
+                          ...curr,
+                          tasks: curr.tasks.filter((row) => row.id !== task.id),
+                          checklist: curr.checklist.filter((item) => item.taskId !== task.id),
+                        }),
+                        () => writeProjectResource("project-tasks", "DELETE", undefined, task.id),
+                      ).catch((failure: Error) => setError(failure.message));
+                    }}
                   >
                     Delete permanently
                   </Button>

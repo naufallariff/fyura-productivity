@@ -1,4 +1,14 @@
 import { requestJson } from "./http";
+import type { Application, JobStatus } from "@/shared/job-tracker/model";
+
+export interface JobsBootstrapPayload {
+  applications: Application[];
+  statuses: JobStatus[];
+}
+
+export function getJobsBootstrap(signal?: AbortSignal): Promise<JobsBootstrapPayload> {
+  return requestJson<JobsBootstrapPayload>("/api/v1/job-tracker/bootstrap", { signal });
+}
 export type JobResource = "job-applications" | "job-events" | "job-statuses";
 export async function listJobs<T>(
   resource: JobResource,
