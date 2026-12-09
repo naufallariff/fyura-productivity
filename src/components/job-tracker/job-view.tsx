@@ -8,7 +8,7 @@ import { Field, Input, Select, Switch } from "@/components/ui/field";
 import { Panel } from "@/components/ui/panel";
 import { Dialog } from "@/components/ui/dialog";
 import { localDate } from "@/shared/daily-tracker/model";
-import { jobMetrics, pipelineNames, type Application } from "@/shared/job-tracker/model";
+import { hasPendingFollowUp, jobMetrics, pipelineNames, type Application } from "@/shared/job-tracker/model";
 import { jobCommand, writeJob } from "@/client/job-tracker";
 import { ApplicationEditor, UrlOverview } from "./application-editor";
 import { Timeline } from "./timeline";
@@ -68,9 +68,10 @@ export function JobView({
             a.company.localeCompare(b.company)
           : a.company.localeCompare(b.company) || a.id.localeCompare(b.id),
     );
+  const outcomes = new Map(statuses.map(({ name, outcome }) => [name, outcome]));
   const followUps = applications
-    .filter((a) => !a.archivedAt && a.followUpOn)
-    .toSorted((a, b) => a.followUpOn!.localeCompare(b.followUpOn!) || a.id.localeCompare(b.id));
+    .filter((a) => hasPendingFollowUp(a, outcomes))
+    .toSorted((a, b) => a.followUpOn.localeCompare(b.followUpOn) || a.id.localeCompare(b.id));
   function close() {
     if (!busy) {
       setModal(null);
@@ -120,7 +121,13 @@ export function JobView({
     <div className="job-workspace">
       <PageHeading
         title="Job tracker"
-        description="Your next chapter, one conversation at a time."
+        description="Track applications, stages, and follow-ups."
+        action={
+          <Button disabled={loading || !!error} onClick={() => open({ type: "create" })}>
+            <Plus size={16} aria-hidden="true" />
+            Add application
+          </Button>
+        }
       />
       <Panel tone="ink" className="job-intro">
         <HeroOrbits variant="job" />
@@ -170,10 +177,6 @@ export function JobView({
               onClick={() => open({ type: "statuses" })}
             >
               Manage statuses
-            </Button>
-            <Button disabled={loading || !!error} onClick={() => open({ type: "create" })}>
-              <Plus size={16} aria-hidden="true" />
-              Add application
             </Button>
           </div>
         </header>
@@ -257,6 +260,7 @@ export function JobView({
               names={names}
               status={status}
               today={today}
+              outcomes={outcomes}
               onOpen={(type, id) => open({ type, id })}
             />
           </>

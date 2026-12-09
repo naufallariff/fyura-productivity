@@ -20,6 +20,18 @@ it("derives metrics from explicit classification and dates, excluding archives",
     unclassified: 1,
   });
 });
+it("omits rejected and withdrawn follow-ups while keeping legacy and offer records", () => {
+  const inactive = [
+    { id: "r", status: "Rejected", followUpOn: "2026-11-28", archivedAt: null },
+    { id: "w", status: "Withdrawn", followUpOn: "2026-11-28", archivedAt: null },
+    { id: "l", status: "Legacy", followUpOn: "2026-11-28", archivedAt: null },
+  ] as Application[];
+  expect(jobMetrics([...rows, ...inactive], [
+    ...statuses,
+    { id: "r", name: "Rejected", position: 3, outcome: "unsuccessful" },
+    { id: "w", name: "Withdrawn", position: 4, outcome: "withdrawn" },
+  ], "2026-11-29").due).toBe(2);
+});
 it("keeps current status values visible after vocabulary deletion", () => {
   expect(pipelineNames(statuses, rows)).toEqual(["Offer", "Legacy"]);
 });

@@ -25,5 +25,6 @@ export const workspacePages = [
 export type ProfileSummary = {
   name: string | null;
   email: string;
+  timezone?: string;
   photoVersion?: string | null;
 } | null;

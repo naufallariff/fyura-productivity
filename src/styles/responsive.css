@@ -215,9 +215,21 @@
     padding: 5px 7px;
     font-size: 0.6rem;
   }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
   .tabs button {
-    padding: 9px 12px;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+    padding: 8px 4px;
     font-size: 0.74rem;
+    white-space: normal;
+  }
+  .tabs button svg {
+    display: none;
   }
   .panel-heading {
     margin-bottom: 20px;
@@ -274,11 +286,11 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    padding: 48px 0 28px;
-    gap: 32px;
+    padding: 28px 0;
+    gap: 22px;
   }
   .login-intro h1 {
-    font-size: 2.6rem;
+    font-size: clamp(1.95rem, 9vw, 2.6rem);
     max-width: 15ch;
   }
   .login-intro > p:not(.eyebrow) {
@@ -287,16 +299,10 @@
     margin-top: 18px;
   }
   .login-features {
-    margin-top: 28px;
-    padding-bottom: 25px;
-    gap: 12px;
+    display: none;
   }
-  .login-feature {
-    flex: 1;
-    min-width: 0;
-    min-height: 104px;
-    padding: 15px 12px;
-    gap: 16px;
+  .login-card .google-button {
+    margin-top: 20px;
   }
   .login-card {
     max-width: none;
@@ -353,5 +359,11 @@
   kbd {
     font-size: 0.57rem;
     padding: 3px 4px;
+  }
+}
+
+@media (max-width: 359px) {
+  .workspace-content .page-heading {
+    flex-wrap: wrap;
   }
 }

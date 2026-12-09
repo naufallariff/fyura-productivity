@@ -7,7 +7,7 @@
 Seluruh modul v1 in-scope sudah selesai dan terhubung: Foundation (`/login`, `/settings`, `/profile`, `/foundation`), Weekly Scheduler (`/weekly-scheduler`), Daily Tracker (`/daily-tracker`), Project Tracker (`/projects`), Job Tracker (`/jobs`), dan Dashboard (`/dashboard`).
 
 - **Lulus setelah revisi terakhir (10 Desember 2026):**
-  - `vitest run`: **21/21 file, 81/81 tes offline lulus** (termasuk kontrak baru di `tests/backend/performance-contracts.test.ts` & `tests/backend/bootstrap.test.ts`)
+  - `vitest run`: **21/21 file, 84/84 tes offline lulus** (termasuk kontrak rate-limit production/Redis di `tests/backend/performance-contracts.test.ts` & follow-up overdue di `tests/job-tracker/model.test.ts`)
   - `tsc --noEmit` (`typecheck`): **lulus**
   - `eslint .` (`lint`): **lulus (0 error, 0 warning)**
   - `next build --webpack` (dengan placeholder env di sandbox): **lulus** (seluruh route terkompilasi & ter-trace).
@@ -16,12 +16,13 @@ Seluruh modul v1 in-scope sudah selesai dan terhubung: Foundation (`/login`, `/s
 
 ## 2. Evaluasi, Kritik & Saran
 
-- **Optimasi Performa Lanjutan (10 Desember 2026):**
+- **Optimasi Performa & Audit UI/Keamanan (10 Desember 2026):**
   - Menambahkan `vercel.json` (`regions: ["sin1"]`) agar Vercel Functions se-region dengan Supabase Asia.
-  - Menghilangkan seluruh transaksi DB dari `consumeRateLimit()` (read 300/min & write 60/min memakai in-memory limiter atau opsional Upstash Redis REST pipeline saat env diset).
+  - Rate limit `consumeRateLimit()`: mendukung Upstash Redis REST pipeline (fail-closed `503 SERVICE_UNAVAILABLE` bila tidak terjangkau), `read` 300/min in-memory, dan `write` 60/min memakai shared DB `rate_limits` di `production` bila Redis belum diset (tetap 0ms di UI karena mutasi berjalan optimistic di background).
   - Menambahkan TTL cache 60s pada `getAccount()` dengan invalidasi otomatis saat update profil, preferensi, atau foto agar navigasi halaman tidak mengulang query akun ke Postgres.
-  - Menambahkan endpoint bootstrap tunggal untuk seluruh 5 modul (`/api/v1/projects/bootstrap`, `/api/v1/weekly-scheduler/bootstrap`, `/api/v1/job-tracker/bootstrap`) beserta prefetch otomatis saat hover/focus link sidebar.
-  - Menerapkan **0ms True Optimistic UI** (tutup dialog & update cache React Query langsung, sinkron ke server di background dengan rollback otomatis bila gagal) pada Project Tasks, Checklist, Labels, Daily Time Blocks, Weekly Schedule, dan Job Applications.
+  - Menambahkan endpoint bootstrap tunggal untuk seluruh 5 modul beserta hover/focus prefetch di `WorkspaceShell` (prefetch Projects dihapus agar tidak menimpa data terbaru di cache).
+  - Menerapkan **0ms True Optimistic UI** dengan error feedback akurat pada Project Tasks/Checklist/Labels, Daily Time Blocks, Weekly Schedule, dan Job Applications.
+  - Perbaikan UI, aksesibilitas & logika domain: modal `<dialog>` dengan focus trap pada `WidgetDrawer`, grip drag button terpisah tanpa nested interactive control pada Kanban `board.tsx`, pengecualian status `unsuccessful`/`withdrawn` dari hitungan follow-up overdue di Jobs & Dashboard, serta layout mobile `320px`/`390px` untuk Login, Settings tabs, dan tabel Jobs.
   - Membersihkan file/dependensi tidak terpakai (`preview-web-video/`, `playwright.config.ts` kosong, route mati `[module]`, serta paket `@tiptap/*` & `isomorphic-dompurify`).
 - **Saran lanjutan:** Merge branch `perf/low-latency` → `main` lewat GitHub PR agar CI check lulus dan Vercel Preview/Production terdeploy dengan region `sin1`, lalu jalankan `pnpm test:db` terhadap live Supabase.
 
