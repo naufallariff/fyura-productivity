@@ -15,7 +15,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Plus, Settings2 } from "lucide-react";
+import { GripVertical, Plus, Settings2 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/button";
 import {
   byPosition,
@@ -43,7 +43,7 @@ function TaskCard({
   today: string;
   onOpen: () => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: `task:${task.id}`,
     disabled,
   });
@@ -56,11 +56,21 @@ function TaskCard({
         transform: transform ? `translate3d(${transform.x}px,${transform.y}px,0)` : undefined,
         transition,
       }}
-      {...attributes}
-      {...listeners}
+      onPointerDown={(event) => listeners?.onPointerDown?.(event)}
     >
       <div className="project-card-top">
         <span className="eyebrow">{done ? "Done" : "Task"}</span>
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          className="icon-button project-drag"
+          {...attributes}
+          aria-label={`Move ${task.title}`}
+          onKeyDown={(event) => listeners?.onKeyDown?.(event)}
+          disabled={disabled}
+        >
+          <GripVertical size={16} aria-hidden="true" />
+        </button>
       </div>
       <button type="button" className="project-card-open" disabled={disabled} onClick={onOpen}>
         <strong>{task.title}</strong>

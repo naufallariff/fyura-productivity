@@ -113,6 +113,36 @@ describe("performance & low-latency architecture contracts", () => {
     }
   });
 
+  it("enforces a shared quota in production without Redis", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    mocks.execute.mockResolvedValueOnce([{ allowed: true }]).mockResolvedValueOnce([]);
+    try {
+      await expect(consumeRateLimit(ownerId, "write")).rejects.toMatchObject({
+        code: "RATE_LIMITED",
+      });
+      expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("rejects requests when Redis cannot confirm the shared quota", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.example.invalid");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "token");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json([{ error: "Unavailable" }, { result: 0 }]),
+    );
+    try {
+      await expect(consumeRateLimit(ownerId, "write")).rejects.toMatchObject({
+        code: "SERVICE_UNAVAILABLE",
+      });
+      expect(mocks.transaction).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("caches getAccount per user within TTL and invalidates on profile/preferences writes", async () => {
     const profile = {
       id: ownerId,

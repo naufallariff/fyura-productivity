@@ -1,13 +1,15 @@
 import "server-only";
-import { and, count, eq, gt, isNull, lte } from "drizzle-orm";
+import { and, count, eq, gt, isNull, lte, inArray, notExists } from "drizzle-orm";
 import type { Tx } from "@/server/db/tx";
 import {
   dashboardWidgets,
   jobApplications,
+  jobStatuses,
   projectColumns,
   projectTasks,
   projects,
 } from "@/server/db/schema";
+import { inactiveFollowUpOutcomes } from "@/shared/job-tracker/model";
 import type { z } from "zod";
 import * as schemas from "./schemas";
 
@@ -93,6 +95,15 @@ export async function readOverview(tx: Tx, userId: string, today: string) {
           eq(jobApplications.userId, userId),
           isNull(jobApplications.archivedAt),
           lte(jobApplications.followUpOn, today),
+          notExists(
+            tx.select({ id: jobStatuses.id }).from(jobStatuses).where(
+              and(
+                eq(jobStatuses.userId, jobApplications.userId),
+                eq(jobStatuses.name, jobApplications.status),
+                inArray(jobStatuses.outcome, inactiveFollowUpOutcomes),
+              ),
+            ),
+          ),
         ),
       ),
   ]);

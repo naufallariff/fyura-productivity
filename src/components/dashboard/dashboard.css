@@ -497,28 +497,30 @@
 }
 
 /* Right-side Excel-style Chart/Widget Builder Drawer */
-.dashboard-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
+.dashboard-drawer::backdrop {
   background: rgba(12, 16, 28, 0.44);
-  display: flex;
-  justify-content: flex-end;
-  padding: 12px;
 }
 
 .dashboard-drawer {
-  width: min(460px, 100%);
-  height: 100%;
+  position: fixed;
+  inset: 12px 12px 12px auto;
+  margin: 0;
+  width: min(460px, calc(100% - 24px));
+  max-width: none;
+  height: calc(100% - 24px);
+  max-height: none;
   border-radius: 26px;
-  background: var(--surface);
+  background: var(--overlay-surface);
   color: var(--ink);
   box-shadow: 0 24px 64px rgba(12, 16, 28, 0.34);
   backdrop-filter: blur(22px) saturate(135%);
-  display: flex;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--rim);
+}
+
+.dashboard-drawer[open] {
+  display: flex;
 }
 
 .dashboard-drawer-header {
@@ -679,12 +681,21 @@
 
 @media (max-width: 619px) {
   .dashboard-intro {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 22px 20px;
+    padding: 20px;
   }
 
-  .dashboard-kpi-strip,
+  .dashboard-intro-icon {
+    display: none;
+  }
+
+  .dashboard-kpi-strip {
+    gap: 10px;
+  }
+
+  .dashboard-kpi-tile {
+    padding: 14px;
+  }
+
   .dashboard-grid,
   .dashboard-type-grid,
   .dashboard-form-row {

@@ -10,6 +10,7 @@ export default async function WorkspaceLayout({ children }: { children: ReactNod
       profile={{
         name: account.profile.name,
         email: account.profile.email,
+        timezone: account.profile.timezone,
         photoVersion: account.profile.photoVersion,
       }}
       collapsedInitially={jar.get("fyura-sidebar")?.value === "closed"}

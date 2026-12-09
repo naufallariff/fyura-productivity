@@ -59,11 +59,10 @@ export function ScheduleView({
   const [origin, setOrigin] = useState<DialogOrigin>();
   const [editor, setEditor] = useState<{ entry?: ScheduleEntry; weekday: number } | null>(null);
   const [deleting, setDeleting] = useState<ScheduleEntry | null>(null);
-  const [busy] = useState(false);
+  const [busy, setBusy] = useState(false);
   const mutationLock = useRef(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
-  const [deleteError, setDeleteError] = useState("");
   async function save(input: ReturnType<typeof scheduleInput>) {
     if (mutationLock.current) return;
     mutationLock.current = true;
@@ -94,7 +93,8 @@ export function ScheduleView({
         : current,
     );
     setEditor(null);
-    setMessage("Schedule entry saved.");
+    setBusy(true);
+    setMessage("Saving schedule entry…");
     try {
       const saved = await requestJson<ScheduleEntry>(`/api/v1/weekly-schedule${id ? `/${id}` : ""}`, {
         method: id ? "PATCH" : "POST",
@@ -109,6 +109,7 @@ export function ScheduleView({
           : current,
       );
       void queryClient.invalidateQueries({ queryKey: ["daily-tracker"] });
+      setMessage("Schedule updated.");
     } catch (error) {
       if (previousSnapshot) {
         queryClient.setQueryData(["weekly-scheduler", "bootstrap"], previousSnapshot);
@@ -116,13 +117,13 @@ export function ScheduleView({
       setMessage(error instanceof Error ? error.message : "Unable to save schedule entry.");
       throw error;
     } finally {
+      setBusy(false);
       mutationLock.current = false;
     }
   }
   async function remove() {
     if (!deleting || mutationLock.current) return;
     mutationLock.current = true;
-    setDeleteError("");
     const targetId = deleting.id;
     if (preview) {
       setPreviewEntries((before) => before.filter((item) => item.id !== targetId));
@@ -141,16 +142,19 @@ export function ScheduleView({
         : current,
     );
     setDeleting(null);
-    setMessage("Schedule entry removed.");
+    setBusy(true);
+    setMessage("Removing schedule entry…");
     try {
       await requestJson(`/api/v1/weekly-schedule/${targetId}`, { method: "DELETE" });
       void queryClient.invalidateQueries({ queryKey: ["daily-tracker"] });
+      setMessage("Schedule updated.");
     } catch (error) {
       if (previousSnapshot) {
         queryClient.setQueryData(["weekly-scheduler", "bootstrap"], previousSnapshot);
       }
-      setDeleteError(error instanceof Error ? error.message : "Unable to remove entry.");
+      setMessage(error instanceof Error ? error.message : "Unable to remove entry.");
     } finally {
+      setBusy(false);
       mutationLock.current = false;
     }
   }
@@ -284,8 +288,7 @@ export function ScheduleView({
             overlaps={overlaps}
             onEdit={(entry) => setEditor({ entry, weekday: entry.weekday })}
             onRemove={(entry) => {
-              setDeleteError("");
-              setDeleting(entry);
+                        setDeleting(entry);
             }}
           />
         </div>
@@ -327,11 +330,6 @@ export function ScheduleView({
         <p className="dialog-subtitle">
           Remove “{deleting?.title}” from your recurring week? Recorded time blocks stay separate.
         </p>
-        {deleteError && (
-          <p className="field-error" role="alert">
-            {deleteError}
-          </p>
-        )}
         <div className="dialog-actions">
           <Button variant="secondary" disabled={busy} onClick={() => setDeleting(null)}>
             Keep entry

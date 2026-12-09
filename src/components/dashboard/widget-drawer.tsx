@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
@@ -71,14 +71,13 @@ export function WidgetDrawer({
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [localError, setLocalError] = useState("");
 
+  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (!open) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !busy) onClose();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, busy, onClose]);
+    const element = dialog.current;
+    if (!open || !element) return;
+    element.showModal();
+    return () => element.close();
+  }, [open]);
 
   if (!open) return null;
 
@@ -143,19 +142,25 @@ export function WidgetDrawer({
   const displayError = localError || error;
 
   return (
-    <div
-      className="dashboard-drawer-backdrop"
-      role="presentation"
+    <dialog
+      ref={dialog}
+      className="dashboard-drawer"
+      aria-label={mode === "edit" ? "Configure widget" : "Widget builder"}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
+        if (busy || event.target !== event.currentTarget) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom
+        ) onClose();
       }}
     >
-      <aside
-        className="dashboard-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label={mode === "edit" ? "Configure widget" : "Widget builder"}
-      >
         <div className="dashboard-drawer-header">
           <div>
             <h2>{mode === "edit" ? "Configure widget" : "Widget builder"}</h2>
@@ -334,7 +339,6 @@ export function WidgetDrawer({
             {busy ? "Saving..." : mode === "create" ? "Add to canvas" : "Save changes"}
           </Button>
         </div>
-      </aside>
-    </div>
+    </dialog>
   );
 }

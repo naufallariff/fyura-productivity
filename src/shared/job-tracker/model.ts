@@ -53,6 +53,20 @@ export function pipelineNames(statuses: JobStatus[], applications: Application[]
     ]),
   ];
 }
+export const inactiveFollowUpOutcomes = ["unsuccessful", "withdrawn"] as const;
+
+export function hasPendingFollowUp(
+  application: Application,
+  outcomes: ReadonlyMap<string, Outcome>,
+): application is Application & { followUpOn: string } {
+  const outcome = outcomes.get(application.status);
+  return (
+    !!application.followUpOn &&
+    !application.archivedAt &&
+    !inactiveFollowUpOutcomes.some((inactive) => inactive === outcome)
+  );
+}
+
 export function jobMetrics(applications: Application[], statuses: JobStatus[], today: string) {
   const active = applications.filter((a) => !a.archivedAt);
   const outcomes = new Map(statuses.map((s) => [s.name, s.outcome]));
@@ -60,7 +74,7 @@ export function jobMetrics(applications: Application[], statuses: JobStatus[], t
     total: active.length,
     open: active.filter((a) => outcomes.get(a.status) === "open").length,
     successful: active.filter((a) => outcomes.get(a.status) === "successful").length,
-    due: active.filter((a) => a.followUpOn && a.followUpOn <= today).length,
+    due: active.filter((a) => hasPendingFollowUp(a, outcomes) && a.followUpOn <= today).length,
     unclassified: active.filter((a) => !outcomes.has(a.status)).length,
   };
 }

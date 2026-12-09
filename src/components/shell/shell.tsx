@@ -30,7 +30,6 @@ import { Avatar } from "@/components/profile/avatar";
 import { getDashboardBootstrap } from "@/client/dashboard";
 import { getDailyBootstrap } from "@/client/daily-tracker";
 import { getWeeklyBootstrap } from "@/client/weekly-scheduler";
-import { getProjectsBootstrap } from "@/client/project-tracker";
 import { getJobsBootstrap } from "@/client/job-tracker";
 import { localDate } from "@/shared/daily-tracker/model";
 import { productivityPages, workspacePages, type ProfileSummary } from "./navigation";
@@ -113,7 +112,7 @@ export function WorkspaceShell({
           queryFn: ({ signal }) => getDashboardBootstrap(signal),
         });
       } else if (href === "/daily-tracker") {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Jakarta";
+        const tz = profile.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
         const today = localDate(new Date(), tz);
         void queryClient.prefetchQuery({
           queryKey: ["daily-tracker", "bootstrap", today],
@@ -124,20 +123,6 @@ export function WorkspaceShell({
           queryKey: ["weekly-scheduler", "bootstrap"],
           queryFn: ({ signal }) => getWeeklyBootstrap(signal),
         });
-      } else if (href === "/projects") {
-        void queryClient
-          .fetchQuery({
-            queryKey: ["projects", "bootstrap-prefetch"],
-            queryFn: ({ signal }) => getProjectsBootstrap(signal),
-            staleTime: 60_000,
-          })
-          .then((data) => {
-            queryClient.setQueryData(["projects", "list"], data.projects);
-            if (data.selectedId) {
-              queryClient.setQueryData(["projects", "board", data.selectedId], data.board);
-            }
-          })
-          .catch(() => {});
       } else if (href === "/jobs") {
         void queryClient.prefetchQuery({
           queryKey: ["jobs", "bootstrap"],

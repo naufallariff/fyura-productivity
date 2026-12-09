@@ -1,7 +1,7 @@
 "use client";
 import { BriefcaseBusiness } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { Application } from "@/shared/job-tracker/model";
+import { hasPendingFollowUp, type Application, type Outcome } from "@/shared/job-tracker/model";
 import { UrlOverview } from "./application-editor";
 export function ApplicationCollection({
   visible,
@@ -10,6 +10,7 @@ export function ApplicationCollection({
   names,
   status,
   today,
+  outcomes,
   onOpen,
 }: {
   visible: Application[];
@@ -18,6 +19,7 @@ export function ApplicationCollection({
   names: string[];
   status: string;
   today: string;
+  outcomes: ReadonlyMap<string, Outcome>;
   onOpen: (type: "detail" | "edit", id: string) => void;
 }) {
   return (
@@ -39,7 +41,7 @@ export function ApplicationCollection({
           className="job-table-scroll"
           tabIndex={0}
           role="region"
-          aria-label="Application table, scroll horizontally for all columns"
+          aria-label="Application table"
         >
           <table className="job-table">
             <thead>
@@ -53,7 +55,11 @@ export function ApplicationCollection({
                   "Follow-up",
                   "Listing",
                 ].map((label) => (
-                  <th key={label} scope="col">
+                  <th
+                    key={label}
+                    scope="col"
+                    className={["Company / role", "Stage", "Follow-up"].includes(label) ? undefined : "job-table-secondary"}
+                  >
                     {label}
                   </th>
                 ))}
@@ -77,17 +83,17 @@ export function ApplicationCollection({
                       {a.status}
                     </Button>
                   </td>
-                  <td>
+                  <td className="job-table-secondary">
                     {a.workArrangement || "—"}
                     <small>{a.location}</small>
                   </td>
-                  <td>{a.expectedSalary || "Unknown"}</td>
-                  <td>{a.appliedOn || "—"}</td>
-                  <td>
+                  <td className="job-table-secondary">{a.expectedSalary || "Unknown"}</td>
+                  <td className="job-table-secondary">{a.appliedOn || "—"}</td>
+                  <td className="job-table-follow-up">
                     {a.followUpOn || "—"}
-                    {a.followUpOn && a.followUpOn < today && <small>Overdue</small>}
+                    {hasPendingFollowUp(a, outcomes) && a.followUpOn < today && <small>Overdue</small>}
                   </td>
-                  <td>
+                  <td className="job-table-secondary">
                     <UrlOverview value={a.listingUrl} label="Listing" />
                   </td>
                 </tr>

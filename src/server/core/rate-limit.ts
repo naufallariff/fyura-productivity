@@ -1,4 +1,6 @@
 import "server-only";
+import { sql } from "drizzle-orm";
+import { withUser } from "@/server/db/tx";
 import { DomainError } from "./errors";
 
 const buckets = new Map<string, { windowStartMs: number; count: number }>();
@@ -50,10 +52,41 @@ async function consumeUpstashLimit(
     ]),
     signal: AbortSignal.timeout(1500),
   });
-  if (!response.ok) throw new Error(`Upstash HTTP ${response.status}`);
-  const results = (await response.json()) as { result?: number }[];
-  const count = Number(results[0]?.result ?? 0);
-  return count <= limit;
+  if (!response.ok) {
+    throw new DomainError("SERVICE_UNAVAILABLE", "Rate limiter unavailable");
+  }
+  const results = (await response.json()) as { result?: unknown; error?: unknown }[];
+  const rawCount = results[0]?.result;
+  if (results[0]?.error !== undefined || typeof rawCount !== "number") {
+    throw new DomainError("SERVICE_UNAVAILABLE", "Rate limiter unavailable");
+  }
+  return rawCount <= limit;
+}
+
+async function consumeDatabaseWriteLimit(
+  userId: string,
+  bucket: "write",
+  limit: number,
+  windowStartMs: number,
+): Promise<boolean> {
+  const windowIso = new Date(windowStartMs).toISOString();
+  return withUser(userId, async (tx) => {
+    const rows = await tx.execute<{ count: number }>(sql`
+      insert into public.rate_limits (user_id, bucket, window_start, count)
+      values (${userId}, ${bucket}, ${windowIso}::timestamptz, 1)
+      on conflict (user_id, bucket) do update
+        set window_start = excluded.window_start,
+            count = case
+              when public.rate_limits.window_start = excluded.window_start
+                then public.rate_limits.count + 1
+              else 1
+            end
+      where public.rate_limits.window_start <> excluded.window_start
+         or public.rate_limits.count < ${limit}
+      returning count
+    `);
+    return rows.length > 0;
+  });
 }
 
 export async function consumeRateLimit(userId: string, bucket: "read" | "write") {
@@ -76,8 +109,14 @@ export async function consumeRateLimit(userId: string, bucket: "read" | "write")
       return;
     } catch (error) {
       if (error instanceof DomainError) throw error;
-      // Fall back to in-memory limiter if external Redis is temporarily unreachable.
+      throw new DomainError("SERVICE_UNAVAILABLE", "Rate limiter unavailable");
     }
+  }
+
+  if (process.env.NODE_ENV === "production" && bucket === "write") {
+    const allowed = await consumeDatabaseWriteLimit(userId, bucket, limit, windowStartMs);
+    if (!allowed) throw new DomainError("RATE_LIMITED", "Request limit reached");
+    return;
   }
 
   if (!consumeInMemoryLimit(userId, bucket, limit, windowStartMs)) {
