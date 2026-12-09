@@ -1,5 +1,22 @@
 import { requestJson } from "./http";
-import type { TimeBlock, TimeSummary } from "@/shared/daily-tracker/model";
+import type { ActivityCategory, TimeBlock, TimeSummary } from "@/shared/daily-tracker/model";
+import type { ScheduleEntry } from "@/shared/weekly-scheduler/model";
+
+export interface DailyBootstrapPayload {
+  date: string;
+  categories: ActivityCategory[];
+  entries: ScheduleEntry[];
+  blocks: TimeBlock[];
+  summary: TimeSummary;
+  previous: TimeSummary;
+}
+
+export function getDailyBootstrap(date: string, signal?: AbortSignal) {
+  return requestJson<DailyBootstrapPayload>(
+    `/api/v1/daily-tracker/bootstrap?${new URLSearchParams({ date })}`,
+    { signal },
+  );
+}
 
 export async function listTimeBlocks(range: { from: string; until: string }, signal: AbortSignal) {
   const items: TimeBlock[] = [];

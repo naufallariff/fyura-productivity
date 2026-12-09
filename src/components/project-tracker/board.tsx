@@ -1,4 +1,5 @@
 "use client";
+import { useMemo } from "react";
 import {
   DndContext,
   PointerSensor,
@@ -20,19 +21,24 @@ import {
   byPosition,
   cardDropTarget,
   type BoardData,
+  type ChecklistItem,
   type ProjectColumn,
   type ProjectTask,
 } from "@/shared/project-tracker/model";
 
+const EMPTY_CHECKLIST: ChecklistItem[] = [];
+
 function TaskCard({
   task,
-  board,
+  checklist,
+  done,
   disabled,
   today,
   onOpen,
 }: {
   task: ProjectTask;
-  board: BoardData;
+  checklist: ChecklistItem[];
+  done: boolean;
   disabled: boolean;
   today: string;
   onOpen: () => void;
@@ -41,8 +47,7 @@ function TaskCard({
     id: `task:${task.id}`,
     disabled,
   });
-  const items = board.checklist.filter((item) => item.taskId === task.id);
-  const done = board.columns.find((column) => column.id === task.columnId)?.isDone;
+  const doneCount = checklist.reduce((sum, item) => sum + (item.isDone ? 1 : 0), 0);
   return (
     <article
       ref={setNodeRef}
@@ -70,9 +75,9 @@ function TaskCard({
         ) : (
           <span>No due date</span>
         )}
-        {items.length > 0 && (
+        {checklist.length > 0 && (
           <span>
-            {items.filter((item) => item.isDone).length}/{items.length} checklist
+            {doneCount}/{checklist.length} checklist
           </span>
         )}
       </div>
@@ -82,7 +87,7 @@ function TaskCard({
 function BoardColumn({
   column,
   tasks,
-  board,
+  checklistByTask,
   disabled,
   today,
   onOpen,
@@ -91,7 +96,7 @@ function BoardColumn({
 }: {
   column: ProjectColumn;
   tasks: ProjectTask[];
-  board: BoardData;
+  checklistByTask: Map<string, ChecklistItem[]>;
   disabled: boolean;
   today: string;
   onOpen: (task: ProjectTask) => void;
@@ -127,7 +132,8 @@ function BoardColumn({
             <TaskCard
               key={task.id}
               task={task}
-              board={board}
+              checklist={checklistByTask.get(task.id) ?? EMPTY_CHECKLIST}
+              done={column.isDone}
               disabled={disabled}
               today={today}
               onOpen={() => onOpen(task)}
@@ -166,6 +172,30 @@ export function ProjectBoard({
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+
+  const checklistByTask = useMemo(() => {
+    const map = new Map<string, ChecklistItem[]>();
+    for (const item of board.checklist) {
+      const list = map.get(item.taskId);
+      if (list) list.push(item);
+      else map.set(item.taskId, [item]);
+    }
+    return map;
+  }, [board.checklist]);
+
+  const sortedColumns = useMemo(() => [...board.columns].sort(byPosition), [board.columns]);
+
+  const tasksByColumn = useMemo(() => {
+    const map = new Map<string, ProjectTask[]>();
+    for (const task of tasks) {
+      const list = map.get(task.columnId);
+      if (list) list.push(task);
+      else map.set(task.columnId, [task]);
+    }
+    for (const list of map.values()) list.sort(byPosition);
+    return map;
+  }, [tasks]);
+
   function dropped(event: DragEndEvent) {
     if (!event.over || event.over.id === event.active.id) return;
     const taskId = String(event.active.id).replace("task:", "");
@@ -185,12 +215,12 @@ export function ProjectBoard({
         aria-label="Project board. Scroll horizontally for more columns."
         tabIndex={0}
       >
-        {[...board.columns].sort(byPosition).map((column) => (
+        {sortedColumns.map((column) => (
           <BoardColumn
             key={column.id}
             column={column}
-            tasks={tasks.filter((task) => task.columnId === column.id).sort(byPosition)}
-            board={board}
+            tasks={tasksByColumn.get(column.id) ?? []}
+            checklistByTask={checklistByTask}
             disabled={disabled}
             today={today}
             onOpen={onOpen}

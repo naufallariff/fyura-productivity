@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
   ChevronLeft,
@@ -16,20 +17,17 @@ import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/field";
 import { requestJson } from "@/client/http";
-import { listScheduleResource } from "@/client/weekly-scheduler";
-import { getTimeSummary, listTimeBlocks } from "@/client/daily-tracker";
+import { getDailyBootstrap, type DailyBootstrapPayload } from "@/client/daily-tracker";
 import {
   dayRange,
   durationLabel,
   EMPTY_SUMMARY,
-  localDate,
   localClock,
+  localDate,
   shiftDate,
   type ActivityCategory,
   type TimeBlock,
-  type TimeSummary,
 } from "@/shared/daily-tracker/model";
-import type { ScheduleEntry } from "@/shared/weekly-scheduler/model";
 import { TimeCalendar, type CalendarSelection } from "./time-calendar";
 import { BlockEditor, type BlockInput } from "./block-editor";
 import { CategoryEditor, type CategoryInput } from "./category-editor";
@@ -37,28 +35,22 @@ import { MiniCalendar } from "./mini-calendar";
 import { LocalWidgets } from "./local-widgets";
 import "./daily.css";
 
+const EMPTY_BLOCKS: TimeBlock[] = [];
+
 export function DailyView({
   userId,
   timezone,
   initialDate,
+  initialData,
 }: {
   userId: string;
   timezone: string;
   initialDate: string;
+  initialData?: DailyBootstrapPayload;
 }) {
+  const queryClient = useQueryClient();
   const [date, setDate] = useState(initialDate);
   const [today, setToday] = useState(initialDate);
-  const [categories, setCategories] = useState<ActivityCategory[]>([]);
-  const [entries, setEntries] = useState<ScheduleEntry[]>([]);
-  const [blocks, setBlocks] = useState<TimeBlock[]>([]);
-  const [summary, setSummary] = useState<TimeSummary>(EMPTY_SUMMARY);
-  const [previous, setPrevious] = useState<TimeSummary>(EMPTY_SUMMARY);
-  const [loading, setLoading] = useState(true);
-  const [metadataLoading, setMetadataLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [metadataError, setMetadataError] = useState("");
-  const [revision, setRevision] = useState(0);
-  const [metadataRevision, setMetadataRevision] = useState(0);
   const [selection, setSelection] = useState<CalendarSelection | null>(null);
   const [categoryEditor, setCategoryEditor] = useState<{
     category?: ActivityCategory;
@@ -68,68 +60,41 @@ export function DailyView({
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [message, setMessage] = useState("");
-  useEffect(() => {
-    const controller = new AbortController();
-    Promise.all([
-      listScheduleResource<ActivityCategory>("categories", controller.signal),
-      listScheduleResource<ScheduleEntry>("weekly-schedule", controller.signal),
-    ])
-      .then(([categories, entries]) => {
-        if (!controller.signal.aborted) {
-          setCategories(
-            categories.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name)),
-          );
-          setEntries(entries);
-          setMetadataError("");
-        }
-      })
-      .catch((failure: Error) => {
-        if (!controller.signal.aborted) setMetadataError(failure.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setMetadataLoading(false);
-      });
-    return () => controller.abort();
-  }, [metadataRevision]);
-  useEffect(() => {
-    const controller = new AbortController();
-    const range = dayRange(date, timezone);
-    Promise.all([
-      listTimeBlocks(range, controller.signal),
-      getTimeSummary(range, controller.signal),
-      getTimeSummary(dayRange(shiftDate(date, -1), timezone), controller.signal),
-    ])
-      .then(([blocks, current, previous]) => {
-        if (!controller.signal.aborted) {
-          setBlocks(blocks);
-          setSummary(current);
-          setPrevious(previous);
-          setError("");
-        }
-      })
-      .catch((failure: Error) => {
-        if (!controller.signal.aborted) setError(failure.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [date, timezone, revision]);
+
+  const dailyQuery = useQuery({
+    queryKey: ["daily-tracker", "bootstrap", date],
+    queryFn: ({ signal }) => getDailyBootstrap(date, signal),
+    initialData: date === initialDate ? initialData : undefined,
+  });
+
+  const categories = dailyQuery.data?.categories ?? [];
+  const entries = dailyQuery.data?.entries ?? [];
+  const blocks = dailyQuery.data?.blocks ?? EMPTY_BLOCKS;
+  const summary = dailyQuery.data?.summary ?? EMPTY_SUMMARY;
+  const previous = dailyQuery.data?.previous ?? EMPTY_SUMMARY;
+  const loading = dailyQuery.isLoading && !dailyQuery.data;
+  const metadataLoading = loading;
+  const error = dailyQuery.isError
+    ? dailyQuery.error instanceof Error
+      ? dailyQuery.error.message
+      : "Unable to load daily tracker."
+    : "";
+  const metadataError = "";
+
   useEffect(() => {
     const refresh = () => {
       setToday(localDate(new Date(), timezone));
-      setRevision((value) => value + 1);
+      const hasOngoing = blocks.some((b) => Date.parse(b.endedAt) > Date.now());
+      if (hasOngoing) {
+        void queryClient.invalidateQueries({ queryKey: ["daily-tracker", "bootstrap", date] });
+      }
     };
     const interval = setInterval(refresh, 60000);
-    window.addEventListener("focus", refresh);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [timezone]);
+    return () => clearInterval(interval);
+  }, [timezone, blocks, date, queryClient]);
+
   function selectDate(next: string) {
     if (!next || next === date) return;
-    setLoading(true);
     setDate(next);
   }
   function addBlock() {
@@ -149,14 +114,29 @@ export function DailyView({
     setBusy(true);
     try {
       const id = selection?.block?.id;
-      await requestJson(`/api/v1/time-blocks${id ? `/${id}` : ""}`, {
+      const saved = await requestJson<TimeBlock>(`/api/v1/time-blocks${id ? `/${id}` : ""}`, {
         method: id ? "PATCH" : "POST",
         body: JSON.stringify(input),
       });
+      queryClient.setQueryData<DailyBootstrapPayload>(
+        ["daily-tracker", "bootstrap", date],
+        (current) =>
+          current
+            ? {
+                ...current,
+                blocks: (id
+                  ? current.blocks.map((item) => (item.id === id ? saved : item))
+                  : [...current.blocks, saved]
+                ).sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
+              }
+            : current,
+      );
       setSelection(null);
-      setLoading(true);
-      setRevision((value) => value + 1);
       setMessage("Time block saved.");
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["daily-tracker", "bootstrap", date] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]);
     } finally {
       lock.current = false;
       setBusy(false);
@@ -166,12 +146,22 @@ export function DailyView({
     if (lock.current || !selection?.block) return;
     lock.current = true;
     setBusy(true);
+    const targetId = selection.block.id;
     try {
-      await requestJson(`/api/v1/time-blocks/${selection.block.id}`, { method: "DELETE" });
+      await requestJson(`/api/v1/time-blocks/${targetId}`, { method: "DELETE" });
+      queryClient.setQueryData<DailyBootstrapPayload>(
+        ["daily-tracker", "bootstrap", date],
+        (current) =>
+          current
+            ? { ...current, blocks: current.blocks.filter((item) => item.id !== targetId) }
+            : current,
+      );
       setSelection(null);
-      setLoading(true);
-      setRevision((value) => value + 1);
       setMessage("Time block deleted.");
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["daily-tracker", "bootstrap", date] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]);
     } finally {
       lock.current = false;
       setBusy(false);
@@ -187,15 +177,26 @@ export function DailyView({
         method: id ? "PATCH" : "POST",
         body: JSON.stringify(input),
       });
-      setCategories((before) =>
-        [...before.filter((item) => item.id !== saved.id), saved].sort(
-          (a, b) => a.position - b.position || a.name.localeCompare(b.name),
-        ),
+      queryClient.setQueryData<DailyBootstrapPayload>(
+        ["daily-tracker", "bootstrap", date],
+        (current) =>
+          current
+            ? {
+                ...current,
+                categories: [...current.categories.filter((item) => item.id !== saved.id), saved].sort(
+                  (a, b) => a.position - b.position || a.name.localeCompare(b.name),
+                ),
+              }
+            : current,
       );
       categoryEditor?.onCreated?.(saved.id);
       setCategoryEditor(null);
-      setRevision((value) => value + 1);
       setMessage("Category saved.");
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["daily-tracker"] }),
+        queryClient.invalidateQueries({ queryKey: ["weekly-scheduler"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]);
     } finally {
       lock.current = false;
       setBusy(false);
@@ -267,10 +268,7 @@ export function DailyView({
           <Button
             variant="secondary"
             onClick={() => {
-              setLoading(true);
-              setMetadataLoading(true);
-              setRevision((value) => value + 1);
-              setMetadataRevision((value) => value + 1);
+              void queryClient.invalidateQueries({ queryKey: ["daily-tracker", "bootstrap", date] });
             }}
           >
             Try again

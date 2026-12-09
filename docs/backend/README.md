@@ -57,10 +57,10 @@ Common CRUD transaction mechanics are shared because validation, missing-record 
 
 ### Data and security boundaries
 
-- Runtime uses `DATABASE_URL` as `app_runtime` through the transaction pooler, with prepared statements disabled. Each service transaction verifies this restricted role, then sets transaction-local `app.user_id`. Identity is sourced from the verified session, never request JSON or an arbitrary header.
+- Runtime uses `DATABASE_URL` as `app_runtime` through the transaction pooler, with prepared statements disabled. `withUser()` verifies this restricted role once per process, then sets transaction-local `app.user_id`. Identity is sourced from the verified session, never request JSON or an arbitrary header.
 - All repositories explicitly filter by owner; database RLS is also active. Composite foreign keys reject references to another owner's categories or project records.
 - Mutation endpoints require an exact `Origin` match with `APP_URL`. Reads/writes require a signed-in, still-allowlisted user. All resource responses use `Cache-Control: no-store`.
-- Input schemas reject unknown fields, forbid owner/ID/timestamp assignment, validate UUIDs/dates/HTTPS URLs, limit text lengths and reject empty patches. JSON bodies are capped at 64 KiB. Query parameters cannot repeat. Fixed-window rate limits use atomic database upserts (60 writes or 300 reads per minute/user).
+- Input schemas reject unknown fields, forbid owner/ID/timestamp assignment, validate UUIDs/dates/HTTPS URLs, limit text lengths and reject empty patches. JSON bodies are capped at 64 KiB. Query parameters cannot repeat. Fixed-window rate limits use atomic database upserts for writes (60 writes/min/user) and in-memory fixed-window buckets for reads (300 reads/min/user) to avoid DB write round-trips on reads.
 - Unexpected errors expose no SQL, credentials or user input. Logs contain error names only. SQL constraint failures become stable validation/conflict codes.
 - Text fields are plain text; there is no rich-text HTML API in this backend slice. Future HTML must use the existing server-side sanitization policy before introducing an HTML rendering/storage contract.
 - `job_applications` status changes lock the current row and append a `STATUS_CHANGED` event in the same transaction. Record creation adds an explicit creation note, not an invented historical submission. User-created timeline entries can be submission, follow-up or note events; direct status-change events must go through application updates. Event edits can correct notes and occurredAt; they do not replay current status or schedule.
@@ -129,6 +129,9 @@ Supported widget keys: `tracked-time`, `time-allocation`, `project-progress`, `j
 | `PATCH /api/v1/preferences`                          | Upsert `themeMode` (`light`/`dark`/`system`), `themeBundle`                                             |
 | `GET /api/v1/time-summary?from=...&until=...`        | Recorded/unique/overlap/focus minutes and category allocation; max 366-day interval and 10,000 records  |
 | `GET /api/v1/overview`                               | Active project/task counts, job status counts and follow-ups due; derives today's date in user timezone |
+| `GET /api/v1/dashboard/bootstrap`                    | Single-transaction dashboard bootstrap (widgets, overview, categories, statuses, multi-range summaries) |
+| `GET /api/v1/daily-tracker/bootstrap?date=...`       | Single-transaction daily tracker bootstrap (categories, weekly agenda, blocks, today/previous summary)  |
+| `GET /api/v1/projects/{id}/board`                    | Single-transaction project board snapshot (columns, tasks, checklist items, labels)                     |
 | `GET /api/v1/project-tasks/{id}/labels`              | Assigned task labels                                                                                    |
 | `PUT /api/v1/project-tasks/{id}/labels/{labelId}`    | Idempotent label assignment within the same project/owner                                               |
 | `DELETE /api/v1/project-tasks/{id}/labels/{labelId}` | Remove assignment                                                                                       |
@@ -227,7 +230,7 @@ Account recovery: page account resolution treats only a missing database account
 
 ### Profile photo contract and verification
 
-`GET /api/v1/me/photo` returns only the authenticated user's WebP (`private, no-store`, `nosniff`); absent photo is 404. `PUT` accepts binary JPEG/PNG/WebP up to 256 KiB, enforces streamed length even without Content-Length, decodes at most 1 megapixel, rejects unsupported/multiframe images, auto-orients, crops/resizes to 256px and re-encodes WebP with Sharp quality 78. EXIF/GPS metadata is not retained. Output is capped at 64 KiB and atomically replaces the previous blob with a fresh version UUID. `DELETE` clears both columns. Writes preserve the existing authenticated same-origin/rate-limit boundary. JSON profile/account reads select explicit columns and never retrieve the photo bytes.
+`GET /api/v1/me/photo` returns only the authenticated user's WebP (`private, max-age=31536000, immutable` when `?v=` version query is supplied, `private, no-store` otherwise, `nosniff`); absent photo is 404. `PUT` accepts binary JPEG/PNG/WebP up to 256 KiB, enforces streamed length even without Content-Length, decodes at most 1 megapixel, rejects unsupported/multiframe images, auto-orients, crops/resizes to 256px and re-encodes WebP with Sharp quality 78. EXIF/GPS metadata is not retained. Output is capped at 64 KiB and atomically replaces the previous blob with a fresh version UUID. `DELETE` clears both columns. Writes preserve the existing authenticated same-origin/rate-limit boundary. JSON profile/account reads select explicit columns and never retrieve the photo bytes.
 
 The browser accepts a local JPEG/PNG/WebP up to 10 MiB, center-crops and encodes a 256px WebP before upload. Preview/cancel is local. Small private avatars are stored inline to avoid an extra storage credential/bucket lifecycle; one bounded blob per personal account is the deliberate scale tradeoff. No public image URL or persistent shared cache is introduced. A future high-volume product should revisit object storage and caching based on measurements.
 

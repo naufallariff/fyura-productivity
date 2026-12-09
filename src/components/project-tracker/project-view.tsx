@@ -17,7 +17,7 @@ import {
   type ProjectColumn,
   type ProjectTask,
 } from "@/shared/project-tracker/model";
-import { useProjectWorkspace } from "./use-project-workspace";
+import { useProjectWorkspace, type ProjectsBootstrapPayload } from "./use-project-workspace";
 import { ProjectBoard } from "./board";
 import { ProjectEditor, ColumnEditor } from "./entity-editors";
 import { TaskEditor, type TaskInput } from "./task-editor";
@@ -27,8 +27,14 @@ type Editor =
   | { type: "project"; project?: Project }
   | { type: "column"; column?: ProjectColumn }
   | { type: "task"; columnId: string; task?: ProjectTask };
-export function ProjectView({ timezone }: { timezone: string }) {
-  const workspace = useProjectWorkspace();
+export function ProjectView({
+  timezone,
+  initialData,
+}: {
+  timezone: string;
+  initialData?: ProjectsBootstrapPayload;
+}) {
+  const workspace = useProjectWorkspace(initialData);
   const {
     projects,
     selectedId,

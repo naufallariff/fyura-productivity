@@ -6,6 +6,7 @@ import { currentAccount } from "@/server/auth/account";
 import { APPEARANCE_COOKIE, DEFAULT_APPEARANCE } from "@/shared/appearance/model";
 import { normalizeAppearance } from "@/shared/appearance/schema";
 import { AppearanceProvider } from "@/client/appearance/provider";
+import { QueryProvider } from "@/client/query-provider";
 import { WorkspaceBackground } from "@/components/foundation/background";
 import "@/styles/tokens.css";
 import "@/styles/base.css";
@@ -76,10 +77,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         />
       </head>
       <body>
-        <AppearanceProvider initial={initial} canPersist={!!account}>
-          <WorkspaceBackground />
-          {children}
-        </AppearanceProvider>
+        <QueryProvider>
+          <AppearanceProvider initial={initial} canPersist={!!account}>
+            <WorkspaceBackground />
+            {children}
+          </AppearanceProvider>
+        </QueryProvider>
       </body>
     </html>
   );

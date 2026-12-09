@@ -12,12 +12,13 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   return handle(request, async (userId) => {
     const photo = await getProfilePhoto(userId);
-    // Never share this response across accounts or retain it after sign-out.
+    const hasVersion = new URL(request.url).searchParams.has("v");
+    // Versioned avatar URLs carry a fresh UUID per upload, so the browser can cache them privately.
     return new Response(new Uint8Array(photo.data!), {
       headers: {
         "Content-Type": "image/webp",
         "Content-Length": String(photo.data!.byteLength),
-        "Cache-Control": "private, no-store",
+        "Cache-Control": hasVersion ? "private, max-age=31536000, immutable" : "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },
     });

@@ -34,6 +34,9 @@ export async function listProjectResource<T>(
 }
 export const listProjects = (signal: AbortSignal) =>
   listProjectResource<Project>("projects", signal);
+export function getProjectBoard(projectId: string, signal?: AbortSignal): Promise<BoardData> {
+  return requestJson<BoardData>(`/api/v1/projects/${projectId}/board`, { signal });
+}
 export async function loadBoard(projectId: string, signal: AbortSignal): Promise<BoardData> {
   const filters = { projectId };
   const [columns, tasks, checklist, labels] = await Promise.all([
