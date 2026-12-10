@@ -1,8 +1,11 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import { BriefcaseBusiness, Eye, Pencil, Trash2 } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/button";
 import { hasPendingFollowUp, type Application, type Outcome } from "@/shared/job-tracker/model";
 import { UrlOverview } from "./application-editor";
+const JOB_TABLE_BATCH = 10;
+
 export function ApplicationCollection({
   visible,
   hasRecords,
@@ -22,6 +25,29 @@ export function ApplicationCollection({
   outcomes: ReadonlyMap<string, Outcome>;
   onOpen: (type: "detail" | "edit" | "delete", id: string) => void;
 }) {
+  const [limit, setLimit] = useState(JOB_TABLE_BATCH);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const sentinelRef = useRef<HTMLTableRowElement | null>(null);
+  const displayed = visible.slice(0, limit);
+  const hasMore = visible.length > limit;
+
+  useEffect(() => {
+    const root = scrollRef.current;
+    const target = sentinelRef.current;
+    if (!root || !target || !hasMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setLimit((curr) => curr + JOB_TABLE_BATCH);
+        }
+      },
+      { root, rootMargin: "100px" },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore]);
+
   return (
     <>
       {visible.length === 0 ? (
@@ -38,6 +64,7 @@ export function ApplicationCollection({
         </div>
       ) : view === "table" ? (
         <div
+          ref={scrollRef}
           className="job-table-scroll"
           tabIndex={0}
           role="region"
@@ -67,7 +94,7 @@ export function ApplicationCollection({
               </tr>
             </thead>
             <tbody>
-              {visible.map((a) => {
+              {displayed.map((a) => {
                 const outcome = outcomes.get(a.status);
                 const stageDotColor =
                   outcome === "successful"
@@ -145,6 +172,13 @@ export function ApplicationCollection({
                   </tr>
                 );
               })}
+              {hasMore && (
+                <tr ref={sentinelRef}>
+                  <td colSpan={8} className="field-hint" style={{ textAlign: "center", padding: 12 }}>
+                    Scroll to load more applications…
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

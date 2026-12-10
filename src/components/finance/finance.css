@@ -524,8 +524,9 @@
 
 /* Tables & Google Sheets Header Filter Popover */
 .finance-table-wrap {
-  overflow-x: auto;
-  min-height: 360px;
+  overflow: auto;
+  max-height: 460px;
+  min-height: 240px;
 }
 
 .finance-table {
@@ -601,10 +602,13 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
+  border: 0;
   border-radius: 8px;
+  background: transparent;
   font-size: 0.76rem;
   color: var(--ink);
   text-align: left;
+  cursor: pointer;
 }
 
 .finance-filter-sort-group button:hover,
@@ -634,9 +638,13 @@
 }
 
 .finance-filter-bulk button {
+  border: 0;
+  background: transparent;
+  padding: 0;
   color: var(--aqua);
   text-decoration: underline;
   font-size: 0.7rem;
+  cursor: pointer;
 }
 
 .finance-filter-search,
@@ -662,10 +670,13 @@
   align-items: center;
   gap: 8px;
   padding: 4px 6px;
+  border: 0;
   border-radius: 7px;
+  background: transparent;
   text-align: left;
   color: var(--ink);
   font-size: 0.74rem;
+  cursor: pointer;
 }
 
 .finance-filter-check-row:hover {

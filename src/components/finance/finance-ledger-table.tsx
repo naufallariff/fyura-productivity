@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { RotateCcw } from "lucide-react";
 import {
   getFinanceRecordsClient,
   type FinanceLedgerKey,
 } from "@/client/finance";
-import { Button, IconButton } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { formatIdrFull } from "./finance-bento-charts";
 import { ColumnFilterMenu } from "./finance-column-filter";
@@ -94,29 +94,58 @@ const LEDGER_TABS: { key: FinanceLedgerKey; label: string; columns: ColumnSpec[]
   },
 ];
 
+const DEFAULT_BATCH_SIZE = 10;
+
 export function FinanceLedgerTable() {
   const [ledger, setLedger] = useState<FinanceLedgerKey>("allRecords");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
   const [sortBy, setSortBy] = useState<string>("");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [filters, setFilters] = useState<Record<string, string>>({});
+  const scrollWrapRef = useRef<HTMLDivElement | null>(null);
+  const sentinelRef = useRef<HTMLTableRowElement | null>(null);
 
   const activeSpec = LEDGER_TABS.find((t) => t.key === ledger) ?? LEDGER_TABS[0]!;
 
-  const recordsQuery = useQuery({
-    queryKey: ["finance", "records", ledger, page, pageSize, sortBy, sortDir, filters],
-    queryFn: ({ signal }) =>
+  const recordsQuery = useInfiniteQuery({
+    queryKey: ["finance", "records", ledger, sortBy, sortDir, filters],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
       getFinanceRecordsClient(
-        { ledger, page, pageSize, sortBy: sortBy || undefined, sortDir, filters },
+        {
+          ledger,
+          page: pageParam,
+          pageSize: DEFAULT_BATCH_SIZE,
+          sortBy: sortBy || undefined,
+          sortDir,
+          filters,
+        },
         signal,
       ),
-    placeholderData: (prev) => prev,
+    getNextPageParam: (lastPage, allPages) =>
+      allPages.length < lastPage.totalPages ? allPages.length + 1 : undefined,
   });
+
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = recordsQuery;
+
+  useEffect(() => {
+    const root = scrollWrapRef.current;
+    const target = sentinelRef.current;
+    if (!root || !target || !hasNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+          void fetchNextPage();
+        }
+      },
+      { root, rootMargin: "120px" },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   function switchLedger(next: FinanceLedgerKey) {
     setLedger(next);
-    setPage(1);
     setSortBy("");
     setSortDir("desc");
     setFilters({});
@@ -124,20 +153,17 @@ export function FinanceLedgerTable() {
 
   function updateColumnFilter(colKey: string, val: string) {
     setFilters((curr) => ({ ...curr, [colKey]: val }));
-    setPage(1);
   }
 
   function applySort(colKey: string, dir: "asc" | "desc") {
     setSortBy(colKey);
     setSortDir(dir);
-    setPage(1);
   }
 
-  const result = recordsQuery.data;
-  const rows = result?.rows ?? [];
-  const facets = result?.facets ?? {};
-  const totalItems = result?.totalItems ?? 0;
-  const totalPages = result?.totalPages ?? 1;
+  const firstPage = recordsQuery.data?.pages[0];
+  const rows = recordsQuery.data?.pages.flatMap((p) => p.rows) ?? [];
+  const facets = firstPage?.facets ?? {};
+  const totalItems = firstPage?.totalItems ?? 0;
 
   return (
     <Panel
@@ -163,8 +189,8 @@ export function FinanceLedgerTable() {
 
         <div className="finance-explorer-meta">
           <span>
-            {totalItems} matching rows · Filtered net flow:{" "}
-            <strong>{formatIdrFull(result?.totalFlow ?? 0)}</strong>
+            Showing {rows.length} of {totalItems} rows · Filtered net flow:{" "}
+            <strong>{formatIdrFull(firstPage?.totalFlow ?? 0)}</strong>
           </span>
           {(Object.values(filters).some((v) => v.trim()) || sortBy) && (
             <Button
@@ -173,7 +199,6 @@ export function FinanceLedgerTable() {
                 setFilters({});
                 setSortBy("");
                 setSortDir("desc");
-                setPage(1);
               }}
             >
               <RotateCcw size={14} aria-hidden="true" />
@@ -183,7 +208,7 @@ export function FinanceLedgerTable() {
         </div>
       </div>
 
-      <div className="finance-table-wrap">
+      <div ref={scrollWrapRef} className="finance-table-wrap">
         <table className="finance-table finance-table--explorer">
           <thead>
             <tr>
@@ -243,48 +268,15 @@ export function FinanceLedgerTable() {
                 </td>
               </tr>
             )}
+            {hasNextPage && (
+              <tr ref={sentinelRef}>
+                <td colSpan={activeSpec.columns.length} className="finance-empty-row">
+                  {isFetchingNextPage ? "Loading next 10 rows…" : "Scroll for more rows…"}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
-      </div>
-
-      <div className="finance-pagination">
-        <div className="finance-page-size">
-          <label htmlFor="finance-page-size">Rows:</label>
-          <select
-            id="finance-page-size"
-            value={pageSize}
-            onChange={(e) => {
-              setPageSize(Number(e.target.value));
-              setPage(1);
-            }}
-          >
-            {[25, 50, 100].map((sz) => (
-              <option key={sz} value={sz}>
-                {sz}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="finance-page-controls">
-          <IconButton
-            label="Previous page"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft size={16} />
-          </IconButton>
-          <span>
-            Page <strong>{page}</strong> of <strong>{totalPages}</strong>
-          </span>
-          <IconButton
-            label="Next page"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-          >
-            <ChevronRight size={16} />
-          </IconButton>
-        </div>
       </div>
     </Panel>
   );
