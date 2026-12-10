@@ -58,6 +58,7 @@ export function EmailView({ timezone }: { timezone: string }) {
   const [searchDraft, setSearchDraft] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [pageToken, setPageToken] = useState<string | undefined>(undefined);
+  const [pageHistory, setPageHistory] = useState<(string | undefined)[]>([]);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -298,6 +299,7 @@ export function EmailView({ timezone }: { timezone: string }) {
                 onClick={() => {
                   setCategory(f.key);
                   setPageToken(undefined);
+                  setPageHistory([]);
                   setSelectedIds(new Set());
                 }}
               >
@@ -319,6 +321,7 @@ export function EmailView({ timezone }: { timezone: string }) {
                   onClick={() => {
                     setCategory(tab.key);
                     setPageToken(undefined);
+                    setPageHistory([]);
                     setSelectedIds(new Set());
                   }}
                 >
@@ -387,15 +390,29 @@ export function EmailView({ timezone }: { timezone: string }) {
 
               <div className="email-toolbar-right">
                 <small className="field-hint">
-                  {messages.length} loaded {data?.nextPageToken ? "· more available" : ""}
+                  {messages.length} / page {pageHistory.length + 1}
+                  {data?.nextPageToken ? " · more" : ""}
                 </small>
-                {pageToken && (
-                  <Button variant="ghost" onClick={() => setPageToken(undefined)}>
-                    First
+                {pageHistory.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      const prev = pageHistory[pageHistory.length - 1];
+                      setPageHistory((h) => h.slice(0, -1));
+                      setPageToken(prev);
+                    }}
+                  >
+                    Prev
                   </Button>
                 )}
                 {data?.nextPageToken && (
-                  <Button variant="ghost" onClick={() => setPageToken(data.nextPageToken!)}>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setPageHistory((h) => [...h, pageToken]);
+                      setPageToken(data.nextPageToken!);
+                    }}
+                  >
                     Next
                   </Button>
                 )}

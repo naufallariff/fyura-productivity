@@ -5,12 +5,24 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   ArchiveRestore,
+  Eye,
   FolderPlus,
+  Network,
+  PenLine,
   Pin,
   Plus,
+  SplitSquareHorizontal,
   StickyNote,
   Trash2,
 } from "lucide-react";
+import { buildNotesGraph } from "@/shared/notes/markdown";
+import { NotesGraphView } from "./notes-graph";
+import {
+  MarkdownPreview,
+  MarkdownToolbar,
+  SLASH_COMMANDS,
+  type SlashCommandItem,
+} from "./notes-markdown";
 import { PageHeading } from "@/components/foundation/page-heading";
 import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
@@ -49,7 +61,12 @@ export function NotesView({ timezone }: { timezone: string }) {
 
   const [draftTitle, setDraftTitle] = useState<string | null>(null);
   const [draftContent, setDraftContent] = useState<string | null>(null);
+  const [editorMode, setEditorMode] = useState<"write" | "split" | "preview">("split");
+  const [viewMode, setViewMode] = useState<"notes" | "graph">("notes");
+  const [slashQuery, setSlashQuery] = useState<string | null>(null);
+  const [wikiQuery, setWikiQuery] = useState<string | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const bootstrapQuery = useQuery({
     queryKey: ["notes", "bootstrap"],
@@ -76,8 +93,85 @@ export function NotesView({ timezone }: { timezone: string }) {
     [allNotes, categories],
   );
 
+  const notesGraph = useMemo(
+    () => buildNotesGraph(allNotes, categories),
+    [allNotes, categories],
+  );
+
   const activeNote: NoteItem | null =
     visibleNotes.find((n) => n.id === activeId) ?? visibleNotes[0] ?? null;
+
+  function insertMarkdown(prefix: string, suffix = "", placeholder = "") {
+    if (!activeNote) return;
+    const el = textareaRef.current;
+    const current = draftContent ?? activeNote.content;
+    const start = el?.selectionStart ?? current.length;
+    const end = el?.selectionEnd ?? current.length;
+    const selected = current.slice(start, end) || placeholder;
+    const next = `${current.slice(0, start)}${prefix}${selected}${suffix}${current.slice(end)}`;
+    setDraftContent(next);
+    scheduleTextSave(activeNote.id, draftTitle ?? activeNote.title, next);
+    requestAnimationFrame(() => {
+      if (!textareaRef.current) return;
+      textareaRef.current.focus();
+      const cursor = start + prefix.length + selected.length;
+      textareaRef.current.setSelectionRange(cursor, cursor);
+    });
+  }
+
+  function applySlashCommand(cmd: SlashCommandItem) {
+    if (!activeNote) return;
+    const el = textareaRef.current;
+    const current = draftContent ?? activeNote.content;
+    const pos = el?.selectionStart ?? current.length;
+    const before = current.slice(0, pos);
+    const slashIdx = before.lastIndexOf("/");
+    if (slashIdx === -1) return;
+    const next = `${current.slice(0, slashIdx)}${cmd.snippet}${current.slice(pos)}`;
+    setDraftContent(next);
+    setSlashQuery(null);
+    if (cmd.id === "link") setWikiQuery("");
+    scheduleTextSave(activeNote.id, draftTitle ?? activeNote.title, next);
+    requestAnimationFrame(() => {
+      if (!textareaRef.current) return;
+      textareaRef.current.focus();
+      const cursor = slashIdx + cmd.snippet.length;
+      textareaRef.current.setSelectionRange(cursor, cursor);
+    });
+  }
+
+  function applyWikiLink(targetTitle: string) {
+    if (!activeNote) return;
+    const el = textareaRef.current;
+    const current = draftContent ?? activeNote.content;
+    const pos = el?.selectionStart ?? current.length;
+    const before = current.slice(0, pos);
+    const openIdx = before.lastIndexOf("[[");
+    if (openIdx === -1) return;
+    const insertion = `[[${targetTitle}]]`;
+    const next = `${current.slice(0, openIdx)}${insertion}${current.slice(pos)}`;
+    setDraftContent(next);
+    setWikiQuery(null);
+    scheduleTextSave(activeNote.id, draftTitle ?? activeNote.title, next);
+    requestAnimationFrame(() => {
+      if (!textareaRef.current) return;
+      textareaRef.current.focus();
+      const cursor = openIdx + insertion.length;
+      textareaRef.current.setSelectionRange(cursor, cursor);
+    });
+  }
+
+  function handleNavigateWikiLink(targetTitle: string) {
+    const match = allNotes.find(
+      (n) => (n.title || "Untitled note").trim().toLowerCase() === targetTitle.trim().toLowerCase(),
+    );
+    if (match) {
+      setViewMode("notes");
+      setArchivedOnly(false);
+      setCategoryFilter("all");
+      selectNote(match);
+    }
+  }
 
   function selectNote(note: NoteItem) {
     setActiveId(note.id);
@@ -271,6 +365,13 @@ export function NotesView({ timezone }: { timezone: string }) {
         />
 
         <div className="notes-actions-group">
+          <Button
+            variant={viewMode === "graph" ? "primary" : "secondary"}
+            onClick={() => setViewMode((v) => (v === "graph" ? "notes" : "graph"))}
+          >
+            <Network size={16} aria-hidden="true" />
+            {viewMode === "graph" ? "Back to editor" : "Graph view"}
+          </Button>
           <Button variant="secondary" onClick={() => setCatModalOpen(true)}>
             <FolderPlus size={16} aria-hidden="true" />
             Manage categories
@@ -338,7 +439,22 @@ export function NotesView({ timezone }: { timezone: string }) {
         </div>
       </div>
 
-      <div className="notes-shell">
+      {viewMode === "graph" ? (
+        <Panel tone="neutral" title="Knowledge graph">
+          <NotesGraphView
+            graph={notesGraph}
+            activeNoteId={activeNote?.id ?? null}
+            onSelectNote={(id) => {
+              const target = allNotes.find((n) => n.id === id);
+              if (target) {
+                selectNote(target);
+                setViewMode("notes");
+              }
+            }}
+          />
+        </Panel>
+      ) : (
+        <div className="notes-shell">
         <Panel tone="neutral" title={`Notes (${visibleNotes.length})`}>
           <div className="notes-list">
             {bootstrapQuery.isLoading ? (
@@ -406,6 +522,32 @@ export function NotesView({ timezone }: { timezone: string }) {
                 </div>
 
                 <div className="notes-actions-group">
+                  <div className="notes-mode-switch" role="group" aria-label="Editor view mode">
+                    <button
+                      type="button"
+                      title="Write"
+                      className={editorMode === "write" ? "is-active" : ""}
+                      onClick={() => setEditorMode("write")}
+                    >
+                      <PenLine size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      title="Split Markdown & Preview"
+                      className={editorMode === "split" ? "is-active" : ""}
+                      onClick={() => setEditorMode("split")}
+                    >
+                      <SplitSquareHorizontal size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      title="Preview"
+                      className={editorMode === "preview" ? "is-active" : ""}
+                      onClick={() => setEditorMode("preview")}
+                    >
+                      <Eye size={14} />
+                    </button>
+                  </div>
                   <IconButton
                     label={activeNote.pinned ? "Unpin note" : "Pin note"}
                     onClick={() =>
@@ -454,24 +596,114 @@ export function NotesView({ timezone }: { timezone: string }) {
                 }}
               />
 
-              <textarea
-                className="notes-editor-body"
-                placeholder="Start writing your thoughts, study summary, or ideas…"
-                value={draftContent ?? activeNote.content}
-                onChange={(e) => {
-                  const nextContent = e.target.value;
-                  setDraftContent(nextContent);
-                  scheduleTextSave(
-                    activeNote.id,
-                    draftTitle ?? activeNote.title,
-                    nextContent,
-                  );
-                }}
-              />
+              {editorMode !== "preview" && <MarkdownToolbar onInsert={insertMarkdown} />}
+
+              <div className={`notes-editor-split is-${editorMode}`}>
+                {editorMode !== "preview" && (
+                  <div className="notes-textarea-wrap">
+                    <textarea
+                      ref={textareaRef}
+                      className="notes-editor-body"
+                      placeholder="Write Markdown (## Heading, - [ ] Task), type / for Notion commands, or [[ to link notes…"
+                      value={draftContent ?? activeNote.content}
+                      onChange={(e) => {
+                        const nextContent = e.target.value;
+                        setDraftContent(nextContent);
+                        const cursor = e.target.selectionStart ?? nextContent.length;
+                        const before = nextContent.slice(0, cursor);
+                        const wikiMatch = before.match(/\[\[([^\]]*)$/);
+                        const slashMatch = before.match(/(?:^|\s)\/([a-z0-9]*)$/i);
+                        setWikiQuery(wikiMatch ? (wikiMatch[1] ?? "") : null);
+                        setSlashQuery(!wikiMatch && slashMatch ? (slashMatch[1] ?? "") : null);
+                        scheduleTextSave(
+                          activeNote.id,
+                          draftTitle ?? activeNote.title,
+                          nextContent,
+                        );
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          setSlashQuery(null);
+                          setWikiQuery(null);
+                        }
+                      }}
+                    />
+
+                    {slashQuery !== null && (
+                      <div className="notes-slash-menu" role="listbox" aria-label="Slash commands">
+                        {SLASH_COMMANDS.filter((c) =>
+                          c.label.toLowerCase().includes(slashQuery.toLowerCase()),
+                        ).map((cmd) => (
+                          <button
+                            key={cmd.id}
+                            type="button"
+                            className="notes-slash-item"
+                            onClick={() => applySlashCommand(cmd)}
+                          >
+                            <strong>/{cmd.id}</strong>
+                            <span>{cmd.label}</span>
+                            <small>{cmd.hint}</small>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {wikiQuery !== null && (
+                      <div className="notes-slash-menu" role="listbox" aria-label="Link a note">
+                        {allNotes
+                          .filter(
+                            (n) =>
+                              n.id !== activeNote.id &&
+                              (n.title || "Untitled note")
+                                .toLowerCase()
+                                .includes(wikiQuery.toLowerCase()),
+                          )
+                          .slice(0, 8)
+                          .map((n) => (
+                            <button
+                              key={n.id}
+                              type="button"
+                              className="notes-slash-item"
+                              onClick={() => applyWikiLink(n.title || "Untitled note")}
+                            >
+                              <strong>[[{n.title || "Untitled note"}]]</strong>
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {editorMode !== "write" && (
+                  <div className="notes-preview-pane">
+                    <MarkdownPreview
+                      content={draftContent ?? activeNote.content}
+                      onNavigateWikiLink={handleNavigateWikiLink}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {(notesGraph.backlinksById[activeNote.id]?.length ?? 0) > 0 && (
+                <div className="notes-backlinks">
+                  <span className="field-hint">Backlinks:</span>
+                  {notesGraph.backlinksById[activeNote.id]!.map((src) => (
+                    <button
+                      key={src.id}
+                      type="button"
+                      className="notes-wikilink"
+                      onClick={() => selectNote(src)}
+                    >
+                      {src.title || "Untitled note"}
+                    </button>
+                  ))}
+                </div>
+              )}
             </>
           )}
         </Panel>
       </div>
+      )}
 
       <Dialog
         open={catModalOpen}

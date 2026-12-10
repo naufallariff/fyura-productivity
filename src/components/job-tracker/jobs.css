@@ -498,3 +498,35 @@
     flex-wrap: wrap;
   }
 }
+
+.job-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.job-stage-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  margin-right: 6px;
+}
+
+.job-row-submeta {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.job-overdue-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(197, 27, 98, 0.2);
+  color: #ff6ba6;
+  font-size: 0.7rem;
+  font-weight: 600;
+}

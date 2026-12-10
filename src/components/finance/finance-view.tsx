@@ -40,9 +40,17 @@ type FinanceModuleTab = "overview" | "portfolio" | "cashflow" | "explorer";
 
 const ASSET_COLORS = ["#06d6c6", "#b7f34d", "#7c5cff", "#f59e0b", "#ec4899", "#38bdf8", "#a855f7"];
 
-export function FinanceView({ timezone }: { timezone: string }) {
+export function FinanceView({
+  timezone,
+  initialTab = "overview",
+  hideTabs = false,
+}: {
+  timezone: string;
+  initialTab?: FinanceModuleTab;
+  hideTabs?: boolean;
+}) {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<FinanceModuleTab>("overview");
+  const [activeTab, setActiveTab] = useState<FinanceModuleTab>(initialTab);
   const [syncing, setSyncing] = useState(false);
   const [refreshingMarket, setRefreshingMarket] = useState(false);
   const [actionError, setActionError] = useState("");
@@ -310,29 +318,31 @@ export function FinanceView({ timezone }: { timezone: string }) {
         </Panel>
       ) : (
         <>
-          <div className="finance-module-nav">
-            <div className="finance-drill-tabs" role="tablist" aria-label="Finance modules">
-              {(
-                [
-                  ["overview", "1. Executive Overview (IFRS)"],
-                  ["portfolio", "2. Portfolio & Live Markets"],
-                  ["cashflow", "3. Cashflow & Debt FP&A"],
-                  ["explorer", "4. Multi-Ledger Explorer"],
-                ] as const
-              ).map(([tabKey, tabLabel]) => (
-                <button
-                  key={tabKey}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === tabKey}
-                  className={`finance-tab-btn ${activeTab === tabKey ? "is-active" : ""}`}
-                  onClick={() => setActiveTab(tabKey)}
-                >
-                  {tabLabel}
-                </button>
-              ))}
+          {!hideTabs && (
+            <div className="finance-module-nav">
+              <div className="finance-drill-tabs" role="tablist" aria-label="Finance modules">
+                {(
+                  [
+                    ["overview", "1. Executive Overview (IFRS)"],
+                    ["portfolio", "2. Portfolio & Live Markets"],
+                    ["cashflow", "3. Cashflow & Debt FP&A"],
+                    ["explorer", "4. Multi-Ledger Explorer"],
+                  ] as const
+                ).map(([tabKey, tabLabel]) => (
+                  <button
+                    key={tabKey}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tabKey}
+                    className={`finance-tab-btn ${activeTab === tabKey ? "is-active" : ""}`}
+                    onClick={() => setActiveTab(tabKey)}
+                  >
+                    {tabLabel}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {activeTab !== "explorer" && (
             <div className="finance-slicer-bar" aria-label="Global period & wallet slicers">

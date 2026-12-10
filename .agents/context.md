@@ -1,24 +1,18 @@
 ---
 project_id: fyura-productivity
-status: observed-context-not-build-verification
-updated: 2026-12-08
+status: verified-workspace-modules-active
+updated: 2026-12-10
 ---
 
 # fyura-productivity — konteks singkat
 
 Root: `C:/dev/apps/personal/fyura-productivity`.
-Tujuan: Fyura Workspace adalah ruang kerja personal untuk aktivitas harian, ritme, proyek, dan pipeline karier.
+Tujuan: Fyura Workspace adalah ruang kerja personal modular untuk Dashboard, Productivity (`daily-tracker`, `weekly-scheduler`, `projects`, `jobs`), Personal Financial (`/finance` terpisah), Personal (`notes` + `private-room`), dan Google Workspace (`email`, `calendar`).
 
 ## Baca sesuai scope
-Indeks awal: `README.md`. PRD/SRS/design/ADR/roadmap/state tetap internal proyek; gunakan indeks existing, jangan membuat salinan bersaing.
-Global: `C:/knowledge/Obsidian-Vault/01-global/agent-context/bootstrap.md`. Workflow: skill `atomic-delivery`; standards global dibaca hanya bagian yang relevan, override/hasil ukur dicatat internal.
+Indeks awal: `README.md`, `AGENTS.md`, dan `docs/progres.md`. PRD/SRS/design/ADR/roadmap/state tetap internal proyek.
+Global: `C:/knowledge/Obsidian-Vault/01-global/agent-context/bootstrap.md`. Workflow: skill `atomic-delivery`.
 
-## Perintah terdeklarasi, belum dieksekusi
-`dev` → `next dev`; `build` → `next build`; `start` → `next start`; `lint` → `eslint .`; `typecheck` → `tsc --noEmit`; `test` → `vitest run`
-Jangan menjalankan full build/test/E2E saat startup. Contract/test-first dan targeted RED/GREEN kecil; cek berat pada checkpoint 3 batch/30 menit atau lebih awal karena risiko.
-
-## Catatan/unknowns
-- AGENTS.md menyebut branch refactor/v2-ui-architecture dan workflow commit, tetapi .git tidak ada di root saat audit; klaim branch dan hasil tes historis tidak diverifikasi.
-- Tetap personal modular workspace; finance, personal notes/learning, private room, Google Workspace out of scope; larangan push tanpa izin dan migrasi append-only harus dipertahankan.
-- Tidak ada .git langsung pada root saat audit; branch/working history tidak diasumsikan tersedia. Jangan init Git otomatis.
-
+## Perintah terverifikasi (10 Desember 2026)
+`dev` → `next dev`; `build` → `next build`; `start` → `next start`; `lint` → `eslint .` (0 error); `typecheck` → `tsc --noEmit` (lulus); `test` → `vitest run` (30/30 file, 108/108 tes lulus).
+Larangan push tanpa izin dan migrasi Drizzle append-only tetap berlaku.

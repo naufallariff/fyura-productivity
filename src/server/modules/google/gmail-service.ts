@@ -56,7 +56,7 @@ export async function listGmailWorkspace(
   const accessToken = await getValidGoogleAccessToken(userId);
   const q = buildGmailSearchQuery(opts);
   const params = new URLSearchParams({
-    maxResults: String(Math.min(50, Math.max(10, opts.maxResults ?? 25))),
+    maxResults: String(Math.min(50, Math.max(1, opts.maxResults ?? 10))),
   });
   if (q) params.set("q", q);
   if (opts.pageToken) params.set("pageToken", opts.pageToken);

@@ -1,6 +1,6 @@
 "use client";
-import { BriefcaseBusiness } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { BriefcaseBusiness, Eye, Pencil, Trash2 } from "lucide-react";
+import { Button, IconButton } from "@/components/ui/button";
 import { hasPendingFollowUp, type Application, type Outcome } from "@/shared/job-tracker/model";
 import { UrlOverview } from "./application-editor";
 export function ApplicationCollection({
@@ -20,7 +20,7 @@ export function ApplicationCollection({
   status: string;
   today: string;
   outcomes: ReadonlyMap<string, Outcome>;
-  onOpen: (type: "detail" | "edit", id: string) => void;
+  onOpen: (type: "detail" | "edit" | "delete", id: string) => void;
 }) {
   return (
     <>
@@ -49,16 +49,17 @@ export function ApplicationCollection({
                 {[
                   "Company / role",
                   "Stage",
-                  "Arrangement / location",
+                  "Work & location",
                   "Salary",
                   "Submitted",
                   "Follow-up",
                   "Listing",
+                  "Actions",
                 ].map((label) => (
                   <th
                     key={label}
                     scope="col"
-                    className={["Company / role", "Stage", "Follow-up"].includes(label) ? undefined : "job-table-secondary"}
+                    className={["Company / role", "Stage", "Follow-up", "Actions"].includes(label) ? undefined : "job-table-secondary"}
                   >
                     {label}
                   </th>
@@ -66,38 +67,84 @@ export function ApplicationCollection({
               </tr>
             </thead>
             <tbody>
-              {visible.map((a) => (
-                <tr key={a.id}>
-                  <td>
-                    <button className="job-open" onClick={() => onOpen("detail", a.id)}>
-                      <strong>{a.company}</strong>
-                      <span>{a.role}</span>
-                    </button>
-                  </td>
-                  <td>
-                    <Button
-                      variant="secondary"
-                      onClick={() => onOpen("edit", a.id)}
-                      aria-label={`Change status for ${a.company}`}
-                    >
-                      {a.status}
-                    </Button>
-                  </td>
-                  <td className="job-table-secondary">
-                    {a.workArrangement || "—"}
-                    <small>{a.location}</small>
-                  </td>
-                  <td className="job-table-secondary">{a.expectedSalary || "Unknown"}</td>
-                  <td className="job-table-secondary">{a.appliedOn || "—"}</td>
-                  <td className="job-table-follow-up">
-                    {a.followUpOn || "—"}
-                    {hasPendingFollowUp(a, outcomes) && a.followUpOn < today && <small>Overdue</small>}
-                  </td>
-                  <td className="job-table-secondary">
-                    <UrlOverview value={a.listingUrl} label="Listing" />
-                  </td>
-                </tr>
-              ))}
+              {visible.map((a) => {
+                const outcome = outcomes.get(a.status);
+                const stageDotColor =
+                  outcome === "successful"
+                    ? "var(--lime)"
+                    : outcome === "unsuccessful" || outcome === "withdrawn"
+                      ? "var(--muted)"
+                      : outcome === "open"
+                        ? "var(--aqua)"
+                        : "var(--violet)";
+                const isOverdue = hasPendingFollowUp(a, outcomes) && a.followUpOn < today;
+                return (
+                  <tr key={a.id}>
+                    <td>
+                      <button className="job-open" onClick={() => onOpen("detail", a.id)}>
+                        <strong>{a.company}</strong>
+                        <span>{a.role}</span>
+                        {(a.recruiterName || a.cvVersion) && (
+                          <small className="job-row-submeta">
+                            {[a.recruiterName, a.cvVersion ? `CV: ${a.cvVersion}` : ""]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </small>
+                        )}
+                      </button>
+                    </td>
+                    <td>
+                      <Button
+                        variant="secondary"
+                        onClick={() => onOpen("edit", a.id)}
+                        aria-label={`Change status for ${a.company}`}
+                      >
+                        <span
+                          className="job-stage-dot"
+                          style={{ background: stageDotColor }}
+                          aria-hidden="true"
+                        />
+                        {a.status}
+                      </Button>
+                    </td>
+                    <td className="job-table-secondary">
+                      <span>{a.workArrangement || "—"}</span>
+                      {a.location && <small>{a.location}</small>}
+                    </td>
+                    <td className="job-table-secondary">{a.expectedSalary || "—"}</td>
+                    <td className="job-table-secondary">{a.appliedOn || "—"}</td>
+                    <td className="job-table-follow-up">
+                      <span>{a.followUpOn || "—"}</span>
+                      {isOverdue && <small className="job-overdue-tag">Overdue</small>}
+                    </td>
+                    <td className="job-table-secondary">
+                      <UrlOverview value={a.listingUrl} label="Listing" />
+                    </td>
+                    <td>
+                      <div className="job-row-actions">
+                        <IconButton
+                          label={`View details for ${a.company}`}
+                          onClick={() => onOpen("detail", a.id)}
+                        >
+                          <Eye size={15} />
+                        </IconButton>
+                        <IconButton
+                          label={`Edit ${a.company}`}
+                          onClick={() => onOpen("edit", a.id)}
+                        >
+                          <Pencil size={15} />
+                        </IconButton>
+                        <IconButton
+                          label={`Delete ${a.company}`}
+                          onClick={() => onOpen("delete", a.id)}
+                        >
+                          <Trash2 size={15} />
+                        </IconButton>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

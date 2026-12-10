@@ -84,6 +84,11 @@ export function CalendarView({ timezone }: { timezone: string }) {
   const [evMeet, setEvMeet] = useState(false);
   const [evColorId, setEvColorId] = useState("9");
   const [evHangoutUrl, setEvHangoutUrl] = useState<string | undefined>(undefined);
+  const [dragBlock, setDragBlock] = useState<{
+    dateIso: string;
+    anchorMin: number;
+    currentMin: number;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
 
   const visibleRange = useMemo(() => {
@@ -129,13 +134,22 @@ export function CalendarView({ timezone }: { timezone: string }) {
     timeZone: "UTC",
   }).format(new Date(`${anchorDate}T12:00:00Z`));
 
-  function openCreateModal(dateIso: string, startHour = 9) {
+  function formatMins(mins: number) {
+    const clamped = Math.max(0, Math.min(23 * 60 + 45, mins));
+    const h = Math.floor(clamped / 60);
+    const m = clamped % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  }
+
+  function openCreateModal(dateIso: string, startHour = 9, endMinutesOverride?: number, startMinutesOverride?: number) {
+    const startMins = startMinutesOverride ?? startHour * 60;
+    const endMins = endMinutesOverride ?? Math.min(23 * 60 + 45, startMins + 60);
     setEditingId(null);
     setEvCalendarId(calendars.find((c) => c.primary)?.id ?? "primary");
     setEvTitle("");
     setEvDate(dateIso);
-    setEvStart(`${String(startHour).padStart(2, "0")}:00`);
-    setEvEnd(`${String(Math.min(23, startHour + 1)).padStart(2, "0")}:00`);
+    setEvStart(formatMins(startMins));
+    setEvEnd(formatMins(endMins));
     setEvAllDay(false);
     setEvLocation("");
     setEvGuests("");
@@ -144,6 +158,13 @@ export function CalendarView({ timezone }: { timezone: string }) {
     setEvColorId("9");
     setEvHangoutUrl(undefined);
     setModalOpen(true);
+  }
+
+  function snapQuarterHour(clientY: number, colEl: HTMLElement) {
+    const rect = colEl.getBoundingClientRect();
+    const relY = Math.max(0, Math.min(rect.height, clientY - rect.top));
+    const rawMins = (relY / 48) * 60;
+    return Math.max(0, Math.min(23 * 60 + 45, Math.floor(rawMins / 15) * 15));
   }
 
   function openEditModal(ev: CalendarEventItem) {
@@ -475,16 +496,66 @@ export function CalendarView({ timezone }: { timezone: string }) {
                       const dayEvents = layoutDayEvents(
                         events.filter((e) => !e.isAllDay && e.dateKey === dateIso),
                       );
+                      const isDraggingThisDay = dragBlock?.dateIso === dateIso;
+                      const previewStart = isDraggingThisDay
+                        ? Math.min(dragBlock.anchorMin, dragBlock.currentMin)
+                        : 0;
+                      const previewEnd = isDraggingThisDay
+                        ? Math.max(dragBlock.anchorMin, dragBlock.currentMin) + 15
+                        : 0;
+
                       return (
-                        <div key={dateIso} className="timegrid-day-col">
+                        <div
+                          key={dateIso}
+                          className="timegrid-day-col"
+                          onPointerDown={(e) => {
+                            if (e.button !== 0) return;
+                            if ((e.target as HTMLElement).closest(".timegrid-event")) return;
+                            e.currentTarget.setPointerCapture(e.pointerId);
+                            const mins = snapQuarterHour(e.clientY, e.currentTarget);
+                            setDragBlock({ dateIso, anchorMin: mins, currentMin: mins });
+                          }}
+                          onPointerMove={(e) => {
+                            if (!dragBlock || dragBlock.dateIso !== dateIso) return;
+                            const mins = snapQuarterHour(e.clientY, e.currentTarget);
+                            if (mins !== dragBlock.currentMin) {
+                              setDragBlock({ ...dragBlock, currentMin: mins });
+                            }
+                          }}
+                          onPointerUp={(e) => {
+                            if (!dragBlock || dragBlock.dateIso !== dateIso) return;
+                            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                              e.currentTarget.releasePointerCapture(e.pointerId);
+                            }
+                            const start = Math.min(dragBlock.anchorMin, dragBlock.currentMin);
+                            const rawEnd = Math.max(dragBlock.anchorMin, dragBlock.currentMin) + 15;
+                            const end = rawEnd - start <= 15 ? Math.min(23 * 60 + 45, start + 60) : rawEnd;
+                            setDragBlock(null);
+                            openCreateModal(dateIso, Math.floor(start / 60), end, start);
+                          }}
+                          onPointerCancel={() => setDragBlock(null)}
+                        >
                           {Array.from({ length: 24 }, (_, hr) => (
                             <div
                               key={hr}
                               className="timegrid-slot"
-                              title={`Create event on ${dateIso} at ${String(hr).padStart(2, "0")}:00`}
-                              onClick={() => openCreateModal(dateIso, hr)}
+                              title={`Drag or click to block time on ${dateIso} at ${String(hr).padStart(2, "0")}:00`}
                             />
                           ))}
+
+                          {isDraggingThisDay && (
+                            <div
+                              className="timegrid-drag-preview"
+                              style={{
+                                top: (previewStart / 60) * 48,
+                                height: Math.max(12, ((previewEnd - previewStart) / 60) * 48),
+                              }}
+                            >
+                              <span>
+                                {formatMins(previewStart)} – {formatMins(previewEnd)}
+                              </span>
+                            </div>
+                          )}
 
                           {dayEvents.map((ev) => {
                             const topPx = (ev.startMinutes / 60) * 48;
