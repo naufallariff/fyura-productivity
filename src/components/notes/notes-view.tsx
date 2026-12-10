@@ -211,24 +211,23 @@ export function NotesView({ timezone }: { timezone: string }) {
     }
   }
 
-  async function handleDeleteCategory(catId: string) {
-    try {
-      await deleteNoteCategoryClient(catId);
-      queryClient.setQueryData<NotesBootstrapPayload>(["notes", "bootstrap"], (curr) =>
-        curr
-          ? {
-              ...curr,
-              categories: curr.categories.filter((c) => c.id !== catId),
-              notes: curr.notes.map((n) =>
-                n.categoryId === catId ? { ...n, categoryId: null } : n,
-              ),
-            }
-          : curr,
-      );
-      if (categoryFilter === catId) setCategoryFilter("all");
-    } catch (error) {
+  function handleDeleteCategory(catId: string) {
+    setActionError("");
+    const previous = queryClient.getQueryData<NotesBootstrapPayload>(["notes", "bootstrap"]);
+    queryClient.setQueryData<NotesBootstrapPayload>(["notes", "bootstrap"], (curr) =>
+      curr
+        ? {
+            ...curr,
+            categories: curr.categories.filter((c) => c.id !== catId),
+            notes: curr.notes.map((n) => (n.categoryId === catId ? { ...n, categoryId: null } : n)),
+          }
+        : curr,
+    );
+    if (categoryFilter === catId) setCategoryFilter("all");
+    void deleteNoteCategoryClient(catId).catch((error) => {
+      if (previous) queryClient.setQueryData(["notes", "bootstrap"], previous);
       setActionError(error instanceof Error ? error.message : "Could not remove category.");
-    }
+    });
   }
 
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
@@ -251,8 +250,8 @@ export function NotesView({ timezone }: { timezone: string }) {
             Filter by your own categories.
           </h2>
           <p>
-            Create custom categories like Study Notes, Daily Notes, Ideas, or Reflections—pin key
-            pages and search across all your writing in milliseconds.
+            Create custom categories like Study Notes, Daily Notes, Ideas, or Reflections, pin key
+            pages, and search across all your writing in milliseconds.
           </p>
         </div>
         <span className="notes-intro-icon" aria-hidden="true">
@@ -260,7 +259,7 @@ export function NotesView({ timezone }: { timezone: string }) {
         </span>
       </Panel>
 
-      <ModuleAmbientBar caption="0ms optimistic editing · Custom categories." timezone={timezone} />
+      <ModuleAmbientBar caption="Instant capture · Custom categories." timezone={timezone} />
 
       <div className="notes-hero-actions">
         <Input
@@ -480,6 +479,11 @@ export function NotesView({ timezone }: { timezone: string }) {
         title="Manage note categories"
       >
         <div className="notes-cat-manager">
+          {actionError && (
+            <div role="alert" className="notice">
+              {actionError}
+            </div>
+          )}
           <form onSubmit={(e) => void handleCreateCategory(e)} className="notes-cat-form">
             <Field label="Category name" htmlFor="new-note-cat">
               <Input
