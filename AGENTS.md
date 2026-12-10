@@ -16,7 +16,8 @@ Start new sessions by reading [docs/progres.md](docs/progres.md) and the owning 
 - Visual preferences & spec: [docs/product-persona.md](docs/product-persona.md) & [docs/frontend/DESIGN.md](docs/frontend/DESIGN.md)
 - Backend, API, schema & migrations: [docs/backend/README.md](docs/backend/README.md)
 - Workflows & rules: `.agents/workflows/` & `.agents/rules/`
-- Skills: `.agents/skills/clean-code/SKILL.md` and `.agents/skills/ui-ux-pro-max/SKILL.md`
+- Skills policy: `.agents/skills/` is strictly for **internal, project-specific skills** unique to this repository. For general-purpose skills (UI/anti-slop design, clean code, copywriting, Indonesian language/humanizer, social/marketing, etc.), browse and load from `C:\dev\ai\skills` according to task needs (always allowed).
+  - Project defaults: `.agents/skills/clean-code/SKILL.md` and `.agents/skills/ui-ux-pro-max/SKILL.md` (plus `C:\dev\ai\skills\` such as `anti-ai-slop-ui`, `bahasa-skills-main`, `humanizer-indonesia-main`, `clean-code`, `ui-ux-pro-max`, `atomic-delivery`).
 
 ## Non-negotiable guardrails
 

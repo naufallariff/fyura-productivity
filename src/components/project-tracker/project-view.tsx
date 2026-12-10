@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Columns3, Plus, Star, Settings2, RotateCw, List, LayoutGrid } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
 import { HeroOrbits } from "@/components/foundation/hero-orbits";
+import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -194,12 +195,6 @@ export function ProjectView({
         eyebrow="A little momentum"
         title="Project tracker"
         description="Keep work moving, one clear next step at a time."
-        action={
-          <Button onClick={() => setEditor({ type: "project" })} disabled={busy}>
-            <Plus size={17} aria-hidden="true" />
-            New project
-          </Button>
-        }
       />
       <section className="project-intro panel" data-tone="ink">
         <HeroOrbits variant="project" />
@@ -220,6 +215,14 @@ export function ProjectView({
           <Columns3 size={42} />
         </span>
       </section>
+      <ModuleAmbientBar caption="One clear step at a time." />
+
+      <div className="project-hero-actions">
+        <Button onClick={() => setEditor({ type: "project" })} disabled={busy}>
+          <Plus size={17} aria-hidden="true" />
+          New project
+        </Button>
+      </div>
       <div className="project-toolbar">
         <div className="project-board-picker">
           <Field label="Project board" htmlFor="board-picker">

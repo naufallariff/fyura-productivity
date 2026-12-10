@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
 import { HeroOrbits } from "@/components/foundation/hero-orbits";
+import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -249,12 +250,6 @@ export function DailyView({
         eyebrow="A LITTLE TIME, WELL SPENT"
         title="Daily tracker"
         description="Make room for your day. See where your time really goes."
-        action={
-          <Button onClick={addBlock} disabled={unavailable}>
-            <Plus size={17} />
-            Add time block
-          </Button>
-        }
       />
       <Panel tone="ink" className="daily-intro">
         <HeroOrbits variant="daily" />
@@ -271,6 +266,8 @@ export function DailyView({
           <Clock3 size={34} />
         </span>
       </Panel>
+      <ModuleAmbientBar caption="Honor what actually happened." timezone={timezone} />
+
       <div className="daily-toolbar">
         <div className="daily-nav">
           <IconButton label="Previous day" onClick={() => selectDate(shiftDate(date, -1))}>
@@ -292,7 +289,12 @@ export function DailyView({
             onChange={(event) => selectDate(event.target.value)}
           />
         </div>
-        <span className="daily-hint">{timezone}</span>
+        <div className="daily-toolbar-actions">
+          <Button onClick={addBlock} disabled={unavailable}>
+            <Plus size={17} />
+            Add time block
+          </Button>
+        </div>
       </div>
       {(error || metadataError) && (
         <div role="alert" className="notice">
