@@ -316,17 +316,6 @@ export function WorkspaceShell({
             <privatePage.icon size={19} aria-hidden="true" />
             <span className="nav-label">{privatePage.label}</span>
           </Link>
-          {!compact && (
-            <div className="future-navigation">
-              <p className="nav-caption">ROOM TO GROW</p>
-              {["Personal notes"].map((label) => (
-                <div key={label}>
-                  <span>{label}</span>
-                  <span className="soon-tag">Soon</span>
-                </div>
-              ))}
-            </div>
-          )}
         </nav>
         <div className="sidebar-footer">
           <Link

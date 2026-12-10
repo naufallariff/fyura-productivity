@@ -7,6 +7,7 @@ import {
   BriefcaseBusiness,
   LockKeyhole,
   Mail,
+  StickyNote,
   Wallet,
   Settings2,
   UserRound,
@@ -18,6 +19,7 @@ export const productivityPages = [
   { href: "/weekly-scheduler", label: "Weekly scheduler", icon: CalendarRange },
   { href: "/projects", label: "Project tracker", icon: Columns3 },
   { href: "/jobs", label: "Job tracker", icon: BriefcaseBusiness },
+  { href: "/notes", label: "Notes", icon: StickyNote },
 ];
 export const googlePages = [
   { href: "/email", label: "Email", icon: Mail },

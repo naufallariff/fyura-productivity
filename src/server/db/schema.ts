@@ -578,5 +578,41 @@ export const googleWorkspaceCache = pgTable("google_workspace_cache", {
   ...timestamps(),
 });
 
+export const noteCategories = pgTable(
+  "note_categories",
+  {
+    id: id(),
+    userId: owner(),
+    name: text("name").notNull(),
+    color: text("color").notNull().default("#06d6c6"),
+    position: integer("position").notNull().default(0),
+    ...timestamps(),
+  },
+  (t) => [
+    index("note_categories_owner_pos_idx").on(t.userId, t.position, t.id),
+    check("note_categories_name_chk", sql`char_length(btrim(${t.name})) between 1 and 80`),
+    check("note_categories_color_chk", sql`${t.color} ~ '^#[0-9a-fA-F]{6}$'`),
+  ],
+);
+
+export const notes = pgTable(
+  "notes",
+  {
+    id: id(),
+    userId: owner(),
+    categoryId: uuid("category_id").references(() => noteCategories.id, { onDelete: "set null" }),
+    title: text("title").notNull().default(""),
+    content: text("content").notNull().default(""),
+    pinned: boolean("pinned").notNull().default(false),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    ...timestamps(),
+  },
+  (t) => [
+    index("notes_owner_updated_idx").on(t.userId, t.pinned, t.updatedAt, t.id),
+    check("notes_title_chk", sql`char_length(${t.title}) <= 240`),
+    check("notes_content_chk", sql`char_length(${t.content}) <= 50000`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
