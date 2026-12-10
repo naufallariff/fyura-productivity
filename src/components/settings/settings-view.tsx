@@ -21,6 +21,7 @@ import { useAppearance } from "@/client/appearance/provider";
 import type { Appearance } from "@/shared/appearance/model";
 import { PageHeading } from "@/components/foundation/page-heading";
 import { HeroOrbits } from "@/components/foundation/hero-orbits";
+import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Field, Select, Switch } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
@@ -80,6 +81,7 @@ export function SettingsView({ studio = false }: { studio?: boolean }) {
           </div>
         </Panel>
       )}
+      <ModuleAmbientBar caption="Tuned to how you read and work." />
       <div role="tablist" aria-label="Settings sections" className="tabs">
         {tabs.map((item, index) => (
           <button

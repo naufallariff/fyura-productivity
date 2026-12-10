@@ -38,10 +38,14 @@
   transform: rotate(6deg);
 }
 .daily-toolbar,
-.daily-nav {
+.daily-nav,
+.daily-toolbar-actions {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.daily-toolbar-actions {
+  flex-wrap: wrap;
 }
 .daily-toolbar {
   justify-content: space-between;

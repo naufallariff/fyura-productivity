@@ -41,6 +41,13 @@
   border-radius: 24px;
   transform: rotate(-6deg);
 }
+.job-hero-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .job-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

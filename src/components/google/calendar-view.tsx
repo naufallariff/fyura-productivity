@@ -1,0 +1,739 @@
+"use client";
+
+import { useMemo, useState, type FormEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Calendar as CalendarIcon,
+  ChevronLeft,
+  ChevronRight,
+  Link2,
+  MapPin,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Users,
+  Video,
+} from "lucide-react";
+import { PageHeading } from "@/components/foundation/page-heading";
+import { HeroOrbits } from "@/components/foundation/hero-orbits";
+import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
+import { Panel } from "@/components/ui/panel";
+import { Button, IconButton } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, Input, Select, Switch } from "@/components/ui/field";
+import {
+  createCalendarEventClient,
+  deleteCalendarEventClient,
+  listCalendarClient,
+  updateCalendarEventClient,
+} from "@/client/google-workspace";
+import {
+  computeMonthGridDates,
+  computeWeekDates,
+  layoutDayEvents,
+  type CalendarEventItem,
+} from "@/shared/google/calendar";
+import { localDate } from "@/shared/daily-tracker/model";
+import "./calendar.css";
+
+type CalendarViewMode = "day" | "week" | "month" | "schedule";
+
+const COLOR_OPTIONS: { id: string; hex: string }[] = [
+  { id: "9", hex: "#3f51b5" },
+  { id: "7", hex: "#039be5" },
+  { id: "2", hex: "#33b679" },
+  { id: "5", hex: "#f6bf26" },
+  { id: "6", hex: "#f4511e" },
+  { id: "3", hex: "#8e24aa" },
+  { id: "11", hex: "#d50000" },
+];
+
+function shiftDateIso(dateIso: string, deltaDays: number): string {
+  const d = new Date(`${dateIso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + deltaDays);
+  return d.toISOString().slice(0, 10);
+}
+
+function formatHourRange(startMin: number, endMin: number): string {
+  const fmt = (m: number) =>
+    `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  return `${fmt(startMin)}–${fmt(endMin)}`;
+}
+
+export function CalendarView({ timezone }: { timezone: string }) {
+  const queryClient = useQueryClient();
+  const todayIso = localDate(new Date(), timezone);
+  const [anchorDate, setAnchorDate] = useState(todayIso);
+  const [viewMode, setViewMode] = useState<CalendarViewMode>("week");
+  const [hiddenCalIds, setHiddenCalIds] = useState<Set<string>>(new Set());
+  const [searchText, setSearchText] = useState("");
+  const [actionError, setActionError] = useState("");
+
+  // Event modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [evCalendarId, setEvCalendarId] = useState("primary");
+  const [evTitle, setEvTitle] = useState("");
+  const [evDate, setEvDate] = useState(todayIso);
+  const [evStart, setEvStart] = useState("09:00");
+  const [evEnd, setEvEnd] = useState("10:00");
+  const [evAllDay, setEvAllDay] = useState(false);
+  const [evLocation, setEvLocation] = useState("");
+  const [evGuests, setEvGuests] = useState("");
+  const [evDescription, setEvDescription] = useState("");
+  const [evMeet, setEvMeet] = useState(false);
+  const [evColorId, setEvColorId] = useState("9");
+  const [evHangoutUrl, setEvHangoutUrl] = useState<string | undefined>(undefined);
+  const [saving, setSaving] = useState(false);
+
+  const visibleRange = useMemo(() => {
+    const start = shiftDateIso(`${anchorDate.slice(0, 7)}-01`, -7);
+    const end = shiftDateIso(anchorDate, 45);
+    return {
+      timeMin: `${start}T00:00:00Z`,
+      timeMax: `${end}T23:59:59Z`,
+    };
+  }, [anchorDate]);
+
+  const calQuery = useQuery({
+    queryKey: ["google-calendar", visibleRange.timeMin, visibleRange.timeMax, timezone],
+    queryFn: ({ signal }) =>
+      listCalendarClient(
+        { timeMin: visibleRange.timeMin, timeMax: visibleRange.timeMax, timeZone: timezone },
+        signal,
+      ),
+    staleTime: 30_000,
+  });
+
+  const data = calQuery.data;
+  const calendars = useMemo(() => data?.calendars ?? [], [data?.calendars]);
+  const events = useMemo(() => {
+    const raw = data?.events ?? [];
+    const q = searchText.trim().toLowerCase();
+    return raw.filter((ev) => {
+      if (hiddenCalIds.has(ev.calendarId)) return false;
+      if (q && !ev.title.toLowerCase().includes(q) && !(ev.location || "").toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [data?.events, hiddenCalIds, searchText]);
+
+  const weekDates = useMemo(() => computeWeekDates(anchorDate), [anchorDate]);
+  const monthDates = useMemo(() => computeMonthGridDates(anchorDate), [anchorDate]);
+  const displayCols = viewMode === "day" ? [anchorDate] : weekDates;
+
+  const monthHeading = new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${anchorDate}T12:00:00Z`));
+
+  function openCreateModal(dateIso: string, startHour = 9) {
+    setEditingId(null);
+    setEvCalendarId(calendars.find((c) => c.primary)?.id ?? "primary");
+    setEvTitle("");
+    setEvDate(dateIso);
+    setEvStart(`${String(startHour).padStart(2, "0")}:00`);
+    setEvEnd(`${String(Math.min(23, startHour + 1)).padStart(2, "0")}:00`);
+    setEvAllDay(false);
+    setEvLocation("");
+    setEvGuests("");
+    setEvDescription("");
+    setEvMeet(false);
+    setEvColorId("9");
+    setEvHangoutUrl(undefined);
+    setModalOpen(true);
+  }
+
+  function openEditModal(ev: CalendarEventItem) {
+    setEditingId(ev.id);
+    setEvCalendarId(ev.calendarId);
+    setEvTitle(ev.title);
+    setEvDate(ev.dateKey);
+    const fmt = (m: number) =>
+      `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    setEvStart(fmt(ev.startMinutes));
+    setEvEnd(fmt(ev.endMinutes));
+    setEvAllDay(ev.isAllDay);
+    setEvLocation(ev.location ?? "");
+    setEvGuests(ev.attendees.map((a) => a.email).join(", "));
+    setEvDescription(ev.description ?? "");
+    setEvMeet(false);
+    setEvHangoutUrl(ev.hangoutLink);
+    setModalOpen(true);
+  }
+
+  async function handleSaveEvent(e: FormEvent) {
+    e.preventDefault();
+    if (saving || !evTitle.trim()) return;
+    setSaving(true);
+    setActionError("");
+    const payload = {
+      calendarId: evCalendarId,
+      title: evTitle,
+      date: evDate,
+      startTime: evStart,
+      endTime: evEnd,
+      isAllDay: evAllDay,
+      location: evLocation,
+      description: evDescription,
+      attendeesCsv: evGuests,
+      addMeet: evMeet,
+      colorId: evColorId,
+    };
+
+    try {
+      if (editingId) {
+        await updateCalendarEventClient(editingId, payload, timezone);
+      } else {
+        await createCalendarEventClient(payload, timezone);
+      }
+      setModalOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["google-calendar"] });
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Could not save calendar event.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteEvent() {
+    if (!editingId || saving) return;
+    setSaving(true);
+    setActionError("");
+    try {
+      await deleteCalendarEventClient(editingId, evCalendarId);
+      setModalOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["google-calendar"] });
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Could not delete calendar event.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function stepRange(dir: -1 | 1) {
+    if (viewMode === "day") setAnchorDate((d) => shiftDateIso(d, dir));
+    else if (viewMode === "week") setAnchorDate((d) => shiftDateIso(d, dir * 7));
+    else setAnchorDate((d) => shiftDateIso(d, dir * 30));
+  }
+
+  return (
+    <div className="calendar-workspace">
+      <PageHeading
+        eyebrow="Google Workspace · Calendar"
+        title="Calendar"
+        description="Full interactive Google Calendar grid with multi-calendar visibility, Meet links, and direct event creation."
+      />
+
+      <Panel tone="ink" className="calendar-intro">
+        <HeroOrbits variant="weekly" />
+        <div>
+          <span className="eyebrow">GOOGLE CALENDAR</span>
+          <h2>
+            Plan in real time.
+            <br />
+            Sync directly with Google.
+          </h2>
+          <p>
+            Create, reschedule, and inspect events, guests, locations, and Google Meet rooms across
+            all your Google calendars.
+          </p>
+        </div>
+        <span className="calendar-intro-icon" aria-hidden="true">
+          <CalendarIcon size={32} />
+        </span>
+      </Panel>
+
+      <ModuleAmbientBar caption="Live two-way Google Calendar sync." timezone={timezone} />
+
+      <div className="calendar-hero-actions">
+        <div className="calendar-nav-group">
+          <Button variant="secondary" onClick={() => setAnchorDate(todayIso)}>
+            Today
+          </Button>
+          <IconButton label="Previous range" onClick={() => stepRange(-1)}>
+            <ChevronLeft size={16} />
+          </IconButton>
+          <IconButton label="Next range" onClick={() => stepRange(1)}>
+            <ChevronRight size={16} />
+          </IconButton>
+          <span className="calendar-month-title">{monthHeading}</span>
+        </div>
+
+        <div className="calendar-nav-group">
+          <Input
+            type="search"
+            placeholder="Filter events…"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            style={{ width: 175 }}
+          />
+          <div className="calendar-view-tabs" role="tablist" aria-label="Calendar view">
+            {(["day", "week", "month", "schedule"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={viewMode === mode}
+                className={viewMode === mode ? "is-active" : ""}
+                onClick={() => setViewMode(mode)}
+              >
+                {mode.charAt(0).toUpperCase() + mode.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          {data?.missingScope ? (
+            <Button
+              onClick={() => {
+                window.location.assign(
+                  "/api/v1/google/connect?features=sheets,calendar,gmail&returnTo=/calendar",
+                );
+              }}
+            >
+              <Link2 size={16} aria-hidden="true" />
+              Authorize Calendar
+            </Button>
+          ) : (
+            <>
+              <IconButton label="Refresh calendar" onClick={() => void calQuery.refetch()}>
+                <RefreshCw size={15} />
+              </IconButton>
+              <Button onClick={() => openCreateModal(anchorDate, 9)}>
+                <Plus size={16} aria-hidden="true" />
+                Create
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {actionError && (
+        <div role="alert" className="notice">
+          {actionError}
+        </div>
+      )}
+
+      {data?.missingScope ? (
+        <Panel tone="neutral">
+          <h2>Connect Google Calendar permissions</h2>
+          <p className="field-hint">
+            Enable <strong>Google Calendar API</strong> in Google Cloud Console, then click{" "}
+            <strong>Authorize Calendar</strong> above to view and write events directly.
+          </p>
+        </Panel>
+      ) : (
+        <div className="calendar-shell">
+          <aside className="calendar-sidebar">
+            <Panel tone="neutral" className="mini-cal">
+              <div className="mini-cal-head">
+                <span>{monthHeading}</span>
+                <div>
+                  <IconButton
+                    label="Previous month"
+                    onClick={() => setAnchorDate((d) => shiftDateIso(d, -30))}
+                  >
+                    <ChevronLeft size={14} />
+                  </IconButton>
+                  <IconButton
+                    label="Next month"
+                    onClick={() => setAnchorDate((d) => shiftDateIso(d, 30))}
+                  >
+                    <ChevronRight size={14} />
+                  </IconButton>
+                </div>
+              </div>
+              <div className="mini-cal-grid">
+                {["S", "M", "T", "W", "T", "F", "S"].map((dow, i) => (
+                  <span key={`${dow}-${i}`} className="mini-cal-dow">
+                    {dow}
+                  </span>
+                ))}
+                {monthDates.map((iso) => {
+                  const outside = iso.slice(0, 7) !== anchorDate.slice(0, 7);
+                  const isToday = iso === todayIso;
+                  const isSelected = iso === anchorDate;
+                  return (
+                    <button
+                      key={iso}
+                      type="button"
+                      className={`mini-cal-day ${outside ? "is-outside" : ""} ${
+                        isToday ? "is-today" : ""
+                      } ${isSelected ? "is-selected" : ""}`}
+                      onClick={() => setAnchorDate(iso)}
+                    >
+                      {Number(iso.slice(8, 10))}
+                    </button>
+                  );
+                })}
+              </div>
+            </Panel>
+
+            <Panel tone="neutral" title="My calendars">
+              <div className="my-cals-list">
+                {calendars.length === 0 ? (
+                  <small className="field-hint">Loading calendars…</small>
+                ) : (
+                  calendars.map((cal) => {
+                    const checked = !hiddenCalIds.has(cal.id);
+                    return (
+                      <label key={cal.id} className="my-cal-row">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            setHiddenCalIds((curr) => {
+                              const next = new Set(curr);
+                              if (e.target.checked) next.delete(cal.id);
+                              else next.add(cal.id);
+                              return next;
+                            });
+                          }}
+                        />
+                        <span
+                          className="my-cal-dot"
+                          style={{ background: cal.backgroundColor }}
+                        />
+                        <span>{cal.summary}</span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+            </Panel>
+          </aside>
+
+          <Panel tone="neutral" className="calendar-stage">
+            {(viewMode === "week" || viewMode === "day") && (
+              <>
+                <div
+                  className="timegrid-header"
+                  style={{ ["--cols" as string]: displayCols.length }}
+                >
+                  <div className="timegrid-gutter-label">
+                    {timezone.split("/").pop()?.replaceAll("_", " ")}
+                  </div>
+                  {displayCols.map((dateIso) => {
+                    const dt = new Date(`${dateIso}T12:00:00Z`);
+                    const dow = new Intl.DateTimeFormat("en-US", {
+                      weekday: "short",
+                      timeZone: "UTC",
+                    }).format(dt);
+                    return (
+                      <div
+                        key={dateIso}
+                        className={`timegrid-day-head ${dateIso === todayIso ? "is-today" : ""}`}
+                      >
+                        <small>{dow}</small>
+                        <span className="timegrid-day-num">{Number(dateIso.slice(8, 10))}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div
+                  className="timegrid-allday"
+                  style={{ ["--cols" as string]: displayCols.length }}
+                >
+                  <div className="timegrid-gutter-label">All day</div>
+                  {displayCols.map((dateIso) => {
+                    const dayAllDay = events.filter((e) => e.isAllDay && e.dateKey === dateIso);
+                    return (
+                      <div key={dateIso} className="timegrid-allday-cell">
+                        {dayAllDay.map((ev) => (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            className="allday-pill"
+                            style={{ background: ev.color }}
+                            onClick={() => openEditModal(ev)}
+                          >
+                            {ev.title}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="timegrid-scroll">
+                  <div
+                    className="timegrid-body"
+                    style={{ ["--cols" as string]: displayCols.length }}
+                  >
+                    <div className="timegrid-hours">
+                      {Array.from({ length: 24 }, (_, hr) => (
+                        <div key={hr} className="timegrid-hour-label">
+                          {hr === 0 ? "" : `${String(hr).padStart(2, "0")}:00`}
+                        </div>
+                      ))}
+                    </div>
+
+                    {displayCols.map((dateIso) => {
+                      const dayEvents = layoutDayEvents(
+                        events.filter((e) => !e.isAllDay && e.dateKey === dateIso),
+                      );
+                      return (
+                        <div key={dateIso} className="timegrid-day-col">
+                          {Array.from({ length: 24 }, (_, hr) => (
+                            <div
+                              key={hr}
+                              className="timegrid-slot"
+                              title={`Create event on ${dateIso} at ${String(hr).padStart(2, "0")}:00`}
+                              onClick={() => openCreateModal(dateIso, hr)}
+                            />
+                          ))}
+
+                          {dayEvents.map((ev) => {
+                            const topPx = (ev.startMinutes / 60) * 48;
+                            const heightPx = Math.max(22, ((ev.endMinutes - ev.startMinutes) / 60) * 48);
+                            const widthPct = 100 / ev.totalCols;
+                            const leftPct = ev.colIndex * widthPct;
+                            return (
+                              <button
+                                key={ev.id}
+                                type="button"
+                                className="timegrid-event"
+                                style={{
+                                  top: topPx,
+                                  height: heightPx,
+                                  left: `calc(${leftPct}% + 2px)`,
+                                  width: `calc(${widthPct}% - 4px)`,
+                                  background: ev.color,
+                                }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openEditModal(ev);
+                                }}
+                              >
+                                <strong>{ev.title}</strong>
+                                <small>{formatHourRange(ev.startMinutes, ev.endMinutes)}</small>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {viewMode === "month" && (
+              <div className="monthgrid">
+                {monthDates.map((iso) => {
+                  const dayEvents = events.filter((e) => e.dateKey === iso);
+                  return (
+                    <div
+                      key={iso}
+                      className={`monthgrid-cell ${iso === todayIso ? "is-today" : ""}`}
+                      onClick={() => openCreateModal(iso, 9)}
+                    >
+                      <span className="monthgrid-cell-num">{Number(iso.slice(8, 10))}</span>
+                      {dayEvents.slice(0, 3).map((ev) => (
+                        <button
+                          key={ev.id}
+                          type="button"
+                          className="allday-pill"
+                          style={{ background: ev.color }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEditModal(ev);
+                          }}
+                        >
+                          {ev.title}
+                        </button>
+                      ))}
+                      {dayEvents.length > 3 && (
+                        <small className="field-hint">+{dayEvents.length - 3} more</small>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {viewMode === "schedule" && (
+              <div style={{ padding: 18, display: "grid", gap: 10 }}>
+                {events.length === 0 ? (
+                  <p className="field-hint">No events scheduled in this range.</p>
+                ) : (
+                  events.map((ev) => (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      className="cal-schedule-row"
+                      onClick={() => openEditModal(ev)}
+                    >
+                      <div className="cal-schedule-title">
+                        <span>{ev.title}</span>
+                        <small>
+                          {ev.dateKey} ·{" "}
+                          {ev.isAllDay
+                            ? "All day"
+                            : formatHourRange(ev.startMinutes, ev.endMinutes)}
+                          {ev.location ? ` · ${ev.location}` : ""}
+                        </small>
+                      </div>
+                      <span className="my-cal-dot" style={{ background: ev.color }} />
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </Panel>
+        </div>
+      )}
+
+      <Dialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingId ? "Edit event" : "Add event"}
+      >
+        <form onSubmit={(e) => void handleSaveEvent(e)} className="cal-event-form">
+          <Field label="Title" htmlFor="cal-ev-title">
+            <Input
+              id="cal-ev-title"
+              placeholder="Add title"
+              required
+              autoFocus
+              value={evTitle}
+              onChange={(e) => setEvTitle(e.target.value)}
+            />
+          </Field>
+
+          <div className="cal-time-row">
+            <Field label="Date" htmlFor="cal-ev-date">
+              <Input
+                id="cal-ev-date"
+                type="date"
+                required
+                value={evDate}
+                onChange={(e) => setEvDate(e.target.value)}
+              />
+            </Field>
+            {!evAllDay && (
+              <>
+                <Field label="Start" htmlFor="cal-ev-start">
+                  <Input
+                    id="cal-ev-start"
+                    type="time"
+                    value={evStart}
+                    onChange={(e) => setEvStart(e.target.value)}
+                  />
+                </Field>
+                <Field label="End" htmlFor="cal-ev-end">
+                  <Input
+                    id="cal-ev-end"
+                    type="time"
+                    value={evEnd}
+                    onChange={(e) => setEvEnd(e.target.value)}
+                  />
+                </Field>
+              </>
+            )}
+          </div>
+
+          <Switch label="All day" checked={evAllDay} onChange={(e) => setEvAllDay(e.target.checked)} />
+
+          {!editingId && (
+            <Switch
+              label="Add Google Meet video conferencing"
+              checked={evMeet}
+              onChange={(e) => setEvMeet(e.target.checked)}
+            />
+          )}
+
+          {evHangoutUrl && (
+            <p className="field-hint">
+              <Video size={14} aria-hidden="true" />{" "}
+              <a href={evHangoutUrl} target="_blank" rel="noreferrer">
+                Join Google Meet
+              </a>
+            </p>
+          )}
+
+          <Field label="Guests (comma-separated emails)" htmlFor="cal-ev-guests">
+            <Input
+              id="cal-ev-guests"
+              placeholder="alex@example.com, team@example.com"
+              value={evGuests}
+              onChange={(e) => setEvGuests(e.target.value)}
+            />
+          </Field>
+
+          <Field label="Location" htmlFor="cal-ev-loc">
+            <Input
+              id="cal-ev-loc"
+              placeholder="Room, café, or link"
+              value={evLocation}
+              onChange={(e) => setEvLocation(e.target.value)}
+            />
+          </Field>
+
+          {calendars.length > 0 && (
+            <Field label="Calendar" htmlFor="cal-ev-calendar">
+              <Select
+                id="cal-ev-calendar"
+                value={evCalendarId}
+                options={calendars.map((c) => ({ value: c.id, label: c.summary }))}
+                onValueChange={setEvCalendarId}
+              />
+            </Field>
+          )}
+
+          <div className="field">
+            <label>Color tag</label>
+            <div className="cal-color-row">
+              {COLOR_OPTIONS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-label={`Color ${c.id}`}
+                  className={`cal-color-chip ${evColorId === c.id ? "is-selected" : ""}`}
+                  style={{ background: c.hex }}
+                  onClick={() => setEvColorId(c.id)}
+                />
+              ))}
+            </div>
+          </div>
+
+          <Field label="Description" htmlFor="cal-ev-desc">
+            <textarea
+              id="cal-ev-desc"
+              className="field-input"
+              rows={3}
+              value={evDescription}
+              onChange={(e) => setEvDescription(e.target.value)}
+              placeholder="Agenda, notes, or meeting details…"
+            />
+          </Field>
+
+          {editingId && (
+            <p className="field-hint">
+              <Users size={13} aria-hidden="true" /> <MapPin size={13} aria-hidden="true" /> Edits sync
+              directly to your Google Calendar.
+            </p>
+          )}
+
+          <div className="dialog-actions">
+            {editingId && (
+              <Button variant="ghost" onClick={() => void handleDeleteEvent()} disabled={saving}>
+                <Trash2 size={15} aria-hidden="true" />
+                Delete
+              </Button>
+            )}
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+    </div>
+  );
+}

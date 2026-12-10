@@ -32,7 +32,14 @@ import { getDailyBootstrap } from "@/client/daily-tracker";
 import { getWeeklyBootstrap } from "@/client/weekly-scheduler";
 import { getJobsBootstrap } from "@/client/job-tracker";
 import { localDate } from "@/shared/daily-tracker/model";
-import { productivityPages, workspacePages, type ProfileSummary } from "./navigation";
+import {
+  financePage,
+  googlePages,
+  privatePage,
+  productivityPages,
+  workspacePages,
+  type ProfileSummary,
+} from "./navigation";
 
 const SearchDialog = dynamic(() => import("./search-dialog"), { ssr: false });
 const subscribeOnline = (callback: () => void) => {
@@ -88,6 +95,7 @@ export function WorkspaceShell({
   const path = usePathname();
   const [collapsed, setCollapsed] = useState(collapsedInitially);
   const [expanded, setExpanded] = useState(true);
+  const [googleExpanded, setGoogleExpanded] = useState(true);
   const [mobile, setMobile] = useState(false);
   const [search, setSearch] = useState(false);
   const [panel, setPanel] = useState<"help" | "notifications" | "signout" | null>(null);
@@ -255,17 +263,59 @@ export function WorkspaceShell({
               </div>
             )}
           </div>
-          {!compact && (
-            <div className="future-navigation">
-              <p className="nav-caption">ROOM TO GROW</p>
-              {["Finance", "Personal notes", "Private room", "Google workspace"].map((label) => (
-                <div key={label}>
-                  <span>{label}</span>
-                  <span className="soon-tag">Soon</span>
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="nav-group">
+            <button
+              type="button"
+              className="nav-group-toggle"
+              onClick={() => {
+                if (compact) {
+                  setCollapsed(false);
+                  setGoogleExpanded(true);
+                } else setGoogleExpanded((value) => !value);
+              }}
+              aria-expanded={compact ? true : googleExpanded}
+            >
+              <span>{compact ? "G" : "Google workspace"}</span>
+              {!compact && <ChevronDown size={14} className={googleExpanded ? "is-open" : ""} />}
+            </button>
+            {(googleExpanded || compact) && (
+              <div className="nav-children">
+                {googlePages.map((page) => (
+                  <Link
+                    key={page.href}
+                    href={page.href}
+                    title={compact ? page.label : undefined}
+                    className={`nav-link ${path === page.href ? "is-active" : ""}`}
+                    aria-current={path === page.href ? "page" : undefined}
+                    onClick={() => setMobile(false)}
+                  >
+                    <page.icon size={19} aria-hidden="true" />
+                    <span className="nav-label">{page.label}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+          <Link
+            href={financePage.href}
+            onClick={() => setMobile(false)}
+            className={`nav-link ${path === financePage.href ? "is-active" : ""}`}
+            aria-current={path === financePage.href ? "page" : undefined}
+            title={compact ? financePage.label : undefined}
+          >
+            <financePage.icon size={19} aria-hidden="true" />
+            <span className="nav-label">{financePage.label}</span>
+          </Link>
+          <Link
+            href={privatePage.href}
+            onClick={() => setMobile(false)}
+            className={`nav-link ${path === privatePage.href ? "is-active" : ""}`}
+            aria-current={path === privatePage.href ? "page" : undefined}
+            title={compact ? privatePage.label : undefined}
+          >
+            <privatePage.icon size={19} aria-hidden="true" />
+            <span className="nav-label">{privatePage.label}</span>
+          </Link>
         </nav>
         <div className="sidebar-footer">
           <Link

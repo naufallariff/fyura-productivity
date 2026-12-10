@@ -64,6 +64,13 @@
   color: #172006;
   transform: rotate(-7deg);
 }
+.project-hero-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .project-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

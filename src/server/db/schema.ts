@@ -465,5 +465,154 @@ export const rateLimits = pgTable(
   ],
 );
 
+export const privateRoomSettings = pgTable(
+  "private_room_settings",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    pinHash: text("pin_hash"),
+    blurMode: boolean("blur_mode").notNull().default(true),
+    targetReleaseDays: integer("target_release_days").notNull().default(180),
+    targetFullDays: integer("target_full_days").notNull().default(365),
+    startedOn: date("started_on", { mode: "string" })
+      .notNull()
+      .default(sql`CURRENT_DATE`),
+    ...timestamps(),
+  },
+  (t) => [
+    check(
+      "private_room_settings_targets_chk",
+      sql`${t.targetReleaseDays} between 30 and 365 and ${t.targetFullDays} between 60 and 1095 and ${t.targetFullDays} >= ${t.targetReleaseDays}`,
+    ),
+  ],
+);
+
+export const privateRoomEntries = pgTable(
+  "private_room_entries",
+  {
+    id: id(),
+    userId: owner(),
+    loggedOn: date("logged_on", { mode: "string" }).notNull(),
+    entryKind: text("entry_kind").notNull(),
+    intensity: integer("intensity"),
+    stateTags: jsonb("state_tags").$type<string[]>().notNull().default([]),
+    cueTrigger: text("cue_trigger"),
+    strategy: text("strategy"),
+    notes: text("notes"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+    ...timestamps(),
+  },
+  (t) => [
+    index("private_room_entries_owner_date_idx").on(t.userId, t.loggedOn, t.occurredAt, t.id),
+    check(
+      "private_room_entries_kind_chk",
+      sql`${t.entryKind} in ('clean_day', 'urge_resisted', 'lapse')`,
+    ),
+    check(
+      "private_room_entries_intensity_chk",
+      sql`${t.intensity} is null or (${t.intensity} between 1 and 10)`,
+    ),
+    check("private_room_entries_tags_chk", sql`jsonb_typeof(${t.stateTags}) = 'array'`),
+    check(
+      "private_room_entries_text_chk",
+      sql`(${t.cueTrigger} is null or char_length(${t.cueTrigger}) <= 300) and (${t.strategy} is null or char_length(${t.strategy}) <= 500) and (${t.notes} is null or char_length(${t.notes}) <= 10000)`,
+    ),
+  ],
+);
+
+export const googleConnections = pgTable(
+  "google_connections",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    googleEmail: text("google_email"),
+    scopes: jsonb("scopes").$type<string[]>().notNull().default([]),
+    accessTokenEncrypted: text("access_token_encrypted").notNull(),
+    refreshTokenEncrypted: text("refresh_token_encrypted"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    status: text("status").notNull().default("connected"),
+    ...timestamps(),
+  },
+  (t) => [
+    check(
+      "google_connections_status_chk",
+      sql`${t.status} in ('connected', 'needs_reconnect')`,
+    ),
+    check("google_connections_scopes_chk", sql`jsonb_typeof(${t.scopes}) = 'array'`),
+  ],
+);
+
+export const financeSnapshots = pgTable(
+  "finance_snapshots",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    spreadsheetId: text("spreadsheet_id")
+      .notNull()
+      .default("16k0Yl8cFwwGRDE9m3dNZGTs0dlaVjLPwvYYOq4-y0yQ"),
+    spreadsheetTitle: text("spreadsheet_title"),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    syncError: text("sync_error"),
+    snapshot: jsonb("snapshot").$type<Record<string, unknown>>(),
+    ...timestamps(),
+  },
+  (t) => [
+    check(
+      "finance_snapshots_sheet_id_chk",
+      sql`char_length(btrim(${t.spreadsheetId})) between 10 and 128`,
+    ),
+  ],
+);
+
+export const googleWorkspaceCache = pgTable("google_workspace_cache", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  gmailSnapshot: jsonb("gmail_snapshot").$type<Record<string, unknown>>(),
+  calendarSnapshot: jsonb("calendar_snapshot").$type<Record<string, unknown>>(),
+  gmailSyncedAt: timestamp("gmail_synced_at", { withTimezone: true }),
+  calendarSyncedAt: timestamp("calendar_synced_at", { withTimezone: true }),
+  ...timestamps(),
+});
+
+export const noteCategories = pgTable(
+  "note_categories",
+  {
+    id: id(),
+    userId: owner(),
+    name: text("name").notNull(),
+    color: text("color").notNull().default("#06d6c6"),
+    position: integer("position").notNull().default(0),
+    ...timestamps(),
+  },
+  (t) => [
+    index("note_categories_owner_pos_idx").on(t.userId, t.position, t.id),
+    check("note_categories_name_chk", sql`char_length(btrim(${t.name})) between 1 and 80`),
+    check("note_categories_color_chk", sql`${t.color} ~ '^#[0-9a-fA-F]{6}$'`),
+  ],
+);
+
+export const notes = pgTable(
+  "notes",
+  {
+    id: id(),
+    userId: owner(),
+    categoryId: uuid("category_id").references(() => noteCategories.id, { onDelete: "set null" }),
+    title: text("title").notNull().default(""),
+    content: text("content").notNull().default(""),
+    pinned: boolean("pinned").notNull().default(false),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    ...timestamps(),
+  },
+  (t) => [
+    index("notes_owner_updated_idx").on(t.userId, t.pinned, t.updatedAt, t.id),
+    check("notes_title_chk", sql`char_length(${t.title}) <= 240`),
+    check("notes_content_chk", sql`char_length(${t.content}) <= 50000`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
