@@ -8,11 +8,16 @@
   margin-bottom: 0;
 }
 
-.dashboard-heading-actions {
+.dashboard-heading-actions,
+.dashboard-hero-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.dashboard-hero-actions {
+  justify-content: flex-end;
 }
 
 .dashboard-intro {

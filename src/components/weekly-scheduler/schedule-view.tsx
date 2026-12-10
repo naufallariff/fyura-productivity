@@ -6,6 +6,7 @@ import { requestJson } from "@/client/http";
 import { getWeeklyBootstrap, type WeeklyBootstrapPayload } from "@/client/weekly-scheduler";
 import { PageHeading } from "@/components/foundation/page-heading";
 import { HeroOrbits } from "@/components/foundation/hero-orbits";
+import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Button } from "@/components/ui/button";
 import { Dialog, type DialogOrigin } from "@/components/ui/dialog";
 import { PocketNote } from "./pocket-note";
@@ -167,15 +168,6 @@ export function ScheduleView({
         eyebrow={preview ? "REFERENCE PREVIEW" : "YOUR WEEK, YOUR RHYTHM"}
         title="Weekly scheduler"
         description="Make space for what matters. One week, a rhythm of your own."
-        action={
-          <Button
-            disabled={loading || !!loadError}
-            onClick={() => setEditor({ weekday: day || 1 })}
-          >
-            <Plus size={17} aria-hidden="true" />
-            Add entry
-          </Button>
-        }
       />
       <Panel tone="ink" className="weekly-intro">
         <HeroOrbits variant="weekly" />
@@ -195,26 +187,32 @@ export function ScheduleView({
           </span>
         </div>
       </Panel>
-      <div className="weekly-caption">
-        <span>One week. Plenty of possibilities.</span>
-        <span>Local time · {timezone}</span>
-      </div>
+      <ModuleAmbientBar caption="One week. Plenty of possibilities." timezone={timezone} />
       {preview && (
         <p className="field-hint">
           Reference preview · edits are temporary and never change your account.
         </p>
       )}
-      <div className="weekly-toolbar" role="group" aria-label="Show weekdays">
-        {["All days", ...WEEKDAYS].map((label, index) => (
-          <button
-            type="button"
-            key={label}
-            aria-pressed={day === index}
-            onClick={() => setDay(index)}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="weekly-action-bar">
+        <div className="weekly-toolbar" role="group" aria-label="Show weekdays">
+          {["All days", ...WEEKDAYS].map((label, index) => (
+            <button
+              type="button"
+              key={label}
+              aria-pressed={day === index}
+              onClick={() => setDay(index)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <Button
+          disabled={loading || !!loadError}
+          onClick={() => setEditor({ weekday: day || 1 })}
+        >
+          <Plus size={17} aria-hidden="true" />
+          Add entry
+        </Button>
       </div>
       <p className="weekly-status" role="status">
         {message || (loading ? "Loading schedule and categories…" : "")}

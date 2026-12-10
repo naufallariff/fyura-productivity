@@ -57,6 +57,13 @@
       "when": 1796029255443,
       "tag": "0007_previous_spot",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796878068192,
+      "tag": "0008_married_champions",
+      "breakpoints": true
     }
   ]
 }

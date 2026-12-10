@@ -4,6 +4,7 @@ import {
   CalendarRange,
   Columns3,
   BriefcaseBusiness,
+  LockKeyhole,
   Settings2,
   UserRound,
   Shapes,
@@ -15,9 +16,15 @@ export const productivityPages = [
   { href: "/projects", label: "Project tracker", icon: Columns3 },
   { href: "/jobs", label: "Job tracker", icon: BriefcaseBusiness },
 ];
+export const privatePage = {
+  href: "/private-room",
+  label: "Private room",
+  icon: LockKeyhole,
+};
 export const workspacePages = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   ...productivityPages,
+  privatePage,
   { href: "/settings", label: "Settings", icon: Settings2 },
   { href: "/profile", label: "Profile", icon: UserRound },
   { href: "/foundation", label: "Foundation studio", icon: Shapes },

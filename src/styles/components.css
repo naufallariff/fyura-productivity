@@ -224,8 +224,9 @@
   white-space: nowrap;
 }
 .tabs button[aria-selected="true"] {
-  background: var(--accent-soft);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 650;
 }
 .segmented {
   display: grid;
@@ -789,11 +790,11 @@ kbd {
 .panel.access-card--lime {
   --tone-fill: var(--aqua);
   background: var(--aqua);
-  --ink: #ffffff;
-  --muted: #ffffff;
-  --subtle: #ffffff;
-  --focus: #ffffff;
-  color: #ffffff;
+  --ink: #082422;
+  --muted: #0d3a36;
+  --subtle: #144d48;
+  --focus: #082422;
+  color: #082422;
 }
 .panel.access-card--lime .profile-personalize {
   background: var(--field-bg);
@@ -808,15 +809,15 @@ kbd {
 }
 .access-card > svg {
   margin: 10px 0 18px;
-  color: #ffffff;
+  color: var(--ink);
 }
 .access-card h3 {
   margin-bottom: 10px;
-  color: #ffffff;
+  color: var(--ink);
 }
 .access-card p {
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--muted);
   max-width: 55ch;
 }
 .access-card ul {
@@ -825,7 +826,7 @@ kbd {
   list-style: none;
   display: grid;
   gap: 14px;
-  color: #ffffff;
+  color: var(--ink);
 }
 .access-card li {
   display: flex;

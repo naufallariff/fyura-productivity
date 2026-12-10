@@ -11,6 +11,7 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LayoutDashboard, Plus, RefreshCw } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
 import { HeroOrbits } from "@/components/foundation/hero-orbits";
+import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Button, IconButton } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { getTimeSummary } from "@/client/daily-tracker";
@@ -382,24 +383,6 @@ export function DashboardView({
         eyebrow="Workspace"
         title="Dashboard"
         description="Your KPI command center and customizable bento canvas."
-        action={
-          <div className="dashboard-heading-actions">
-            <IconButton label="Refresh dashboard" onClick={reload} disabled={loading || busy}>
-              <RefreshCw size={17} />
-            </IconButton>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setActionError("");
-                setDrawer({ type: "create" });
-              }}
-              disabled={busy}
-            >
-              <Plus size={16} aria-hidden="true" />
-              Add widget
-            </Button>
-          </div>
-        }
       />
 
       <Panel tone="ink" className="dashboard-intro">
@@ -417,6 +400,25 @@ export function DashboardView({
           <LayoutDashboard size={32} />
         </div>
       </Panel>
+
+      <ModuleAmbientBar caption="One quiet view of your day." timezone={timezone} />
+
+      <div className="dashboard-hero-actions">
+        <IconButton label="Refresh dashboard" onClick={reload} disabled={loading || busy}>
+          <RefreshCw size={17} />
+        </IconButton>
+        <Button
+          variant="primary"
+          onClick={() => {
+            setActionError("");
+            setDrawer({ type: "create" });
+          }}
+          disabled={busy}
+        >
+          <Plus size={16} aria-hidden="true" />
+          Add widget
+        </Button>
+      </div>
 
       <section className="dashboard-kpi-strip" aria-label="Default key metrics">
         <Panel tone="neutral" className="dashboard-kpi-tile dashboard-kpi-tile--lime">

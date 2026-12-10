@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { BriefcaseBusiness, Plus, RefreshCw, Search } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
 import { HeroOrbits } from "@/components/foundation/hero-orbits";
+import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Button, IconButton } from "@/components/ui/button";
 import { Field, Input, Select, Switch } from "@/components/ui/field";
 import { Panel } from "@/components/ui/panel";
@@ -122,12 +123,6 @@ export function JobView({
       <PageHeading
         title="Job tracker"
         description="Track applications, stages, and follow-ups."
-        action={
-          <Button disabled={loading || !!error} onClick={() => open({ type: "create" })}>
-            <Plus size={16} aria-hidden="true" />
-            Add application
-          </Button>
-        }
       />
       <Panel tone="ink" className="job-intro">
         <HeroOrbits variant="job" />
@@ -147,6 +142,14 @@ export function JobView({
           <BriefcaseBusiness size={40} aria-hidden="true" />
         </span>
       </Panel>
+      <ModuleAmbientBar caption="Your stages, your pace." />
+
+      <div className="job-hero-actions">
+        <Button disabled={loading || !!error} onClick={() => open({ type: "create" })}>
+          <Plus size={16} aria-hidden="true" />
+          Add application
+        </Button>
+      </div>
       <div className="job-metrics">
         {[
           ["Applications", metrics.total, "Unarchived records"],

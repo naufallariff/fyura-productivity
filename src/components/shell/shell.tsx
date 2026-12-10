@@ -32,7 +32,7 @@ import { getDailyBootstrap } from "@/client/daily-tracker";
 import { getWeeklyBootstrap } from "@/client/weekly-scheduler";
 import { getJobsBootstrap } from "@/client/job-tracker";
 import { localDate } from "@/shared/daily-tracker/model";
-import { productivityPages, workspacePages, type ProfileSummary } from "./navigation";
+import { privatePage, productivityPages, workspacePages, type ProfileSummary } from "./navigation";
 
 const SearchDialog = dynamic(() => import("./search-dialog"), { ssr: false });
 const subscribeOnline = (callback: () => void) => {
@@ -255,10 +255,20 @@ export function WorkspaceShell({
               </div>
             )}
           </div>
+          <Link
+            href={privatePage.href}
+            onClick={() => setMobile(false)}
+            className={`nav-link ${path === privatePage.href ? "is-active" : ""}`}
+            aria-current={path === privatePage.href ? "page" : undefined}
+            title={compact ? privatePage.label : undefined}
+          >
+            <privatePage.icon size={19} aria-hidden="true" />
+            <span className="nav-label">{privatePage.label}</span>
+          </Link>
           {!compact && (
             <div className="future-navigation">
               <p className="nav-caption">ROOM TO GROW</p>
-              {["Finance", "Personal notes", "Private room", "Google workspace"].map((label) => (
+              {["Finance", "Personal notes", "Google workspace"].map((label) => (
                 <div key={label}>
                   <span>{label}</span>
                   <span className="soon-tag">Soon</span>

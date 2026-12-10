@@ -10,6 +10,13 @@
   color: var(--muted);
   font-size: 0.8rem;
 }
+.weekly-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
 .weekly-toolbar {
   display: flex;
   flex-wrap: wrap;
