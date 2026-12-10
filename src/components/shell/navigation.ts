@@ -5,6 +5,7 @@ import {
   Columns3,
   BriefcaseBusiness,
   LockKeyhole,
+  Wallet,
   Settings2,
   UserRound,
   Shapes,
@@ -21,9 +22,15 @@ export const privatePage = {
   label: "Private room",
   icon: LockKeyhole,
 };
+export const financePage = {
+  href: "/finance",
+  label: "Finance",
+  icon: Wallet,
+};
 export const workspacePages = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   ...productivityPages,
+  financePage,
   privatePage,
   { href: "/settings", label: "Settings", icon: Settings2 },
   { href: "/profile", label: "Profile", icon: UserRound },

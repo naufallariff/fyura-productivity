@@ -64,6 +64,13 @@
       "when": 1796878068192,
       "tag": "0008_married_champions",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796901224180,
+      "tag": "0009_green_reavers",
+      "breakpoints": true
     }
   ]
 }

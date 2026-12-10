@@ -32,7 +32,7 @@ import { getDailyBootstrap } from "@/client/daily-tracker";
 import { getWeeklyBootstrap } from "@/client/weekly-scheduler";
 import { getJobsBootstrap } from "@/client/job-tracker";
 import { localDate } from "@/shared/daily-tracker/model";
-import { privatePage, productivityPages, workspacePages, type ProfileSummary } from "./navigation";
+import { financePage, privatePage, productivityPages, workspacePages, type ProfileSummary } from "./navigation";
 
 const SearchDialog = dynamic(() => import("./search-dialog"), { ssr: false });
 const subscribeOnline = (callback: () => void) => {
@@ -256,6 +256,16 @@ export function WorkspaceShell({
             )}
           </div>
           <Link
+            href={financePage.href}
+            onClick={() => setMobile(false)}
+            className={`nav-link ${path === financePage.href ? "is-active" : ""}`}
+            aria-current={path === financePage.href ? "page" : undefined}
+            title={compact ? financePage.label : undefined}
+          >
+            <financePage.icon size={19} aria-hidden="true" />
+            <span className="nav-label">{financePage.label}</span>
+          </Link>
+          <Link
             href={privatePage.href}
             onClick={() => setMobile(false)}
             className={`nav-link ${path === privatePage.href ? "is-active" : ""}`}
@@ -268,7 +278,7 @@ export function WorkspaceShell({
           {!compact && (
             <div className="future-navigation">
               <p className="nav-caption">ROOM TO GROW</p>
-              {["Finance", "Personal notes", "Google workspace"].map((label) => (
+              {["Personal notes", "Google workspace"].map((label) => (
                 <div key={label}>
                   <span>{label}</span>
                   <span className="soon-tag">Soon</span>

@@ -521,5 +521,51 @@ export const privateRoomEntries = pgTable(
   ],
 );
 
+export const googleConnections = pgTable(
+  "google_connections",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    googleEmail: text("google_email"),
+    scopes: jsonb("scopes").$type<string[]>().notNull().default([]),
+    accessTokenEncrypted: text("access_token_encrypted").notNull(),
+    refreshTokenEncrypted: text("refresh_token_encrypted"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    status: text("status").notNull().default("connected"),
+    ...timestamps(),
+  },
+  (t) => [
+    check(
+      "google_connections_status_chk",
+      sql`${t.status} in ('connected', 'needs_reconnect')`,
+    ),
+    check("google_connections_scopes_chk", sql`jsonb_typeof(${t.scopes}) = 'array'`),
+  ],
+);
+
+export const financeSnapshots = pgTable(
+  "finance_snapshots",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    spreadsheetId: text("spreadsheet_id")
+      .notNull()
+      .default("16k0Yl8cFwwGRDE9m3dNZGTs0dlaVjLPwvYYOq4-y0yQ"),
+    spreadsheetTitle: text("spreadsheet_title"),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    syncError: text("sync_error"),
+    snapshot: jsonb("snapshot").$type<Record<string, unknown>>(),
+    ...timestamps(),
+  },
+  (t) => [
+    check(
+      "finance_snapshots_sheet_id_chk",
+      sql`char_length(btrim(${t.spreadsheetId})) between 10 and 128`,
+    ),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
