@@ -567,5 +567,16 @@ export const financeSnapshots = pgTable(
   ],
 );
 
+export const googleWorkspaceCache = pgTable("google_workspace_cache", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  gmailSnapshot: jsonb("gmail_snapshot").$type<Record<string, unknown>>(),
+  calendarSnapshot: jsonb("calendar_snapshot").$type<Record<string, unknown>>(),
+  gmailSyncedAt: timestamp("gmail_synced_at", { withTimezone: true }),
+  calendarSyncedAt: timestamp("calendar_synced_at", { withTimezone: true }),
+  ...timestamps(),
+});
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;

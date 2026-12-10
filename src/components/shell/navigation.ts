@@ -2,9 +2,11 @@ import {
   LayoutDashboard,
   CalendarDays,
   CalendarRange,
+  Calendar,
   Columns3,
   BriefcaseBusiness,
   LockKeyhole,
+  Mail,
   Wallet,
   Settings2,
   UserRound,
@@ -16,6 +18,10 @@ export const productivityPages = [
   { href: "/weekly-scheduler", label: "Weekly scheduler", icon: CalendarRange },
   { href: "/projects", label: "Project tracker", icon: Columns3 },
   { href: "/jobs", label: "Job tracker", icon: BriefcaseBusiness },
+];
+export const googlePages = [
+  { href: "/email", label: "Email", icon: Mail },
+  { href: "/calendar", label: "Calendar", icon: Calendar },
 ];
 export const privatePage = {
   href: "/private-room",
@@ -30,6 +36,7 @@ export const financePage = {
 export const workspacePages = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   ...productivityPages,
+  ...googlePages,
   financePage,
   privatePage,
   { href: "/settings", label: "Settings", icon: Settings2 },

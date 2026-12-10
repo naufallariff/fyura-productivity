@@ -2,8 +2,11 @@ export type GoogleFeatureKey = "sheets" | "calendar" | "gmail";
 
 export const GOOGLE_FEATURE_SCOPES: Record<GoogleFeatureKey, string[]> = {
   sheets: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
-  calendar: ["https://www.googleapis.com/auth/calendar.events"],
-  gmail: ["https://www.googleapis.com/auth/gmail.readonly"],
+  calendar: ["https://www.googleapis.com/auth/calendar"],
+  gmail: [
+    "https://www.googleapis.com/auth/gmail.modify",
+    "https://www.googleapis.com/auth/gmail.send",
+  ],
 };
 
 export const GOOGLE_BASE_SCOPES = [
