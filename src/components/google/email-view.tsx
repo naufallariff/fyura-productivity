@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   Forward,
@@ -57,7 +57,8 @@ export function EmailView({ timezone }: { timezone: string }) {
   const [hasAttachment, setHasAttachment] = useState(false);
   const [searchDraft, setSearchDraft] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
-  const [pageToken, setPageToken] = useState<string | undefined>(undefined);
+  const emailRowsRef = useRef<HTMLDivElement | null>(null);
+  const emailSentinelRef = useRef<HTMLDivElement | null>(null);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -76,15 +77,36 @@ export function EmailView({ timezone }: { timezone: string }) {
   const [replyTo, setReplyTo] = useState("");
   const [replyText, setReplyText] = useState("");
 
-  const listQuery = useQuery({
-    queryKey: ["gmail", "list", category, unreadOnly, hasAttachment, appliedSearch, pageToken],
-    queryFn: ({ signal }) =>
+  const listQuery = useInfiniteQuery({
+    queryKey: ["gmail", "list", category, unreadOnly, hasAttachment, appliedSearch],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) =>
       listGmailClient(
-        { category, unread: unreadOnly, hasAttachment, q: appliedSearch, pageToken },
+        { category, unread: unreadOnly, hasAttachment, q: appliedSearch, pageToken: pageParam },
         signal,
       ),
+    getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
     staleTime: 30_000,
   });
+
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = listQuery;
+
+  useEffect(() => {
+    const root = emailRowsRef.current;
+    const target = emailSentinelRef.current;
+    if (!root || !target || !hasNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+          void fetchNextPage();
+        }
+      },
+      { root, rootMargin: "120px" },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const detailQuery = useQuery({
     queryKey: ["gmail", "detail", activeId],
@@ -92,8 +114,8 @@ export function EmailView({ timezone }: { timezone: string }) {
     enabled: Boolean(activeId),
   });
 
-  const data = listQuery.data;
-  const messages = data?.messages ?? [];
+  const data = listQuery.data?.pages[0];
+  const messages = listQuery.data?.pages.flatMap((p) => p.messages) ?? [];
   const activeMsg: DecodedGmailMessage | null =
     detailQuery.data ?? messages.find((m) => m.id === activeId) ?? null;
 
@@ -222,7 +244,6 @@ export function EmailView({ timezone }: { timezone: string }) {
           className="email-search-form"
           onSubmit={(e) => {
             e.preventDefault();
-            setPageToken(undefined);
             setAppliedSearch(searchDraft);
           }}
         >
@@ -297,7 +318,6 @@ export function EmailView({ timezone }: { timezone: string }) {
                 className={`email-folder-btn ${category === f.key ? "is-active" : ""}`}
                 onClick={() => {
                   setCategory(f.key);
-                  setPageToken(undefined);
                   setSelectedIds(new Set());
                 }}
               >
@@ -318,7 +338,6 @@ export function EmailView({ timezone }: { timezone: string }) {
                   className={category === tab.key ? "is-active" : ""}
                   onClick={() => {
                     setCategory(tab.key);
-                    setPageToken(undefined);
                     setSelectedIds(new Set());
                   }}
                 >
@@ -364,20 +383,14 @@ export function EmailView({ timezone }: { timezone: string }) {
                     <button
                       type="button"
                       className={`email-filter-chip ${unreadOnly ? "is-active" : ""}`}
-                      onClick={() => {
-                        setUnreadOnly((v) => !v);
-                        setPageToken(undefined);
-                      }}
+                      onClick={() => setUnreadOnly((v) => !v)}
                     >
                       Unread
                     </button>
                     <button
                       type="button"
                       className={`email-filter-chip ${hasAttachment ? "is-active" : ""}`}
-                      onClick={() => {
-                        setHasAttachment((v) => !v);
-                        setPageToken(undefined);
-                      }}
+                      onClick={() => setHasAttachment((v) => !v)}
                     >
                       Has attachment
                     </button>
@@ -387,22 +400,12 @@ export function EmailView({ timezone }: { timezone: string }) {
 
               <div className="email-toolbar-right">
                 <small className="field-hint">
-                  {messages.length} loaded {data?.nextPageToken ? "· more available" : ""}
+                  {messages.length} loaded{hasNextPage ? " · scroll for more" : ""}
                 </small>
-                {pageToken && (
-                  <Button variant="ghost" onClick={() => setPageToken(undefined)}>
-                    First
-                  </Button>
-                )}
-                {data?.nextPageToken && (
-                  <Button variant="ghost" onClick={() => setPageToken(data.nextPageToken!)}>
-                    Next
-                  </Button>
-                )}
               </div>
             </div>
 
-            <div className="email-rows">
+            <div ref={emailRowsRef} className="email-rows">
               {listQuery.isLoading ? (
                 <p className="field-hint" style={{ padding: 20 }}>
                   Loading messages from Gmail…
@@ -459,6 +462,15 @@ export function EmailView({ timezone }: { timezone: string }) {
                     </div>
                   );
                 })
+              )}
+              {hasNextPage && (
+                <div
+                  ref={emailSentinelRef}
+                  className="field-hint"
+                  style={{ padding: "12px 16px", textAlign: "center" }}
+                >
+                  {isFetchingNextPage ? "Loading next 10 emails…" : "Scroll for more emails…"}
+                </div>
               )}
             </div>
           </Panel>

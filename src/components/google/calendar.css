@@ -76,10 +76,13 @@
 
 .calendar-view-tabs button {
   padding: 6px 12px;
+  border: 0;
   border-radius: 99px;
+  background: transparent;
   font-size: 0.76rem;
   font-weight: 600;
   color: var(--muted);
+  cursor: pointer;
 }
 
 .calendar-view-tabs button.is-active {
@@ -130,11 +133,14 @@
   width: 28px;
   height: 28px;
   margin: 0 auto;
+  border: 0;
   border-radius: 99px;
+  background: transparent;
   font-size: 0.72rem;
   color: var(--ink);
   display: grid;
   place-items: center;
+  cursor: pointer;
 }
 
 .mini-cal-day:hover {
@@ -279,6 +285,23 @@
   border-left: 1px solid var(--border);
   display: grid;
   grid-template-rows: repeat(24, 48px);
+  user-select: none;
+  touch-action: none;
+}
+
+.timegrid-drag-preview {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--lime) 24%, transparent);
+  border: 2px solid var(--lime);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  pointer-events: none;
+  z-index: 4;
 }
 
 .timegrid-slot {

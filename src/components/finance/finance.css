@@ -387,22 +387,62 @@
   gap: 12px;
 }
 
+.finance-trend-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  font-size: 0.78rem;
+}
+
+.finance-trend-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.finance-trend-yaxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 36px;
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .finance-trend-bars {
   display: flex;
   align-items: flex-end;
-  gap: 12px;
-  height: 185px;
-  overflow-x: auto;
+  gap: 8px;
+  height: 195px;
   padding-bottom: 4px;
 }
 
 .finance-trend-col {
-  flex: 1 0 54px;
+  flex: 1 1 0;
+  min-width: 0;
   display: grid;
   justify-items: center;
   gap: 4px;
   height: 100%;
   grid-template-rows: 1fr auto auto;
+  border: 0;
+  border-radius: 10px;
+  padding: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.finance-trend-col:hover,
+.finance-trend-col.is-selected {
+  background: var(--surface-soft);
 }
 
 .finance-trend-pair {
@@ -524,8 +564,9 @@
 
 /* Tables & Google Sheets Header Filter Popover */
 .finance-table-wrap {
-  overflow-x: auto;
-  min-height: 360px;
+  overflow: auto;
+  max-height: 460px;
+  min-height: 240px;
 }
 
 .finance-table {
@@ -601,10 +642,13 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
+  border: 0;
   border-radius: 8px;
+  background: transparent;
   font-size: 0.76rem;
   color: var(--ink);
   text-align: left;
+  cursor: pointer;
 }
 
 .finance-filter-sort-group button:hover,
@@ -634,9 +678,13 @@
 }
 
 .finance-filter-bulk button {
+  border: 0;
+  background: transparent;
+  padding: 0;
   color: var(--aqua);
   text-decoration: underline;
   font-size: 0.7rem;
+  cursor: pointer;
 }
 
 .finance-filter-search,
@@ -662,10 +710,13 @@
   align-items: center;
   gap: 8px;
   padding: 4px 6px;
+  border: 0;
   border-radius: 7px;
+  background: transparent;
   text-align: left;
   color: var(--ink);
   font-size: 0.74rem;
+  cursor: pointer;
 }
 
 .finance-filter-check-row:hover {

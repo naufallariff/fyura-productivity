@@ -41,6 +41,7 @@ export interface CreateOrUpdateEventInput {
   attendeesCsv?: string;
   addMeet?: boolean;
   colorId?: string;
+  recurrenceRule?: string;
 }
 
 function addDaysUtc(dateIso: string, delta: number): string {
@@ -249,6 +250,7 @@ export function buildGoogleEventPayload(
     end,
     ...(attendees.length ? { attendees } : {}),
     ...(input.colorId ? { colorId: input.colorId } : {}),
+    ...(input.recurrenceRule ? { recurrence: [input.recurrenceRule] } : {}),
     ...(input.addMeet
       ? {
           conferenceData: {

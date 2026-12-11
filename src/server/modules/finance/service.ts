@@ -5,6 +5,7 @@ import { DomainError } from "@/server/core/errors";
 import {
   extractSpreadsheetId,
   parseFinanceWorkbook,
+  stripLeadingEmoji,
   type FinanceWorkbookSnapshot,
   type RawWorkbookSheets,
 } from "@/shared/finance/parser";
@@ -56,7 +57,12 @@ function normalizeStoredSnapshot(raw: unknown): FinanceWorkbookSnapshot | null {
   const obj = raw as Partial<FinanceWorkbookSnapshot>;
   if (!Array.isArray(obj.allRecords)) return null;
   return {
-    allRecords: obj.allRecords,
+    allRecords: obj.allRecords.filter((r) => {
+      const t = stripLeadingEmoji(r.type ?? "").toLowerCase();
+      const w = stripLeadingEmoji(r.wallet ?? "").toLowerCase();
+      const y = stripLeadingEmoji(r.year ?? "").toLowerCase();
+      return t !== "type" && w !== "wallet" && y !== "year";
+    }),
     fiatHolding: Array.isArray(obj.fiatHolding) ? obj.fiatHolding : [],
     fixedIncome: Array.isArray(obj.fixedIncome) ? obj.fixedIncome : [],
     equities: Array.isArray(obj.equities) ? obj.equities : [],

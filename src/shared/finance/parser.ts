@@ -127,10 +127,20 @@ function cleanText(raw: string | undefined): string {
 }
 
 function isLedgerRow(row: string[], idx: number): boolean {
-  const first = cleanText(row[0]);
+  if (idx === 0) return false;
+  const first = stripLeadingEmoji(cleanText(row[0])).toLowerCase();
   if (!first) return false;
-  if (idx === 0 && first.toLowerCase() === "id") return false;
-  return first.toLowerCase() !== "id";
+  if (first === "id" || first === "tx_id" || first === "record id" || first === "no") {
+    return false;
+  }
+  const colDate = stripLeadingEmoji(cleanText(row[2])).toLowerCase();
+  const colYear = stripLeadingEmoji(cleanText(row[4])).toLowerCase();
+  const colType = stripLeadingEmoji(cleanText(row[5])).toLowerCase();
+  const colWallet = stripLeadingEmoji(cleanText(row[6])).toLowerCase();
+  if (colDate === "date" || colYear === "year" || colType === "type" || colWallet === "wallet") {
+    return false;
+  }
+  return true;
 }
 
 export function stripLeadingEmoji(text: string): string {

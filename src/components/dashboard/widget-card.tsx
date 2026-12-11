@@ -13,6 +13,7 @@ import {
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
+import { DonutChart, SegmentedBar, type ChartSegment } from "./widget-charts";
 import type { ActivityCategory, TimeSummary } from "@/shared/daily-tracker/model";
 import type { JobStatus } from "@/shared/job-tracker/model";
 import {
@@ -76,9 +77,7 @@ export function WidgetCard({
   const meta = WIDGET_CATALOG[widget.widgetKey];
   const Icon = WIDGET_ICONS[widget.widgetKey];
   const days = clampDays(widget.config.days, meta.defaultDays);
-  const subtitle = meta.supportsDays
-    ? `Last ${days} ${days === 1 ? "day" : "days"}`
-    : meta.description;
+  const subtitle = meta.supportsDays ? `Last ${days} ${days === 1 ? "day" : "days"}` : null;
 
   const gridStyle = previewOnly
     ? undefined
@@ -110,9 +109,9 @@ export function WidgetCard({
             <span className="dashboard-widget-icon" aria-hidden="true">
               <Icon size={17} />
             </span>
-            <div>
+            <div className="dashboard-widget-title-text">
               <h2>{meta.title}</h2>
-              <p className="dashboard-widget-subtitle">{subtitle}</p>
+              {subtitle && <p className="dashboard-widget-subtitle">{subtitle}</p>}
             </div>
           </div>
 
@@ -207,23 +206,44 @@ function TrackedTimeBody({
   if (!summary) {
     return <p className="dashboard-widget-subtitle">Time summary is unavailable.</p>;
   }
+  const nonFocusUnique = Math.max(0, summary.uniqueMinutes - summary.focusMinutes);
+  const segments: ChartSegment[] = [
+    { id: "focus", label: "Focus", value: summary.focusMinutes, color: "var(--lime)" },
+    { id: "other", label: "Other unique", value: nonFocusUnique, color: "var(--aqua)" },
+    { id: "overlap", label: "Overlap", value: summary.overlapMinutes, color: "var(--violet)" },
+  ];
+
   return (
     <>
       <div className="dashboard-primary-stat">
         <span>Unique elapsed time</span>
         <strong>{formatMinutes(summary.uniqueMinutes)}</strong>
       </div>
-      <div className="dashboard-stat-grid">
-        <div className="dashboard-stat-cell">
-          <span>Focus categories</span>
+      <SegmentedBar segments={segments} ariaLabel="Tracked time composition" />
+      <div className="dashboard-metric-strip">
+        <div className="dashboard-metric-item">
+          <span>
+            <i className="dashboard-dot" style={{ background: "var(--lime)" }} aria-hidden="true" />
+            Focus
+          </span>
           <strong>{formatMinutes(summary.focusMinutes)}</strong>
         </div>
-        <div className="dashboard-stat-cell">
-          <span>Total recorded</span>
+        <div className="dashboard-metric-item">
+          <span>
+            <i className="dashboard-dot" style={{ background: "var(--aqua)" }} aria-hidden="true" />
+            Recorded
+          </span>
           <strong>{formatMinutes(summary.recordedMinutes)}</strong>
         </div>
-        <div className="dashboard-stat-cell">
-          <span>Overlap</span>
+        <div className="dashboard-metric-item">
+          <span>
+            <i
+              className="dashboard-dot"
+              style={{ background: "var(--violet)" }}
+              aria-hidden="true"
+            />
+            Overlap
+          </span>
           <strong>{formatMinutes(summary.overlapMinutes)}</strong>
         </div>
       </div>
@@ -249,10 +269,24 @@ function TimeAllocationBody({
   const byId = new Map(categories.map((cat) => [cat.id, cat]));
   const totalRecorded = summary.categories.reduce((sum, item) => sum + item.minutes, 0);
   const topCategories = summary.categories.slice(0, 5);
+  const chartSegments: ChartSegment[] = summary.categories.map((entry) => {
+    const category = byId.get(entry.categoryId);
+    return {
+      id: entry.categoryId,
+      label: category?.name ?? "Unknown",
+      value: entry.minutes,
+      color: category?.color ?? "var(--accent)",
+    };
+  });
 
   return (
-    <>
-      <p className="dashboard-widget-subtitle">Summed recorded duration by category</p>
+    <div className="dashboard-chart-split">
+      <DonutChart
+        segments={chartSegments}
+        centerValue={formatMinutes(totalRecorded)}
+        centerLabel="Recorded"
+        ariaLabel="Time allocation by category"
+      />
       <ul className="dashboard-list">
         {topCategories.map((entry) => {
           const category = byId.get(entry.categoryId);
@@ -271,7 +305,7 @@ function TimeAllocationBody({
                   />
                   <span>{label}</span>
                 </span>
-                <span>
+                <span className="dashboard-tabular">
                   {formatMinutes(entry.minutes)} ({share}%)
                 </span>
               </div>
@@ -288,7 +322,7 @@ function TimeAllocationBody({
           );
         })}
       </ul>
-    </>
+    </div>
   );
 }
 
@@ -297,27 +331,42 @@ function ProjectProgressBody({ overview }: { overview: OverviewData | null }) {
     return <p className="dashboard-widget-subtitle">Project overview is unavailable.</p>;
   }
   const summary = summarizeOverviewTasks(overview.tasks);
+  const segments: ChartSegment[] = [
+    { id: "done", label: "Done", value: summary.done, color: "var(--lime)" },
+    { id: "remaining", label: "Remaining", value: summary.remaining, color: "var(--blue)" },
+  ];
+
   return (
     <>
-      <div className="dashboard-stat-grid">
-        <div className="dashboard-stat-cell">
-          <span>Active projects</span>
-          <strong>{overview.activeProjects}</strong>
-        </div>
-        <div className="dashboard-stat-cell">
-          <span>Done tasks</span>
-          <strong>{summary.done}</strong>
-        </div>
-        <div className="dashboard-stat-cell">
-          <span>Remaining</span>
-          <strong>{summary.remaining}</strong>
+      <div className="dashboard-chart-split">
+        <DonutChart
+          segments={segments}
+          centerValue={`${summary.percent}%`}
+          centerLabel={summary.total > 0 ? `${summary.done}/${summary.total}` : "0 tasks"}
+          size={92}
+          strokeWidth={10}
+          ariaLabel="Project task completion ratio"
+        />
+        <div className="dashboard-metric-stack">
+          <div className="dashboard-list-meta">
+            <span className="dashboard-muted">Active projects</span>
+            <strong className="dashboard-tabular">{overview.activeProjects}</strong>
+          </div>
+          <div className="dashboard-list-meta">
+            <span className="dashboard-muted">Done tasks</span>
+            <strong className="dashboard-tabular">{summary.done}</strong>
+          </div>
+          <div className="dashboard-list-meta">
+            <span className="dashboard-muted">Remaining</span>
+            <strong className="dashboard-tabular">{summary.remaining}</strong>
+          </div>
         </div>
       </div>
 
       <div className="dashboard-list-row">
         <div className="dashboard-list-meta">
-          <span>Completion by Done columns</span>
-          <span>
+          <span className="dashboard-muted">Completion by Done columns</span>
+          <span className="dashboard-tabular">
             {summary.total > 0
               ? `${summary.percent}% (${summary.done}/${summary.total})`
               : "No active tasks"}
@@ -338,6 +387,15 @@ function ProjectProgressBody({ overview }: { overview: OverviewData | null }) {
   );
 }
 
+const STAGE_PALETTE = [
+  "var(--aqua)",
+  "var(--blue)",
+  "var(--violet)",
+  "var(--lime)",
+  "var(--orange)",
+  "var(--pink)",
+];
+
 function JobPipelineBody({
   overview,
   statuses,
@@ -349,39 +407,79 @@ function JobPipelineBody({
     return <p className="dashboard-widget-subtitle">Job pipeline is unavailable.</p>;
   }
   const summary = summarizeJobPipeline(overview.jobPipeline, statuses);
+  const stageSegments: ChartSegment[] = summary.stages.slice(0, 6).map((stage, index) => ({
+    id: stage.status,
+    label: stage.status,
+    value: stage.total,
+    color: STAGE_PALETTE[index % STAGE_PALETTE.length]!,
+  }));
+
   return (
     <>
-      <div className="dashboard-outcome-row">
-        <span className="dashboard-pill dashboard-pill--lime">
-          Active: {summary.totalApplications}
-        </span>
-        <span
-          className={`dashboard-pill ${overview.followUpsDue > 0 ? "dashboard-pill--pink" : ""}`}
-        >
-          Follow-ups due: {overview.followUpsDue}
-        </span>
-        {summary.outcomeTotals.open > 0 && (
-          <span className="dashboard-pill">Open: {summary.outcomeTotals.open}</span>
-        )}
-        {summary.outcomeTotals.successful > 0 && (
-          <span className="dashboard-pill">Successful: {summary.outcomeTotals.successful}</span>
-        )}
-        {summary.outcomeTotals.unclassified > 0 && (
-          <span className="dashboard-pill">Unclassified: {summary.outcomeTotals.unclassified}</span>
-        )}
+      <div className="dashboard-metric-strip">
+        <div className="dashboard-metric-item">
+          <span>Active</span>
+          <strong>{summary.totalApplications}</strong>
+        </div>
+        <div className="dashboard-metric-item">
+          <span>
+            {overview.followUpsDue > 0 && (
+              <i className="dashboard-dot" style={{ background: "var(--pink)" }} aria-hidden="true" />
+            )}
+            Follow-ups due
+          </span>
+          <strong>{overview.followUpsDue}</strong>
+        </div>
+        <div className="dashboard-metric-item">
+          <span>
+            {summary.outcomeTotals.open > 0
+              ? "Open"
+              : summary.outcomeTotals.successful > 0
+                ? "Successful"
+                : "Unclassified"}
+          </span>
+          <strong>
+            {summary.outcomeTotals.open > 0
+              ? summary.outcomeTotals.open
+              : summary.outcomeTotals.successful > 0
+                ? summary.outcomeTotals.successful
+                : summary.outcomeTotals.unclassified}
+          </strong>
+        </div>
       </div>
 
       {summary.stages.length === 0 ? (
         <p className="dashboard-widget-subtitle">No active job applications recorded yet.</p>
       ) : (
-        <ul className="dashboard-list">
-          {summary.stages.slice(0, 6).map((stage) => (
-            <li key={stage.status} className="dashboard-list-meta">
-              <span>{stage.status}</span>
-              <strong>{stage.total}</strong>
-            </li>
-          ))}
-        </ul>
+        <>
+          <SegmentedBar segments={stageSegments} ariaLabel="Job pipeline stage distribution" />
+          <ul className="dashboard-list">
+            {summary.stages.slice(0, 6).map((stage, index) => {
+              const color = STAGE_PALETTE[index % STAGE_PALETTE.length]!;
+              const share =
+                summary.totalApplications > 0
+                  ? Math.round((stage.total / summary.totalApplications) * 100)
+                  : 0;
+              return (
+                <li key={stage.status} className="dashboard-list-row">
+                  <div className="dashboard-list-meta">
+                    <span className="dashboard-list-label">
+                      <span
+                        className="dashboard-swatch"
+                        style={{ background: color }}
+                        aria-hidden="true"
+                      />
+                      <span>{stage.status}</span>
+                    </span>
+                    <strong className="dashboard-tabular">
+                      {stage.total} ({share}%)
+                    </strong>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </>
   );

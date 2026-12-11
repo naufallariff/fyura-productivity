@@ -33,9 +33,9 @@ import { getWeeklyBootstrap } from "@/client/weekly-scheduler";
 import { getJobsBootstrap } from "@/client/job-tracker";
 import { localDate } from "@/shared/daily-tracker/model";
 import {
-  financePage,
+  financePages,
   googlePages,
-  privatePage,
+  personalPages,
   productivityPages,
   workspacePages,
   type ProfileSummary,
@@ -95,6 +95,8 @@ export function WorkspaceShell({
   const path = usePathname();
   const [collapsed, setCollapsed] = useState(collapsedInitially);
   const [expanded, setExpanded] = useState(true);
+  const [financeExpanded, setFinanceExpanded] = useState(true);
+  const [personalExpanded, setPersonalExpanded] = useState(true);
   const [googleExpanded, setGoogleExpanded] = useState(true);
   const [mobile, setMobile] = useState(false);
   const [search, setSearch] = useState(false);
@@ -270,6 +272,72 @@ export function WorkspaceShell({
               onClick={() => {
                 if (compact) {
                   setCollapsed(false);
+                  setFinanceExpanded(true);
+                } else setFinanceExpanded((value) => !value);
+              }}
+              aria-expanded={compact ? true : financeExpanded}
+            >
+              <span>{compact ? "F" : "Personal financial"}</span>
+              {!compact && <ChevronDown size={14} className={financeExpanded ? "is-open" : ""} />}
+            </button>
+            {(financeExpanded || compact) && (
+              <div className="nav-children">
+                {financePages.map((page) => (
+                  <Link
+                    key={page.href}
+                    href={page.href}
+                    title={compact ? page.label : undefined}
+                    className={`nav-link ${path === page.href ? "is-active" : ""}`}
+                    aria-current={path === page.href ? "page" : undefined}
+                    onClick={() => setMobile(false)}
+                  >
+                    <page.icon size={19} aria-hidden="true" />
+                    <span className="nav-label">{page.label}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="nav-group">
+            <button
+              type="button"
+              className="nav-group-toggle"
+              onClick={() => {
+                if (compact) {
+                  setCollapsed(false);
+                  setPersonalExpanded(true);
+                } else setPersonalExpanded((value) => !value);
+              }}
+              aria-expanded={compact ? true : personalExpanded}
+            >
+              <span>{compact ? "Me" : "Personal"}</span>
+              {!compact && <ChevronDown size={14} className={personalExpanded ? "is-open" : ""} />}
+            </button>
+            {(personalExpanded || compact) && (
+              <div className="nav-children">
+                {personalPages.map((page) => (
+                  <Link
+                    key={page.href}
+                    href={page.href}
+                    title={compact ? page.label : undefined}
+                    className={`nav-link ${path === page.href ? "is-active" : ""}`}
+                    aria-current={path === page.href ? "page" : undefined}
+                    onClick={() => setMobile(false)}
+                  >
+                    <page.icon size={19} aria-hidden="true" />
+                    <span className="nav-label">{page.label}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="nav-group">
+            <button
+              type="button"
+              className="nav-group-toggle"
+              onClick={() => {
+                if (compact) {
+                  setCollapsed(false);
                   setGoogleExpanded(true);
                 } else setGoogleExpanded((value) => !value);
               }}
@@ -296,26 +364,6 @@ export function WorkspaceShell({
               </div>
             )}
           </div>
-          <Link
-            href={financePage.href}
-            onClick={() => setMobile(false)}
-            className={`nav-link ${path === financePage.href ? "is-active" : ""}`}
-            aria-current={path === financePage.href ? "page" : undefined}
-            title={compact ? financePage.label : undefined}
-          >
-            <financePage.icon size={19} aria-hidden="true" />
-            <span className="nav-label">{financePage.label}</span>
-          </Link>
-          <Link
-            href={privatePage.href}
-            onClick={() => setMobile(false)}
-            className={`nav-link ${path === privatePage.href ? "is-active" : ""}`}
-            aria-current={path === privatePage.href ? "page" : undefined}
-            title={compact ? privatePage.label : undefined}
-          >
-            <privatePage.icon size={19} aria-hidden="true" />
-            <span className="nav-label">{privatePage.label}</span>
-          </Link>
         </nav>
         <div className="sidebar-footer">
           <Link

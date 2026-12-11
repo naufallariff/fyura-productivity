@@ -59,4 +59,15 @@ describe("finance spreadsheet parser (5 ledgers & ID decimal rules)", () => {
     expect(parsed.fixedIncome[0]?.navPrice).toBeCloseTo(1960.380065, 4);
     expect(parsed.crypto[0]?.netUnits).toBeCloseTo(1.493, 4);
   });
+
+  it("always excludes row A1 header even when A1 is not literal 'ID'", () => {
+    const parsed = parseFinanceWorkbook({
+      allRecords: [
+        ["TX_ID", "Timestamp", "Date", "Month", "Year", "Type", "Wallet", "Category", "Label", "Amount", "Flow", "Counterparty", "Notes"],
+        ["0x111111111111", "01/10/2026 09:00", "01/10/2026", "Oktober", "2026", "Income", "BCA", "Salary", "Active", "100.000", "100.000", "Client", "Pay"],
+      ],
+    });
+    expect(parsed.allRecords).toHaveLength(1);
+    expect(parsed.allRecords[0]?.type).toBe("Income");
+  });
 });

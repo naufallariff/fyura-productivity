@@ -264,7 +264,15 @@ export function JobView({
               status={status}
               today={today}
               outcomes={outcomes}
-              onOpen={(type, id) => open({ type, id })}
+              onOpen={(type, id) => {
+                if (type === "delete") {
+                  setModal({ type: "detail", id });
+                  setConfirm("delete");
+                  setActionError("");
+                } else {
+                  open({ type, id });
+                }
+              }}
             />
           </>
         )}

@@ -129,6 +129,11 @@ const eventMutationSchema = z
     attendeesCsv: z.string().trim().max(1000).optional(),
     addMeet: z.boolean().default(false),
     colorId: z.string().trim().max(8).optional(),
+    recurrenceRule: z
+      .string()
+      .trim()
+      .regex(/^RRULE:[A-Z0-9;=,_+-]+$/)
+      .optional(),
   })
   .strict();
 
