@@ -83,6 +83,7 @@ export function CalendarView({ timezone }: { timezone: string }) {
   const [evDescription, setEvDescription] = useState("");
   const [evMeet, setEvMeet] = useState(false);
   const [evColorId, setEvColorId] = useState("9");
+  const [evRecurrence, setEvRecurrence] = useState("");
   const [evHangoutUrl, setEvHangoutUrl] = useState<string | undefined>(undefined);
   const [dragBlock, setDragBlock] = useState<{
     dateIso: string;
@@ -156,6 +157,7 @@ export function CalendarView({ timezone }: { timezone: string }) {
     setEvDescription("");
     setEvMeet(false);
     setEvColorId("9");
+    setEvRecurrence("");
     setEvHangoutUrl(undefined);
     setModalOpen(true);
   }
@@ -181,6 +183,7 @@ export function CalendarView({ timezone }: { timezone: string }) {
     setEvGuests(ev.attendees.map((a) => a.email).join(", "));
     setEvDescription(ev.description ?? "");
     setEvMeet(false);
+    setEvRecurrence("");
     setEvHangoutUrl(ev.hangoutLink);
     setModalOpen(true);
   }
@@ -202,6 +205,7 @@ export function CalendarView({ timezone }: { timezone: string }) {
       attendeesCsv: evGuests,
       addMeet: evMeet,
       colorId: evColorId,
+      recurrenceRule: evRecurrence || undefined,
     };
 
     try {
@@ -708,6 +712,22 @@ export function CalendarView({ timezone }: { timezone: string }) {
           </div>
 
           <Switch label="All day" checked={evAllDay} onChange={(e) => setEvAllDay(e.target.checked)} />
+
+          <Field label="Repeat" htmlFor="cal-ev-repeat">
+            <Select
+              id="cal-ev-repeat"
+              value={evRecurrence}
+              onValueChange={setEvRecurrence}
+              options={[
+                { value: "", label: "Does not repeat" },
+                { value: "RRULE:FREQ=DAILY", label: "Daily" },
+                { value: "RRULE:FREQ=WEEKLY", label: "Weekly" },
+                { value: "RRULE:FREQ=MONTHLY", label: "Monthly" },
+                { value: "RRULE:FREQ=YEARLY", label: "Annually" },
+                { value: "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", label: "Every weekday (Mon–Fri)" },
+              ]}
+            />
+          </Field>
 
           {!editingId && (
             <Switch

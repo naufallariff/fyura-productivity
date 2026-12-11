@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { MonthlyCashflowPoint } from "@/shared/finance/analytics";
 
 export interface DonutSlice {
@@ -113,51 +114,87 @@ export function DonutChart({
 }
 
 export function CashflowTrendChart({ points }: { points: MonthlyCashflowPoint[] }) {
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+
   if (!points.length) {
     return <p className="field-hint">No monthly cashflow records match the current filter.</p>;
   }
 
+  const visiblePoints = points.slice(-6);
   const maxVal = Math.max(
     1,
-    ...points.flatMap((p) => [p.inflow, p.outflow]),
+    ...visiblePoints.flatMap((p) => [p.inflow, p.outflow]),
   );
+  const activePoint =
+    visiblePoints.find((p) => p.key === hoveredKey) ?? visiblePoints[visiblePoints.length - 1]!;
 
   return (
     <div className="finance-trend">
-      <div className="finance-trend-bars">
-        {points.map((p) => {
-          const inHeight = Math.max(4, Math.round((p.inflow / maxVal) * 100));
-          const outHeight = Math.max(4, Math.round((p.outflow / maxVal) * 100));
-          return (
-            <div key={p.key} className="finance-trend-col">
-              <div className="finance-trend-pair" title={`${p.label}: In ${formatIdrFull(p.inflow)} / Out ${formatIdrFull(p.outflow)}`}>
-                <span
-                  className="finance-trend-bar finance-trend-bar--in"
-                  style={{ height: `${inHeight}%` }}
-                />
-                <span
-                  className="finance-trend-bar finance-trend-bar--out"
-                  style={{ height: `${outHeight}%` }}
-                />
-              </div>
-              <small className="finance-trend-label">{p.label}</small>
-              <small
-                className={
-                  p.net >= 0 ? "finance-trend-net is-pos" : "finance-trend-net is-neg"
-                }
-              >
-                {formatIdrCompact(p.net)}
-              </small>
-            </div>
-          );
-        })}
+      <div className="finance-trend-summary" aria-live="polite">
+        <strong>{activePoint.label}</strong>
+        <span>
+          Inflow: <b style={{ color: "var(--lime)" }}>{formatIdrCompact(activePoint.inflow)}</b> ·
+          Outflow: <b style={{ color: "var(--aqua)" }}>{formatIdrCompact(activePoint.outflow)}</b> ·
+          Net:{" "}
+          <b className={activePoint.net >= 0 ? "finance-flow-pos" : "finance-flow-neg"}>
+            {activePoint.net >= 0 ? "+" : ""}
+            {formatIdrCompact(activePoint.net)}
+          </b>
+        </span>
       </div>
+
+      <div className="finance-trend-chart">
+        <div className="finance-trend-yaxis" aria-hidden="true">
+          <span>{formatIdrCompact(maxVal)}</span>
+          <span>{formatIdrCompact(Math.round(maxVal / 2))}</span>
+          <span>Rp 0</span>
+        </div>
+
+        <div className="finance-trend-bars">
+          {visiblePoints.map((p) => {
+            const inHeight = Math.max(4, Math.round((p.inflow / maxVal) * 100));
+            const outHeight = Math.max(4, Math.round((p.outflow / maxVal) * 100));
+            const isSelected = p.key === activePoint.key;
+            return (
+              <button
+                key={p.key}
+                type="button"
+                className={`finance-trend-col ${isSelected ? "is-selected" : ""}`}
+                onMouseEnter={() => setHoveredKey(p.key)}
+                onFocus={() => setHoveredKey(p.key)}
+                onClick={() => setHoveredKey(p.key)}
+              >
+                <div className="finance-trend-pair">
+                  <span
+                    className="finance-trend-bar finance-trend-bar--in"
+                    style={{ height: `${inHeight}%` }}
+                  />
+                  <span
+                    className="finance-trend-bar finance-trend-bar--out"
+                    style={{ height: `${outHeight}%` }}
+                  />
+                </div>
+                <small className="finance-trend-label">{p.label}</small>
+                <small
+                  className={
+                    p.net >= 0 ? "finance-trend-net is-pos" : "finance-trend-net is-neg"
+                  }
+                >
+                  {p.net >= 0 ? "+" : ""}
+                  {formatIdrCompact(p.net)}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="finance-trend-key">
         <span>
-          <i className="finance-key-dot finance-key-dot--in" /> Inflow
+          <i className="finance-key-dot finance-key-dot--in" /> Inflow (Income)
         </span>
         <span>
-          <i className="finance-key-dot finance-key-dot--out" /> Outflow
+          <i className="finance-key-dot finance-key-dot--out" /> Outflow (Spending)
         </span>
       </div>
     </div>

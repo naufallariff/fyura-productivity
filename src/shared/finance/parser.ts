@@ -128,15 +128,18 @@ function cleanText(raw: string | undefined): string {
 
 function isLedgerRow(row: string[], idx: number): boolean {
   if (idx === 0) return false;
-  const first = cleanText(row[0]);
+  const first = stripLeadingEmoji(cleanText(row[0])).toLowerCase();
   if (!first) return false;
-  const lower = first.toLowerCase();
-  if (lower === "id" || lower === "tx_id" || lower === "record id" || lower === "no") {
+  if (first === "id" || first === "tx_id" || first === "record id" || first === "no") {
     return false;
   }
-  const colDate = cleanText(row[2]).toLowerCase();
-  const colType = cleanText(row[5]).toLowerCase();
-  if (colDate === "date" && colType === "type") return false;
+  const colDate = stripLeadingEmoji(cleanText(row[2])).toLowerCase();
+  const colYear = stripLeadingEmoji(cleanText(row[4])).toLowerCase();
+  const colType = stripLeadingEmoji(cleanText(row[5])).toLowerCase();
+  const colWallet = stripLeadingEmoji(cleanText(row[6])).toLowerCase();
+  if (colDate === "date" || colYear === "year" || colType === "type" || colWallet === "wallet") {
+    return false;
+  }
   return true;
 }
 

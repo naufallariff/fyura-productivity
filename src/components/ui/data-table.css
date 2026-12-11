@@ -25,7 +25,9 @@
   position: sticky;
   top: 0;
   z-index: 5;
-  background: var(--surface-raised);
+  background: color-mix(in srgb, var(--overlay-surface) 92%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
