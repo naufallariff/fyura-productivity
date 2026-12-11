@@ -60,17 +60,9 @@ data tracker saya cuma ada 9 data ko jadi mudah dimigrasi datanya.
 
 10. Notes
 
-11. Journal
-
-12. Learning
-
-13. tadabur
-
 [Private room]
 
 14. Bad habbit tracker
-
-15. Bad journal Tracker
 
 [Google workspace]
 

@@ -11,11 +11,10 @@ import {
   PenLine,
   Pin,
   Plus,
-  SplitSquareHorizontal,
   StickyNote,
   Trash2,
 } from "lucide-react";
-import { buildNotesGraph } from "@/shared/notes/markdown";
+import { buildNotesGraph, extractWikiLinks } from "@/shared/notes/markdown";
 import { NotesGraphView } from "./notes-graph";
 import {
   MarkdownPreview,
@@ -61,7 +60,8 @@ export function NotesView({ timezone }: { timezone: string }) {
 
   const [draftTitle, setDraftTitle] = useState<string | null>(null);
   const [draftContent, setDraftContent] = useState<string | null>(null);
-  const [editorMode, setEditorMode] = useState<"write" | "split" | "preview">("split");
+  const [editorMode, setEditorMode] = useState<"write" | "preview">("write");
+  const [editorOpen, setEditorOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"notes" | "graph">("notes");
   const [slashQuery, setSlashQuery] = useState<string | null>(null);
   const [wikiQuery, setWikiQuery] = useState<string | null>(null);
@@ -177,6 +177,9 @@ export function NotesView({ timezone }: { timezone: string }) {
     setActiveId(note.id);
     setDraftTitle(null);
     setDraftContent(null);
+    setSlashQuery(null);
+    setWikiQuery(null);
+    setEditorOpen(true);
   }
 
   function handleCreateNote() {
@@ -204,6 +207,8 @@ export function NotesView({ timezone }: { timezone: string }) {
     setActiveId(tempId);
     setDraftTitle(null);
     setDraftContent(null);
+    setEditorMode("write");
+    setEditorOpen(true);
 
     void createNoteClient({
       title: optimistic.title,
@@ -454,30 +459,37 @@ export function NotesView({ timezone }: { timezone: string }) {
           />
         </Panel>
       ) : (
-        <div className="notes-shell">
-        <Panel tone="neutral" title={`Notes (${visibleNotes.length})`}>
-          <div className="notes-list">
-            {bootstrapQuery.isLoading ? (
-              <p className="field-hint">Loading notes…</p>
-            ) : visibleNotes.length === 0 ? (
-              <p className="field-hint">No notes here yet. Click New note to start writing.</p>
-            ) : (
-              visibleNotes.map((note) => {
+        <Panel tone="neutral" title={`Sticky notes (${visibleNotes.length})`}>
+          {bootstrapQuery.isLoading ? (
+            <p className="field-hint">Loading notes…</p>
+          ) : visibleNotes.length === 0 ? (
+            <p className="field-hint">No notes here yet. Click New note to start writing.</p>
+          ) : (
+            <div className="notes-sticky-grid">
+              {visibleNotes.map((note) => {
                 const cat = note.categoryId ? categoryMap.get(note.categoryId) : null;
+                const linkCount = extractWikiLinks(note.content).length;
                 return (
                   <button
                     key={note.id}
                     type="button"
-                    className={`notes-card ${activeNote?.id === note.id ? "is-active" : ""}`}
+                    className={`notes-sticky-card ${activeNote?.id === note.id && editorOpen ? "is-active" : ""}`}
+                    style={
+                      cat
+                        ? ({
+                            ["--sticky-tint" as string]: cat.color,
+                          } as React.CSSProperties)
+                        : undefined
+                    }
                     onClick={() => selectNote(note)}
                   >
                     <div className="notes-card-head">
                       <strong>{note.title || "Untitled note"}</strong>
-                      {note.pinned && <Pin size={13} aria-hidden="true" />}
+                      {note.pinned && <Pin size={14} aria-hidden="true" />}
                     </div>
-                    <span className="notes-card-snippet">
-                      {note.content || "Empty note…"}
-                    </span>
+                    <p className="notes-sticky-snippet">
+                      {note.content || "Empty sticky note…"}
+                    </p>
                     <div className="notes-card-meta">
                       <span>
                         {cat ? (
@@ -485,6 +497,7 @@ export function NotesView({ timezone }: { timezone: string }) {
                         ) : (
                           "Uncategorized"
                         )}
+                        {linkCount > 0 ? ` · ${linkCount} link${linkCount > 1 ? "s" : ""}` : ""}
                       </span>
                       <span>
                         {new Intl.DateTimeFormat("en-US", {
@@ -496,214 +509,203 @@ export function NotesView({ timezone }: { timezone: string }) {
                     </div>
                   </button>
                 );
-              })
-            )}
-          </div>
-        </Panel>
-
-        <Panel tone="neutral" className="notes-editor-panel">
-          {!activeNote ? (
-            <p className="field-hint">Select a note on the left or create a new one.</p>
-          ) : (
-            <>
-              <div className="notes-editor-toolbar">
-                <div style={{ minWidth: 190 }}>
-                  <Select
-                    id="note-category-select"
-                    value={activeNote.categoryId ?? ""}
-                    options={[
-                      { value: "", label: "Uncategorized" },
-                      ...categories.map((c) => ({ value: c.id, label: c.name })),
-                    ]}
-                    onValueChange={(val) =>
-                      commitPatch(activeNote.id, { categoryId: val || null })
-                    }
-                  />
-                </div>
-
-                <div className="notes-actions-group">
-                  <div className="notes-mode-switch" role="group" aria-label="Editor view mode">
-                    <button
-                      type="button"
-                      title="Write"
-                      className={editorMode === "write" ? "is-active" : ""}
-                      onClick={() => setEditorMode("write")}
-                    >
-                      <PenLine size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      title="Split Markdown & Preview"
-                      className={editorMode === "split" ? "is-active" : ""}
-                      onClick={() => setEditorMode("split")}
-                    >
-                      <SplitSquareHorizontal size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      title="Preview"
-                      className={editorMode === "preview" ? "is-active" : ""}
-                      onClick={() => setEditorMode("preview")}
-                    >
-                      <Eye size={14} />
-                    </button>
-                  </div>
-                  <IconButton
-                    label={activeNote.pinned ? "Unpin note" : "Pin note"}
-                    onClick={() =>
-                      commitPatch(activeNote.id, { pinned: !activeNote.pinned })
-                    }
-                  >
-                    <Pin
-                      size={16}
-                      fill={activeNote.pinned ? "currentColor" : "none"}
-                    />
-                  </IconButton>
-                  <IconButton
-                    label={activeNote.archivedAt ? "Restore from archive" : "Archive note"}
-                    onClick={() =>
-                      commitPatch(activeNote.id, { archived: !activeNote.archivedAt })
-                    }
-                  >
-                    {activeNote.archivedAt ? (
-                      <ArchiveRestore size={16} />
-                    ) : (
-                      <Archive size={16} />
-                    )}
-                  </IconButton>
-                  <IconButton
-                    label="Delete note"
-                    onClick={() => handleDeleteNote(activeNote.id)}
-                  >
-                    <Trash2 size={16} />
-                  </IconButton>
-                </div>
-              </div>
-
-              <input
-                type="text"
-                className="notes-editor-title"
-                placeholder="Note title…"
-                value={draftTitle ?? activeNote.title}
-                onChange={(e) => {
-                  const nextTitle = e.target.value;
-                  setDraftTitle(nextTitle);
-                  scheduleTextSave(
-                    activeNote.id,
-                    nextTitle,
-                    draftContent ?? activeNote.content,
-                  );
-                }}
-              />
-
-              {editorMode !== "preview" && <MarkdownToolbar onInsert={insertMarkdown} />}
-
-              <div className={`notes-editor-split is-${editorMode}`}>
-                {editorMode !== "preview" && (
-                  <div className="notes-textarea-wrap">
-                    <textarea
-                      ref={textareaRef}
-                      className="notes-editor-body"
-                      placeholder="Write Markdown (## Heading, - [ ] Task), type / for Notion commands, or [[ to link notes…"
-                      value={draftContent ?? activeNote.content}
-                      onChange={(e) => {
-                        const nextContent = e.target.value;
-                        setDraftContent(nextContent);
-                        const cursor = e.target.selectionStart ?? nextContent.length;
-                        const before = nextContent.slice(0, cursor);
-                        const wikiMatch = before.match(/\[\[([^\]]*)$/);
-                        const slashMatch = before.match(/(?:^|\s)\/([a-z0-9]*)$/i);
-                        setWikiQuery(wikiMatch ? (wikiMatch[1] ?? "") : null);
-                        setSlashQuery(!wikiMatch && slashMatch ? (slashMatch[1] ?? "") : null);
-                        scheduleTextSave(
-                          activeNote.id,
-                          draftTitle ?? activeNote.title,
-                          nextContent,
-                        );
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") {
-                          setSlashQuery(null);
-                          setWikiQuery(null);
-                        }
-                      }}
-                    />
-
-                    {slashQuery !== null && (
-                      <div className="notes-slash-menu" role="listbox" aria-label="Slash commands">
-                        {SLASH_COMMANDS.filter((c) =>
-                          c.label.toLowerCase().includes(slashQuery.toLowerCase()),
-                        ).map((cmd) => (
-                          <button
-                            key={cmd.id}
-                            type="button"
-                            className="notes-slash-item"
-                            onClick={() => applySlashCommand(cmd)}
-                          >
-                            <strong>/{cmd.id}</strong>
-                            <span>{cmd.label}</span>
-                            <small>{cmd.hint}</small>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {wikiQuery !== null && (
-                      <div className="notes-slash-menu" role="listbox" aria-label="Link a note">
-                        {allNotes
-                          .filter(
-                            (n) =>
-                              n.id !== activeNote.id &&
-                              (n.title || "Untitled note")
-                                .toLowerCase()
-                                .includes(wikiQuery.toLowerCase()),
-                          )
-                          .slice(0, 8)
-                          .map((n) => (
-                            <button
-                              key={n.id}
-                              type="button"
-                              className="notes-slash-item"
-                              onClick={() => applyWikiLink(n.title || "Untitled note")}
-                            >
-                              <strong>[[{n.title || "Untitled note"}]]</strong>
-                            </button>
-                          ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {editorMode !== "write" && (
-                  <div className="notes-preview-pane">
-                    <MarkdownPreview
-                      content={draftContent ?? activeNote.content}
-                      onNavigateWikiLink={handleNavigateWikiLink}
-                    />
-                  </div>
-                )}
-              </div>
-
-              {(notesGraph.backlinksById[activeNote.id]?.length ?? 0) > 0 && (
-                <div className="notes-backlinks">
-                  <span className="field-hint">Backlinks:</span>
-                  {notesGraph.backlinksById[activeNote.id]!.map((src) => (
-                    <button
-                      key={src.id}
-                      type="button"
-                      className="notes-wikilink"
-                      onClick={() => selectNote(src)}
-                    >
-                      {src.title || "Untitled note"}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
+              })}
+            </div>
           )}
         </Panel>
-      </div>
       )}
+
+      <Dialog
+        open={editorOpen && Boolean(activeNote)}
+        onClose={() => {
+          setEditorOpen(false);
+          setSlashQuery(null);
+          setWikiQuery(null);
+        }}
+        title={activeNote?.title || "Edit note"}
+      >
+        {activeNote && (
+          <div className="notes-modal-editor">
+            <div className="notes-editor-toolbar">
+              <div style={{ minWidth: 170 }}>
+                <Select
+                  id="note-category-select"
+                  value={activeNote.categoryId ?? ""}
+                  options={[
+                    { value: "", label: "Uncategorized" },
+                    ...categories.map((c) => ({ value: c.id, label: c.name })),
+                  ]}
+                  onValueChange={(val) =>
+                    commitPatch(activeNote.id, { categoryId: val || null })
+                  }
+                />
+              </div>
+
+              <div className="notes-actions-group">
+                <div className="notes-mode-switch" role="group" aria-label="Editor mode">
+                  <button
+                    type="button"
+                    className={editorMode === "write" ? "is-active" : ""}
+                    onClick={() => setEditorMode("write")}
+                  >
+                    <PenLine size={14} />
+                    <span>Write</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={editorMode === "preview" ? "is-active" : ""}
+                    onClick={() => setEditorMode("preview")}
+                  >
+                    <Eye size={14} />
+                    <span>Preview</span>
+                  </button>
+                </div>
+                <IconButton
+                  label={activeNote.pinned ? "Unpin note" : "Pin note"}
+                  onClick={() => commitPatch(activeNote.id, { pinned: !activeNote.pinned })}
+                >
+                  <Pin size={16} fill={activeNote.pinned ? "currentColor" : "none"} />
+                </IconButton>
+                <IconButton
+                  label={activeNote.archivedAt ? "Restore from archive" : "Archive note"}
+                  onClick={() => {
+                    commitPatch(activeNote.id, { archived: !activeNote.archivedAt });
+                    setEditorOpen(false);
+                  }}
+                >
+                  {activeNote.archivedAt ? (
+                    <ArchiveRestore size={16} />
+                  ) : (
+                    <Archive size={16} />
+                  )}
+                </IconButton>
+                <IconButton
+                  label="Delete note"
+                  onClick={() => {
+                    handleDeleteNote(activeNote.id);
+                    setEditorOpen(false);
+                  }}
+                >
+                  <Trash2 size={16} />
+                </IconButton>
+              </div>
+            </div>
+
+            <input
+              type="text"
+              className="notes-editor-title"
+              placeholder="Note title…"
+              value={draftTitle ?? activeNote.title}
+              onChange={(e) => {
+                const nextTitle = e.target.value;
+                setDraftTitle(nextTitle);
+                scheduleTextSave(activeNote.id, nextTitle, draftContent ?? activeNote.content);
+              }}
+            />
+
+            {editorMode === "write" ? (
+              <>
+                <MarkdownToolbar onInsert={insertMarkdown} />
+                <div className="notes-textarea-wrap">
+                  <textarea
+                    ref={textareaRef}
+                    className="notes-editor-body"
+                    placeholder="Write Markdown (## Heading, - [ ] Task), type / for Notion commands, or [[ to link notes…"
+                    value={draftContent ?? activeNote.content}
+                    onChange={(e) => {
+                      const nextContent = e.target.value;
+                      setDraftContent(nextContent);
+                      const cursor = e.target.selectionStart ?? nextContent.length;
+                      const before = nextContent.slice(0, cursor);
+                      const wikiMatch = before.match(/\[\[([^\]]*)$/);
+                      const slashMatch = before.match(/(?:^|\s)\/([a-z0-9]*)$/i);
+                      setWikiQuery(wikiMatch ? (wikiMatch[1] ?? "") : null);
+                      setSlashQuery(!wikiMatch && slashMatch ? (slashMatch[1] ?? "") : null);
+                      scheduleTextSave(
+                        activeNote.id,
+                        draftTitle ?? activeNote.title,
+                        nextContent,
+                      );
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setSlashQuery(null);
+                        setWikiQuery(null);
+                      }
+                    }}
+                  />
+
+                  {slashQuery !== null && (
+                    <div className="notes-slash-menu" role="listbox" aria-label="Slash commands">
+                      {SLASH_COMMANDS.filter((c) =>
+                        c.label.toLowerCase().includes(slashQuery.toLowerCase()),
+                      ).map((cmd) => (
+                        <button
+                          key={cmd.id}
+                          type="button"
+                          className="notes-slash-item"
+                          onClick={() => applySlashCommand(cmd)}
+                        >
+                          <strong>/{cmd.id}</strong>
+                          <span>{cmd.label}</span>
+                          <small>{cmd.hint}</small>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {wikiQuery !== null && (
+                    <div className="notes-slash-menu" role="listbox" aria-label="Link a note">
+                      {allNotes
+                        .filter(
+                          (n) =>
+                            n.id !== activeNote.id &&
+                            (n.title || "Untitled note")
+                              .toLowerCase()
+                              .includes(wikiQuery.toLowerCase()),
+                        )
+                        .slice(0, 8)
+                        .map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            className="notes-slash-item"
+                            onClick={() => applyWikiLink(n.title || "Untitled note")}
+                          >
+                            <strong>[[{n.title || "Untitled note"}]]</strong>
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="notes-preview-pane">
+                <MarkdownPreview
+                  content={draftContent ?? activeNote.content}
+                  onNavigateWikiLink={handleNavigateWikiLink}
+                />
+              </div>
+            )}
+
+            {(notesGraph.backlinksById[activeNote.id]?.length ?? 0) > 0 && (
+              <div className="notes-backlinks">
+                <span className="field-hint">Backlinks:</span>
+                {notesGraph.backlinksById[activeNote.id]!.map((src) => (
+                  <button
+                    key={src.id}
+                    type="button"
+                    className="notes-wikilink"
+                    onClick={() => selectNote(src)}
+                  >
+                    {src.title || "Untitled note"}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </Dialog>
 
       <Dialog
         open={catModalOpen}

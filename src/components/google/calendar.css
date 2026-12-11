@@ -76,10 +76,13 @@
 
 .calendar-view-tabs button {
   padding: 6px 12px;
+  border: 0;
   border-radius: 99px;
+  background: transparent;
   font-size: 0.76rem;
   font-weight: 600;
   color: var(--muted);
+  cursor: pointer;
 }
 
 .calendar-view-tabs button.is-active {
@@ -130,11 +133,14 @@
   width: 28px;
   height: 28px;
   margin: 0 auto;
+  border: 0;
   border-radius: 99px;
+  background: transparent;
   font-size: 0.72rem;
   color: var(--ink);
   display: grid;
   place-items: center;
+  cursor: pointer;
 }
 
 .mini-cal-day:hover {

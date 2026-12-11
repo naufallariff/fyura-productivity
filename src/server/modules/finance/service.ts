@@ -56,7 +56,9 @@ function normalizeStoredSnapshot(raw: unknown): FinanceWorkbookSnapshot | null {
   const obj = raw as Partial<FinanceWorkbookSnapshot>;
   if (!Array.isArray(obj.allRecords)) return null;
   return {
-    allRecords: obj.allRecords,
+    allRecords: obj.allRecords.filter(
+      (r) => !(r.type?.trim().toLowerCase() === "type" && r.date?.trim().toLowerCase() === "date"),
+    ),
     fiatHolding: Array.isArray(obj.fiatHolding) ? obj.fiatHolding : [],
     fixedIncome: Array.isArray(obj.fixedIncome) ? obj.fixedIncome : [],
     equities: Array.isArray(obj.equities) ? obj.equities : [],

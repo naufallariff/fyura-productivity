@@ -11,20 +11,22 @@ Seluruh modul workspace sudah terimplementasi dan terhubung:
 - **Personal (collapsible group):** `/notes` (Markdown toolbar, Notion `/` slash commands, `[[Wiki-Links]]` + backlinks, dan Obsidian-style Graph View), `/private-room`.
 - **Google Workspace:** `/email` (Gmail 10-item pagination, clean tabs/buttons), `/calendar` (Google Calendar 2-way sync + 15-minute drag time-blocking).
 
-- **Lulus setelah revisi terakhir (10 Desember 2026):**
-  - `vitest run`: **30/30 file, 108/108 tes offline lulus** (termasuk `tests/notes/markdown.test.ts`).
+- **Lulus setelah revisi terakhir (11 Desember 2026):**
+  - `vitest run`: **30/30 file, 109/109 tes offline lulus** (termasuk `tests/notes/markdown.test.ts` & `tests/finance/parser.test.ts` untuk validasi skip header A1).
   - `tsc --noEmit` (`typecheck`): **lulus**.
   - `eslint .` (`lint`): **lulus (0 error, 3 warning bawaan `window.location.assign`)**.
   - Browser live (`1280×800` & `390×844`): terverifikasi CRUD, filtering, dan layout responsif di seluruh modul.
 
-## 2. Perubahan Terbaru (`fix/ui-taste-and-charts`, 10 Desember 2026)
+## 2. Perubahan Terbaru (`fix/ui-taste-and-charts`, 10–11 Desember 2026)
 
+- **Reusable `<DataTable>` (`src/components/ui/data-table.tsx`):** Menyatukan seluruh tabel (`FinanceLedgerTable` & `ApplicationCollection` Job Tracker) menggunakan 1 komponen standar dengan filter popover ala Google Sheets (Sort A–Z/Z–A, checkbox searchable, numeric range) dan **Infinite Scroll 10 baris/batch** via `IntersectionObserver`.
+- **Finance Parser A1 Fix (`src/shared/finance/parser.ts`, `src/server/modules/finance/service.ts`):** Memastikan baris header `A1` selalu dikecualikan dari parsing maupun cache Postgres agar tidak ikut terhitung di metrik/filter.
+- **Calendar & Email UI:** Menghapus latar abu-abu bawaan `<button>` pada tab view Calendar, mini-calendar day buttons, dan tombol star Email; Email memakai cursor-based Infinite Scroll (10 email/batch).
 - **Dashboard:** Menambahkan SVG chart ringan (`DonutChart` & `SegmentedBar` di `src/components/dashboard/widget-charts.tsx`), menghapus pola *card-in-card* dan tumpukan pill, serta memperbaiki clipping judul kartu Bento.
-- **Email:** Memperbaiki latar tombol abu-abu pada folder/tab, menyembunyikan scrollbar horizontal tab kategori agar responsif, dan membatasi fetch Gmail ke **10 email/halaman** dengan paginasi `Prev` / `Next`.
 - **Calendar:** Menambahkan **drag-to-time-block** (kelipatan 15 menit) langsung di grid hari yang otomatis membuka form Create Event ke Google Calendar.
 - **Finance & Sidebar:** Memisahkan 4 modul Finance ke route terpisah (`/finance`, `/finance/portfolio`, `/finance/cashflow`, `/finance/explorer`) dan menyusun urutan sidebar sesuai `docs/archive/prd-ref-human-made.md` dengan grup collapsible **Productivity**, **Personal financial**, **Personal** (`Notes` + `Private room`), dan **Google workspace**.
-- **Notes:** Mengubah `handleDeleteCategory` menjadi optimistic UI, menyamakan tinggi split-pane, serta menambahkan Markdown formatting toolbar, Notion `/` slash menu, `[[Wiki-Links]]` + backlinks, dan Obsidian-style Graph View.
-- **Job Tracker:** Menambahkan kolom **Actions** (`View`, `Edit`, `Delete`) langsung di tabel serta memperjelas hierarki visual baris (`Stage` dot, CV/Recruiter sub-meta, dan tag `Overdue`).
+- **Notes (Sticky Grid + Modal Write/Preview Toggle):** Tampilan utama berupa grid *sticky notes* berwarna kategori; klik catatan membuka modal editor dengan **toggle Write / Preview**, Markdown toolbar, Notion `/` slash menu, `[[Wiki-Links]]` + backlinks, serta Obsidian-style Graph View.
+- **Job Tracker:** Menggunakan `<DataTable>` dengan kolom **Actions** (`View`, `Edit`, `Delete`) langsung di baris tabel serta hierarki visual yang lebih informatif.
 
 ## 3. Next Progress (Persiapan Rilis Vercel)
 

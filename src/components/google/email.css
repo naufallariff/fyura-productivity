@@ -257,8 +257,11 @@
 }
 
 .email-star-btn {
+  border: 0;
+  background: transparent;
   color: var(--muted);
   padding: 2px;
+  cursor: pointer;
 }
 
 .email-star-btn.is-starred {

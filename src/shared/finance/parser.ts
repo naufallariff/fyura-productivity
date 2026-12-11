@@ -127,10 +127,17 @@ function cleanText(raw: string | undefined): string {
 }
 
 function isLedgerRow(row: string[], idx: number): boolean {
+  if (idx === 0) return false;
   const first = cleanText(row[0]);
   if (!first) return false;
-  if (idx === 0 && first.toLowerCase() === "id") return false;
-  return first.toLowerCase() !== "id";
+  const lower = first.toLowerCase();
+  if (lower === "id" || lower === "tx_id" || lower === "record id" || lower === "no") {
+    return false;
+  }
+  const colDate = cleanText(row[2]).toLowerCase();
+  const colType = cleanText(row[5]).toLowerCase();
+  if (colDate === "date" && colType === "type") return false;
+  return true;
 }
 
 export function stripLeadingEmoji(text: string): string {
