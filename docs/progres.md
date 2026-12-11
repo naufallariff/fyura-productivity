@@ -28,7 +28,9 @@ Seluruh modul workspace sudah terimplementasi dan terhubung:
 - **Notes (Sticky Grid + Modal Write/Preview Toggle):** Tampilan utama berupa grid *sticky notes* berwarna kategori; klik catatan membuka modal editor dengan **toggle Write / Preview**, Markdown toolbar, Notion `/` slash menu, `[[Wiki-Links]]` + backlinks, serta Obsidian-style Graph View.
 - **Job Tracker:** Menggunakan `<DataTable>` dengan kolom **Actions** (`View`, `Edit`, `Delete`) langsung di baris tabel serta hierarki visual yang lebih informatif.
 
-## 3. Next Progress (Persiapan Rilis Vercel)
+## 3. Next Progress & Evaluasi
+
+- Lihat evaluasi lengkap, kritik arsitektur, dan rekomendasi prioritas di [docs/evaluasi-dan-rekomendasi.md](evaluasi-dan-rekomendasi.md).
 
 1. Merge branch `fix/ui-taste-and-charts` → `main` lewat GitHub PR dan buat **Vercel Preview/Production Deployment** (`sin1`).
 2. Pastikan env vars di Vercel (`APP_URL`, `DATABASE_URL` sebagai `app_runtime`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ALLOWED_EMAILS`) serta callback Google OAuth sudah terdaftar.
