@@ -216,9 +216,10 @@ export function DailyView({
           current
             ? {
                 ...current,
-                categories: [...current.categories.filter((item) => item.id !== saved.id), saved].sort(
-                  (a, b) => a.position - b.position || a.name.localeCompare(b.name),
-                ),
+                categories: [
+                  ...current.categories.filter((item) => item.id !== saved.id),
+                  saved,
+                ].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name)),
               }
             : current,
       );
@@ -302,7 +303,9 @@ export function DailyView({
           <Button
             variant="secondary"
             onClick={() => {
-              void queryClient.invalidateQueries({ queryKey: ["daily-tracker", "bootstrap", date] });
+              void queryClient.invalidateQueries({
+                queryKey: ["daily-tracker", "bootstrap", date],
+              });
             }}
           >
             Try again
@@ -360,12 +363,22 @@ export function DailyView({
                         {category?.name ?? "Category"}
                       </span>
                       <strong>{durationLabel(item.minutes)}</strong>
-                      <meter
-                        min={0}
-                        max={Math.max(1, summary.recordedMinutes)}
-                        value={item.minutes}
+                      <div
+                        className="daily-duration-track"
+                        role="meter"
+                        aria-valuemin={0}
+                        aria-valuemax={Math.max(1, summary.recordedMinutes)}
+                        aria-valuenow={item.minutes}
                         aria-label={category?.name ?? "Category allocation"}
-                      />
+                      >
+                        <div
+                          className="daily-duration-fill"
+                          style={{
+                            width: `${Math.min(100, (item.minutes / Math.max(1, summary.recordedMinutes)) * 100)}%`,
+                            background: category?.color ?? "var(--violet)",
+                          }}
+                        />
+                      </div>
                     </li>
                   );
                 })}
@@ -377,7 +390,10 @@ export function DailyView({
                   : "Your recorded activities will appear here."}
               </p>
             )}
-            <p className="daily-hint">Category totals include overlapping blocks.</p>
+            <p className="daily-hint">
+              Category totals include overlapping blocks. Night Sleep is reported separately on
+              Dashboard.
+            </p>
             <Button
               variant="ghost"
               onClick={() => setManagerOpen(true)}

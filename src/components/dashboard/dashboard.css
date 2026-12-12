@@ -842,3 +842,21 @@
     grid-template-columns: 1fr;
   }
 }
+.workspace-reports {
+  display: grid;
+  gap: 20px;
+}
+.workspace-report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+.workspace-reports p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.workspace-reports a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -118,7 +118,11 @@ export function CalendarView({ timezone }: { timezone: string }) {
     const q = searchText.trim().toLowerCase();
     return raw.filter((ev) => {
       if (hiddenCalIds.has(ev.calendarId)) return false;
-      if (q && !ev.title.toLowerCase().includes(q) && !(ev.location || "").toLowerCase().includes(q)) {
+      if (
+        q &&
+        !ev.title.toLowerCase().includes(q) &&
+        !(ev.location || "").toLowerCase().includes(q)
+      ) {
         return false;
       }
       return true;
@@ -142,7 +146,12 @@ export function CalendarView({ timezone }: { timezone: string }) {
     return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
   }
 
-  function openCreateModal(dateIso: string, startHour = 9, endMinutesOverride?: number, startMinutesOverride?: number) {
+  function openCreateModal(
+    dateIso: string,
+    startHour = 9,
+    endMinutesOverride?: number,
+    startMinutesOverride?: number,
+  ) {
     const startMins = startMinutesOverride ?? startHour * 60;
     const endMins = endMinutesOverride ?? Math.min(23 * 60 + 45, startMins + 60);
     setEditingId(null);
@@ -417,10 +426,7 @@ export function CalendarView({ timezone }: { timezone: string }) {
                             });
                           }}
                         />
-                        <span
-                          className="my-cal-dot"
-                          style={{ background: cal.backgroundColor }}
-                        />
+                        <span className="my-cal-dot" style={{ background: cal.backgroundColor }} />
                         <span>{cal.summary}</span>
                       </label>
                     );
@@ -432,7 +438,7 @@ export function CalendarView({ timezone }: { timezone: string }) {
 
           <Panel tone="neutral" className="calendar-stage">
             {(viewMode === "week" || viewMode === "day") && (
-              <>
+              <div className="timegrid-scroll">
                 <div
                   className="timegrid-header"
                   style={{ ["--cols" as string]: displayCols.length }}
@@ -483,7 +489,7 @@ export function CalendarView({ timezone }: { timezone: string }) {
                   })}
                 </div>
 
-                <div className="timegrid-scroll">
+                <div className="timegrid-content">
                   <div
                     className="timegrid-body"
                     style={{ ["--cols" as string]: displayCols.length }}
@@ -533,7 +539,8 @@ export function CalendarView({ timezone }: { timezone: string }) {
                             }
                             const start = Math.min(dragBlock.anchorMin, dragBlock.currentMin);
                             const rawEnd = Math.max(dragBlock.anchorMin, dragBlock.currentMin) + 15;
-                            const end = rawEnd - start <= 15 ? Math.min(23 * 60 + 45, start + 60) : rawEnd;
+                            const end =
+                              rawEnd - start <= 15 ? Math.min(23 * 60 + 45, start + 60) : rawEnd;
                             setDragBlock(null);
                             openCreateModal(dateIso, Math.floor(start / 60), end, start);
                           }}
@@ -563,7 +570,10 @@ export function CalendarView({ timezone }: { timezone: string }) {
 
                           {dayEvents.map((ev) => {
                             const topPx = (ev.startMinutes / 60) * 48;
-                            const heightPx = Math.max(22, ((ev.endMinutes - ev.startMinutes) / 60) * 48);
+                            const heightPx = Math.max(
+                              22,
+                              ((ev.endMinutes - ev.startMinutes) / 60) * 48,
+                            );
                             const widthPct = 100 / ev.totalCols;
                             const leftPct = ev.colIndex * widthPct;
                             return (
@@ -593,7 +603,7 @@ export function CalendarView({ timezone }: { timezone: string }) {
                     })}
                   </div>
                 </div>
-              </>
+              </div>
             )}
 
             {viewMode === "month" && (
@@ -711,7 +721,11 @@ export function CalendarView({ timezone }: { timezone: string }) {
             )}
           </div>
 
-          <Switch label="All day" checked={evAllDay} onChange={(e) => setEvAllDay(e.target.checked)} />
+          <Switch
+            label="All day"
+            checked={evAllDay}
+            onChange={(e) => setEvAllDay(e.target.checked)}
+          />
 
           <Field label="Repeat" htmlFor="cal-ev-repeat">
             <Select
@@ -724,7 +738,10 @@ export function CalendarView({ timezone }: { timezone: string }) {
                 { value: "RRULE:FREQ=WEEKLY", label: "Weekly" },
                 { value: "RRULE:FREQ=MONTHLY", label: "Monthly" },
                 { value: "RRULE:FREQ=YEARLY", label: "Annually" },
-                { value: "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", label: "Every weekday (Mon–Fri)" },
+                {
+                  value: "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR",
+                  label: "Every weekday (Mon–Fri)",
+                },
               ]}
             />
           </Field>
@@ -804,8 +821,8 @@ export function CalendarView({ timezone }: { timezone: string }) {
 
           {editingId && (
             <p className="field-hint">
-              <Users size={13} aria-hidden="true" /> <MapPin size={13} aria-hidden="true" /> Edits sync
-              directly to your Google Calendar.
+              <Users size={13} aria-hidden="true" /> <MapPin size={13} aria-hidden="true" /> Edits
+              sync directly to your Google Calendar.
             </p>
           )}
 
