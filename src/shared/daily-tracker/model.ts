@@ -14,6 +14,10 @@ export interface TimeBlock {
   endedAt: string;
 }
 export interface TimeSummary {
+  nightSleep?: {
+    uniqueMinutes: number;
+    sessions: { startedAt: string; endedAt: string | null; minutes: number; clipped: boolean }[];
+  };
   uniqueMinutes: number;
   recordedMinutes: number;
   overlapMinutes: number;

@@ -67,6 +67,8 @@ export function listSummaryBlocks(tx: Tx, userId: string, from: Date, until: Dat
       startedAt: timeBlocks.startedAt,
       endedAt: timeBlocks.endedAt,
       isFocus: activityCategories.isFocus,
+      categoryName: activityCategories.name,
+      activity: timeBlocks.activity,
     })
     .from(timeBlocks)
     .innerJoin(

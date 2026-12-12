@@ -37,6 +37,7 @@ import {
   type DashboardWidgetInput,
   type ResizeEdge,
 } from "@/shared/dashboard/model";
+import { WorkspaceReports } from "./workspace-reports";
 import { WidgetCard } from "./widget-card";
 import { WidgetDrawer } from "./widget-drawer";
 import "./dashboard.css";
@@ -133,8 +134,7 @@ export function DashboardView({
     const result = extraSummaryQueries[index]?.data;
     if (result) summaries[days] = result;
   });
-  const summaryLoading =
-    (loading || extraSummaryQueries.some((q) => q.isLoading)) && !error;
+  const summaryLoading = (loading || extraSummaryQueries.some((q) => q.isLoading)) && !error;
 
   const commitPlacement = useCallback(
     async (id: string, next: { gridX: number; gridY: number; width: number; height: number }) => {
@@ -155,15 +155,17 @@ export function DashboardView({
       setMutationError("");
       try {
         const updated = await updateDashboardWidget(id, next);
-        queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
-          current
-            ? {
-                ...current,
-                widgets: sortWidgets(
-                  current.widgets.map((item) => (item.id === updated.id ? updated : item)),
-                ),
-              }
-            : current,
+        queryClient.setQueryData<DashboardBootstrapPayload>(
+          ["dashboard", "bootstrap"],
+          (current) =>
+            current
+              ? {
+                  ...current,
+                  widgets: sortWidgets(
+                    current.widgets.map((item) => (item.id === updated.id ? updated : item)),
+                  ),
+                }
+              : current,
         );
       } catch (err) {
         if (previous) queryClient.setQueryData(["dashboard", "bootstrap"], previous);
@@ -306,20 +308,24 @@ export function DashboardView({
           height: input.height,
           ...(input.config ? { config: input.config } : {}),
         });
-        queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
-          current
-            ? {
-                ...current,
-                widgets: sortWidgets(
-                  current.widgets.map((item) => (item.id === updated.id ? updated : item)),
-                ),
-              }
-            : current,
+        queryClient.setQueryData<DashboardBootstrapPayload>(
+          ["dashboard", "bootstrap"],
+          (current) =>
+            current
+              ? {
+                  ...current,
+                  widgets: sortWidgets(
+                    current.widgets.map((item) => (item.id === updated.id ? updated : item)),
+                  ),
+                }
+              : current,
         );
       } else {
         const created = await createDashboardWidget(input);
-        queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
-          current ? { ...current, widgets: sortWidgets([...current.widgets, created]) } : current,
+        queryClient.setQueryData<DashboardBootstrapPayload>(
+          ["dashboard", "bootstrap"],
+          (current) =>
+            current ? { ...current, widgets: sortWidgets([...current.widgets, created]) } : current,
         );
       }
       setDrawer(null);
@@ -355,11 +361,12 @@ export function DashboardView({
   async function handleDeleteWidget(id: string) {
     if (mutationLock.current) return;
     mutationLock.current = true;
-    const previous = queryClient.getQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"]);
+    const previous = queryClient.getQueryData<DashboardBootstrapPayload>([
+      "dashboard",
+      "bootstrap",
+    ]);
     queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
-      current
-        ? { ...current, widgets: current.widgets.filter((item) => item.id !== id) }
-        : current,
+      current ? { ...current, widgets: current.widgets.filter((item) => item.id !== id) } : current,
     );
     setConfirmDeleteId(null);
     setMutationError("");
@@ -422,9 +429,9 @@ export function DashboardView({
 
       <section className="dashboard-kpi-strip" aria-label="Default key metrics">
         <Panel tone="neutral" className="dashboard-kpi-tile dashboard-kpi-tile--lime">
-          <span>7-day unique time</span>
+          <span>7-day unique activity</span>
           <strong>{weekSummary ? formatMinutes(weekSummary.uniqueMinutes) : "—"}</strong>
-          <small>Overlap excluded</small>
+          <small>Overlap and Night Sleep excluded</small>
         </Panel>
         <Panel tone="neutral" className="dashboard-kpi-tile">
           <span>7-day focus time</span>
@@ -521,6 +528,13 @@ export function DashboardView({
           </div>
         </div>
       )}
+
+      <WorkspaceReports
+        summary={weekSummary}
+        today={today}
+        timezone={timezone}
+        error={dashboardQuery.isError || extraSummaryQueries.some((q) => q.isError)}
+      />
 
       <WidgetDrawer
         key={drawer ? (drawer.type === "edit" ? drawer.widget.id : "create") : "closed"}

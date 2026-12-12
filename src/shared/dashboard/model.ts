@@ -53,7 +53,7 @@ export const WIDGET_CATALOG: Record<WidgetKey, WidgetMeta> = {
   "tracked-time": {
     key: "tracked-time",
     title: "Tracked time",
-    description: "Unique elapsed time, focus time, and overlap from recorded time blocks.",
+    description: "Unique elapsed activity, focus time, and overlap; excludes explicit Night Sleep.",
     href: "/daily-tracker",
     linkLabel: "Open Daily Tracker",
     tone: "ink",
@@ -67,7 +67,8 @@ export const WIDGET_CATALOG: Record<WidgetKey, WidgetMeta> = {
   "time-allocation": {
     key: "time-allocation",
     title: "Time allocation",
-    description: "Summed recorded duration by category from actual time blocks.",
+    description:
+      "Summed actual activity by category, excluding Night Sleep and its duration from shares.",
     href: "/daily-tracker",
     linkLabel: "Open Daily Tracker",
     tone: "neutral",
