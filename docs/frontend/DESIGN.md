@@ -63,7 +63,7 @@ All background ambient glows (`--ambient-a/b/c`), edge orbits, and Weekly Schedu
 | Module / Route                             | Key Pattern & Contract                                                                                                                                  |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Foundation** (`/foundation`)             | Public Design System Exhibition: live appearance studio + asymmetric 12-col Bento showcase of spectrum, orbits, and controls.                           |
-| **Dashboard** (`/dashboard`)               | Curated 12-column report bento followed by a customizable widget canvas and a widget builder with preview.                                              |
+| **Dashboard** (`/dashboard`)               | Customizable 12-column report bento with a complete default layout and a widget builder with preview.                                                   |
 | **Daily Tracker** (`/daily-tracker`)       | Actual `time_blocks` only (`uniqueMinutes` primary); 15-min drag create/move/resize; browser-local weekly-resetting timer & agenda checkmarks.          |
 | **Weekly Scheduler** (`/weekly-scheduler`) | 7 hanging pocket notes in dark spectrum tones with white text, independent scroll, fold/unfold, and full-day frosted dialog.                            |
 | **Project Tracker** (`/projects`)          | Hero card above board selector; optimistic drag-anywhere Kanban cards + serialized background queue (`0ms` live KPI updates).                           |
@@ -79,7 +79,7 @@ All background ambient glows (`--ambient-a/b/c`), edge orbits, and Weekly Schedu
 
 ## Report bento layout (13 December 2026)
 
-- Dashboard now uses one canvas for predefined and custom widget configurations. A blank canvas shows a starter preview, and users can save the starter set or add just the missing starter reports. The editor separates source, compatible measures and charts, exact calculations, preview and placement. Desktop pointer drag or resize snaps to matching grid tracks. Editing row, column, width and height provides the same result without dragging. Tablet and mobile reflow preserve the order of saved coordinates.
+- Dashboard uses one canvas for default and custom widgets. A fresh canvas previews 11 editable report presets, with separate charts for daily routine and habit tracking. Users can save the full default dashboard or add missing reports to an existing canvas. The editor shows each source, compatible measures and charts, calculations, preview and placement. Desktop drag or resize snaps to grid tracks. Row, column, width and height controls offer the same placement options. Tablet and mobile reflow preserve the order of saved coordinates.
 - Editor research: [Google Sheets chart setup](https://support.google.com/docs/answer/63824?hl=en), [Grafana panel editor](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/panel-editor-overview/), and [Grafana custom dashboard layout](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/create-dashboard/).
 
 - Keep reading order in the DOM and place cards in the same order on the grid. Start cards at the top of the row and let each card use its content height. Use the saved density tokens for card padding and grid gap. Small screens stack cards.

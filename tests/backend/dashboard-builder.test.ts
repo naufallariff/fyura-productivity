@@ -11,7 +11,7 @@ import { buildWidgetReport } from "@/shared/dashboard/report-data";
 import { summarizeRoutine } from "@/shared/dashboard/routine";
 
 it("offers a starter widget for every report and keeps existing placements intact", () => {
-  expect(DEFAULT_DASHBOARD_LAYOUT.map((widget) => widget.widgetKey).toSorted()).toEqual(
+  expect([...new Set(DEFAULT_DASHBOARD_LAYOUT.map((widget) => widget.widgetKey))].sort()).toEqual(
     [...WIDGET_KEYS].sort(),
   );
   expect(DEFAULT_DASHBOARD_LAYOUT.map((widget) => widget.widgetKey)).toContain("finance-cashflow");
@@ -35,6 +35,70 @@ it("offers a starter widget for every report and keeps existing placements intac
     ),
   ).toBe(true);
   expect(existing[0]?.config.days).toBe(30);
+});
+
+it("covers two routine measures and fills every row of the curated canvas", () => {
+  expect(
+    DEFAULT_DASHBOARD_LAYOUT.filter((widget) => widget.widgetKey === "daily-routine").map(
+      (widget) => [widget.config?.metric, widget.config?.chart],
+    ),
+  ).toEqual([
+    ["weekdays", "line"],
+    ["habits", "bars"],
+  ]);
+  expect(DEFAULT_DASHBOARD_LAYOUT.every((widget) => widgetsCreate.safeParse(widget).success)).toBe(
+    true,
+  );
+
+  const cells = new Set<string>();
+  let height = 0;
+  for (const widget of DEFAULT_DASHBOARD_LAYOUT) {
+    height = Math.max(height, widget.gridY + widget.height);
+    for (let x = widget.gridX; x < widget.gridX + widget.width; x++) {
+      for (let y = widget.gridY; y < widget.gridY + widget.height; y++) {
+        cells.add(`${x}:${y}`);
+      }
+    }
+  }
+  expect(cells.size).toBe(height * 12);
+});
+
+it("adds only the missing routine measure and leaves existing custom widgets alone", () => {
+  const weekdays = {
+    id: "custom-routine",
+    widgetKey: "daily-routine" as const,
+    gridX: 1,
+    gridY: 0,
+    width: 6,
+    height: 2,
+    config: { title: "My routine" },
+  };
+  const habits = {
+    ...weekdays,
+    id: "custom-habits",
+    config: { metric: "habits" as const },
+  };
+  for (const [saved, missing] of [
+    [weekdays, "habits"],
+    [habits, "weekdays"],
+  ] as const) {
+    const added = defaultWidgetsToAdd([saved]);
+    expect(
+      added
+        .filter((widget) => widget.widgetKey === "daily-routine")
+        .map((widget) => widget.config?.metric),
+    ).toEqual([missing]);
+    expect(
+      defaultWidgetsToAdd([
+        saved,
+        ...added.map((widget, index) => ({
+          ...widget,
+          id: String(index),
+          config: widget.config ?? {},
+        })),
+      ]),
+    ).toEqual([]);
+  }
 });
 
 it("accepts persisted editor settings and prevents a share chart for signed cash flow", () => {

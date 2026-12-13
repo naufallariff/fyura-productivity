@@ -30,6 +30,7 @@ import {
   snapMovedWidget,
   snapResizedWidget,
   sortWidgets,
+  starterWidgetKey,
   widgetDateRange,
   widgetsOverlap,
   type DashboardWidget,
@@ -57,7 +58,7 @@ const BOOTSTRAP = ["dashboard", "bootstrap"] as const;
 const EMPTY: DashboardWidget[] = [];
 const STARTER: DashboardWidget[] = DEFAULT_DASHBOARD_LAYOUT.map((spec) => ({
   ...spec,
-  id: "preview-" + spec.widgetKey,
+  id: "preview-" + starterWidgetKey(spec),
   config: spec.config ?? {},
 }));
 
@@ -341,10 +342,10 @@ export function DashboardView({
       />
       <div className="dashboard-canvas-toolbar">
         <div>
-          <h2>{isStarter ? "Starter layout" : "Your canvas"}</h2>
+          <h2>{isStarter ? "Default dashboard" : "Your canvas"}</h2>
           <p>
             {isStarter
-              ? "Save the starter set or add a widget to start from scratch."
+              ? "Save all reports to edit, move, or resize them."
               : "Drag a handle to move. Use the edges to resize or open a widget's position controls."}
           </p>
         </div>
@@ -367,7 +368,9 @@ export function DashboardView({
           </IconButton>
           {!!missingStarter.length && (
             <Button variant="secondary" disabled={!data || busy} onClick={() => void addStarter()}>
-              {isStarter ? "Save starter layout" : "Add missing starter widgets"}
+              {isStarter
+                ? "Use default dashboard"
+                : `Add default reports (${missingStarter.length})`}
             </Button>
           )}
           <Button variant="primary" onClick={() => openDrawer()} disabled={!data || busy}>

@@ -95,3 +95,10 @@ Kontrak: setiap laporan Workspace yang tampil sebelumnya tersedia sebagai sumber
 - Browser fixture mengonfirmasi sepuluh sumber, pilihan tabel fokus dengan rumus, judul dan posisi yang tetap setelah reload, resize 5x2 ke 6x3, penolakan menimpa widget, serta layout 390px tanpa overflow. Fixture dihapus. Dashboard sesi nyata berhasil dibuka read-only tanpa mengubah layout pengguna.
 
 - Gate akhir: 121 tes lulus, typecheck dan production build lulus, lint 0 error dengan 3 warning bawaan. Hook pre-commit ekuivalen dijalankan melalui lint-staged lokal karena pnpm tidak tersedia. Codebase Memory MCP tidak tersedia di sesi ini.
+
+## Default Dashboard lengkap (aktif)
+
+Kontrak: layout awal menampilkan 11 kartu editable setelah disimpan, dengan laporan rutinitas per hari dan per kebiasaan yang terpisah. Satu aksi melengkapi layout lama tanpa menimpa posisi, konfigurasi, atau judul widget yang sudah ada. Kartu yang sengaja dihapus hanya ditambahkan kembali lewat aksi eksplisit. Desktop memakai seluruh lebar grid tanpa tabrakan. Periode dan sumber laporan mengikuti Widget Builder.
+
+- Default memprioritaskan arus kas dan portofolio, lalu produktivitas, aktivitas, tidur malam, kebiasaan, lamaran, proyek, dan catatan. Rutinitas lama tanpa pilihan pengukuran tetap dikenali sebagai laporan per hari. Tidak ada perubahan skema.
+- Verifikasi: 123 tes lulus, build dan TypeScript lulus, lint 0 error dan 3 warning lama. Orca dengan fixture sintetis menampilkan semua 11 kartu pada 1323 px. Aksi menyimpan menambahkan 11 kartu dengan kontrol konfigurasi. Pada 390 px kartu tersusun satu kolom tanpa overflow horizontal. Fixture dihapus.

@@ -260,45 +260,67 @@ export function widgetChart(
   return chart && isWidgetChartAllowed(key, chart, metric) ? chart : WIDGET_CATALOG[key].charts[0]!;
 }
 
-const STARTER_POSITIONS: readonly [number, number][] = [
-  [0, 0],
-  [8, 0],
-  [0, 3],
-  [4, 3],
-  [0, 5],
-  [6, 5],
-  [0, 8],
-  [6, 8],
-  [0, 10],
-  [6, 10],
+function starterWidget(
+  widgetKey: WidgetKey,
+  [gridX, gridY, width, height]: [number, number, number, number],
+  config: DashboardWidgetConfig = {},
+): DashboardWidgetInput {
+  const meta = WIDGET_CATALOG[widgetKey];
+  return {
+    widgetKey,
+    gridX,
+    gridY,
+    width,
+    height,
+    config: {
+      chart: meta.charts[0],
+      ...(meta.supportsDays ? { days: meta.defaultDays } : {}),
+      ...(meta.supportsMonths ? { months: 6 } : {}),
+      ...config,
+    },
+  };
+}
+
+export const DEFAULT_DASHBOARD_LAYOUT: DashboardWidgetInput[] = [
+  starterWidget("finance-cashflow", [0, 0, 8, 3], { title: "Monthly cash flow" }),
+  starterWidget("portfolio", [8, 0, 4, 3]),
+  starterWidget("focus-share", [0, 3, 4, 2]),
+  starterWidget("tracked-time", [4, 3, 4, 2]),
+  starterWidget("daily-routine", [8, 3, 4, 2], {
+    title: "Daily routine",
+    metric: "weekdays",
+    chart: "line",
+  }),
+  starterWidget("time-allocation", [0, 5, 6, 3], { rowLimit: 5 }),
+  starterWidget("night-sleep", [6, 5, 6, 3], { rowLimit: 5 }),
+  starterWidget("daily-routine", [0, 8, 6, 2], {
+    title: "Habit tracking",
+    metric: "habits",
+    rowLimit: 3,
+  }),
+  starterWidget("job-pipeline", [6, 8, 6, 2], { rowLimit: 3 }),
+  starterWidget("project-progress", [0, 10, 6, 2]),
+  starterWidget("notes", [6, 10, 6, 2]),
 ];
-export const DEFAULT_DASHBOARD_LAYOUT: DashboardWidgetInput[] = WIDGET_KEYS.map(
-  (widgetKey, index) => {
-    const meta = WIDGET_CATALOG[widgetKey];
-    const [gridX, gridY] = STARTER_POSITIONS[index]!;
-    return {
-      widgetKey,
-      gridX,
-      gridY,
-      width: meta.defaultWidth,
-      height: meta.defaultHeight,
-      config: {
-        chart: meta.charts[0],
-        ...(meta.supportsDays ? { days: meta.defaultDays } : {}),
-        ...(meta.supportsMonths ? { months: 6 } : {}),
-      },
-    };
-  },
-);
+
+export function starterWidgetKey({ widgetKey, config }: DashboardWidgetInput) {
+  return widgetKey === "daily-routine"
+    ? `${widgetKey}:${config?.metric === "habits" ? "habits" : "weekdays"}`
+    : widgetKey;
+}
 
 export function defaultWidgetsToAdd(existing: readonly DashboardWidget[]): DashboardWidgetInput[] {
   if (!existing.length) return DEFAULT_DASHBOARD_LAYOUT;
   const occupied = [...existing];
-  const savedKeys = new Set(existing.map((widget) => widget.widgetKey));
-  return DEFAULT_DASHBOARD_LAYOUT.filter((widget) => !savedKeys.has(widget.widgetKey)).map(
+  const savedKeys = new Set(existing.map(starterWidgetKey));
+  return DEFAULT_DASHBOARD_LAYOUT.filter((widget) => !savedKeys.has(starterWidgetKey(widget))).map(
     (widget) => {
       const spec = { ...widget, ...findNextSlot(occupied, widget.width, widget.height) };
-      occupied.push({ ...spec, id: "starter-" + widget.widgetKey, config: spec.config ?? {} });
+      occupied.push({
+        ...spec,
+        id: "starter-" + starterWidgetKey(widget),
+        config: spec.config ?? {},
+      });
       return spec;
     },
   );
