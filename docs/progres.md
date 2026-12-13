@@ -2,6 +2,16 @@
 
 **Checkpoint:** 13 Desember 2026 (branch `fix/ui-taste-and-charts`).
 
+## MCP Productivity lokal — 13 Desember 2026
+
+Worktree `fyura-mcp` dari `origin/main` `92ecde1`. Kontrak/panduan: [mcp.md](mcp.md). Batch discovery/read kemudian mutation/retry memakai SDK resmi 1.32.2 (diperbarui dari 1.26.0 sesudah audit); discovery kontrak menyajikan schema input dan timezone akun. API existing menangani NextAuth/allowlist/origin/rate limit, validasi domain dan owner RLS. Tanpa bypass, migrasi, akses data owner atau pembacaan `.env.local`.
+
+Targeted RED → GREEN: 3 discovery/auth, 7 mutation/retry/timezone tambahan, 1 discovery kontrak; 15 tes MCP mencakup tujuh aksi, input negatif, respons penolakan dan child stdio. Fixture HTTP sintetis tidak membuktikan DB RLS nyata. Checkpoint final diperbarui setelah formatting. Build awal berhenti karena environment kosong; repeat memakai placeholder CI publik.
+
+Roadmap berikutnya: PostgreSQL disposable + dua akun sintetis untuk E2E NextAuth/RLS nyata (BLOCKED: executable/service/listener database/container tidak tersedia), kemudian verifikasi konfigurasi client privat dan expiry sesi. Tidak push, deploy atau PR. Ledger retry hanya lifetime proses; setelah restart wajib rekonsiliasi read. Konflik jadwal merupakan peringatan sesuai UI.
+
+Checkpoint final Windows / Node 26.15.0: `node node_modules/vitest/vitest.mjs run` PASS 138 tes/35 file; `node node_modules/typescript/bin/tsc --noEmit` PASS; `node node_modules/eslint/bin/eslint.js .` PASS 0 error/3 warning lama; `node node_modules/next/dist/bin/next build` PASS 52 halaman memakai placeholder CI publik (environment kosong pada percobaan pertama gagal validasi konfigurasi). Stdio child diuji dari direktori luar repo memakai path Windows file URL dan TSX_TSCONFIG_PATH. `pnpm audit --prod` tetap FAIL exit 1: 1 high + 4 moderate pada Sentry/glob/minimatch existing; seluruh advisori jalur MCP ditutup lewat SDK 1.32.2, cross-spawn 7.1.2 dan @hono/node-server 2.1.11. Dependency aplikasi lain tidak diubah. `git diff --check` PASS. E2E DB/NextAuth dua akun BLOCKED; UI/a11y/load N/A karena adapter lokal tanpa perubahan UI/endpoint publik. Codebase Memory MCP tidak tersedia; pointer Vault diperbarui tanpa detail proyek.
+
 ## 1. Status Produk & Verifikasi Terakhir
 
 Seluruh modul workspace sudah terimplementasi dan terhubung:

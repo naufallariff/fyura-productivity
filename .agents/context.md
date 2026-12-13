@@ -11,6 +11,8 @@ Tujuan: Fyura Workspace adalah ruang kerja personal modular untuk Dashboard, Pro
 
 ## Baca sesuai scope
 
+Integrasi AI lokal: [docs/mcp.md](../docs/mcp.md) mencatat adapter MCP stdio Productivity, koneksi privat, kontrak dan batas E2E akun/database lokal.
+
 Indeks awal: `README.md`, `AGENTS.md`, dan `docs/progres.md`. PRD/SRS/design/ADR/roadmap/state tetap internal proyek.
 Global: `C:/knowledge/Obsidian-Vault/01-global/agent-context/bootstrap.md`. Workflow: skill `atomic-delivery`.
 
