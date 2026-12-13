@@ -1,45 +1,62 @@
 # Fyura Workspace — Product Requirements
 
-## Release checkpoint — 30 November 2026
+**Checkpoint:** 13 December 2026. Branch `fix/ui-taste-and-charts` contains the current feature set. Release evidence and remaining checks are tracked in [Progress](progres.md).
 
-All v1 in-scope modules (Foundation, Weekly Scheduler, Daily Tracker, Project Tracker, Job Tracker, Dashboard) are implemented on local branch `refactor/v2-ui-architecture`. Do not deploy the older `main` branch.
+## 1. Product goals
 
-- **Verified:** 71 offline unit/contract tests (`vitest run`), `tsc --noEmit`, `eslint .`, `next build` (21 routes), `pnpm db:migrate` (`0000`–`0007` applied), and anonymous `/dashboard` redirect to `/login`.
-- **Remaining before Vercel production:** authenticated browser verification across all modules, live two-user RLS/CRUD check, full secret/dependency audit on public GitHub history, and Vercel preview deployment. Do not push without owner authorization.
+Fyura is an allowlisted personal workspace for managing routines, projects, applications, finances, and notes. It brings reports into one customizable dashboard and gives each module its own workspace for managing records. Use the account timezone for local reporting dates, label each report's scope and calculation, and show useful loading, empty, and unavailable states.
 
-## 1. Product overview & principles
+## 2. Dashboard
 
-Fyura is a personal, single-user workspace for productivity, projects, career tracking, and personal settings.
+| Default report       | Source and calculation                                                                                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monthly cash flow    | Synced finance ledger. Monthly inflow, outflow, and net (inflow minus outflow) over the latest six recorded months by default. Net worth uses the all-records snapshot. |
+| Portfolio allocation | Synced holdings and market prices, which may be cached. Each asset class is a share of total market value.                                                              |
+| Productivity         | Unique focus minutes divided by unique activity minutes.                                                                                                                |
+| Tracked time         | Unique and summed activity time, with focus and overlap shown separately.                                                                                               |
+| Daily routine        | Completed agenda checks per day for the current week, through today on this browser.                                                                                    |
+| Time allocation      | Recorded activity duration by category divided by all recorded activity duration, including overlaps.                                                                   |
+| Night Sleep          | Unique sleep minutes, recorded start and wake times, session duration, and record completeness.                                                                         |
+| Habit tracking       | Current-week agenda completion grouped by habit, using checks and planned entries through today on this browser.                                                        |
+| Job pipeline         | Current non-archived applications by stage and follow-ups due.                                                                                                          |
+| Project progress     | Active projects and the share of non-archived tasks in Done columns of active projects.                                                                                 |
+| Notes                | Current active and archived notes plus configured category count.                                                                                                       |
 
-- Keep modules cohesive and independently changeable; separate domain rules, persistence, transport, and presentation.
-- Preserve existing auth, origin, rate-limit, and RLS security contracts; never bypass authentication or invent sample/productivity-score metrics.
-- Apply Apple-clean hierarchy, vivid coordinated color, frosted glass, native select/search patterns, keyboard accessibility, and reduced-motion safety ([DESIGN.md](frontend/DESIGN.md), [Product persona](product-persona.md)).
+- A blank canvas previews the 11-card bento. **Use default dashboard** saves it. **Add default reports** adds missing presets without replacing saved widgets. Routine and habit tracking are distinct presets from the same source.
+- Widget Builder lets the owner choose a supported source, measure, chart, title, period, row limit, and position or size. It explains the calculation and previews the result. Reports link to their source module.
+- Desktop supports moving by handle and resizing from eight edges or corners, with collision checks. Numeric placement controls work without dragging. Tablet and phone layouts reflow in saved reading order.
+- Time reports default to seven calendar days through today. Activity metrics exclude Night Sleep. A block whose activity or category is explicitly named `Night Sleep` is classified as sleep after case and whitespace normalization. Rest and naps remain activity unless explicitly labeled Night Sleep. Session minutes are clipped to the reporting window and elapsed time, including intervals across midnight. Record completeness tracks available interval data. Subjective sleep quality is unavailable.
+- Gmail, Calendar, and Private Room stay in their own modules. Opening the dashboard reads existing report data and leaves sync and widget persistence to explicit actions.
 
-## 2. Scope
+## 3. Module requirements
 
-### In-scope (implemented)
+| Module                                     | Current behavior                                                                                                                                                                                                              |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account, Profile, Settings, and Foundation | Google OAuth and email allowlist, rolling 30-day session, private 256px WebP avatar, appearance and report-density settings, reporting timezone preview, and a public component studio with synthetic examples.               |
+| Weekly Scheduler                           | Recurring weekday entries, optional categories, midnight crossing, and non-blocking overlap warnings. The template applies each week.                                                                                         |
+| Daily Tracker                              | Enter actual time blocks, edit on a 15-minute grid, manage categories, and browse history with continuous scroll. Agenda checks and focus timer state reset Monday at 00:00 in the account timezone and remain browser-local. |
+| Project Tracker                            | Board and list views, explicit standard or empty board setup, checklists, labels, archive, and optimistic moves. Column `isDone` determines completion.                                                                       |
+| Job Tracker                                | Configurable stages, relaxed optional fields, dated status and follow-up events, and continuous scrolling in the follow-up queue and application history. Unsafe URL schemes are rejected.                                    |
+| Personal Finance                           | Executive position and balances, portfolio and market views, cash flow and debt, and a filterable ledger. Charts use synced records and expose period and snapshot scope.                                                     |
+| Notes                                      | Category-organized sticky notes with Markdown editing, preview, wiki-links, backlinks, graph, and archive.                                                                                                                    |
+| Private Room                               | Separate passcode boundary. Users can add, edit, and delete daily check-ins and track 7-, 14-, or 30-day trends.                                                                                                              |
+| Google Workspace                           | Opt-in Gmail and Calendar connections. Calendar supports timed events and exposes dates with all-day events through the Day/Week header and other views.                                                                      |
 
-- **User, profile & preferences:** Google OAuth + `ALLOWED_EMAILS` allowlist, 30-day rolling JWT session (`updateAge: 86400`), structured `user_preferences`, and private circular 256px WebP profile photo (≤64 KiB server-reencoded, metadata stripped, excluded from profile JSON).
-- **Weekly Scheduler (`/weekly-scheduler`):** Recurring weekday entries (`1`–`7`) with independent local times, midnight crossing (`endDayOffset`), optional category, non-blocking overlap warnings, and 7 dark pocket-note cards with fold/unfold and full-day dialog. No date-specific exceptions.
-- **Daily Tracker (`/daily-tracker`):** Persists **time blocks only** (no activity status; ongoing future end allowed; future-only rejected). Primary metric is **unique elapsed time** (`uniqueMinutes`); summed duration and overlap are secondary. Includes 15-min drag create/move/resize, category quick-add/manager, and browser-only weekly-resetting (Monday 00:00 user timezone) agenda checkmarks and focus timer—neither writes to DB or affects time metrics.
-- **Project Tracker (`/projects`):** Board/list views, explicit standard (`Backlog` / `In progress` / `Review` / `Done`) or empty creation (never auto-seeded), task checklists, project labels, search/filter/archive, and optimistic drag-and-drop with live KPIs. Completion derives from column `isDone`.
-- **Job Tracker (`/jobs`):** Manual application records (`job_applications`), editable vocabulary (`job_statuses`), and dated timeline (`job_application_events`). Relaxed optional form/schema (empty `company`/`role`/`status` default to `"-"`; URL fields accept blank/relaxed text while rejecting dangerous schemes). Confirmation dialog with effective date/time for status changes and performed follow-ups.
-- **Dashboard (`/dashboard`):** Default KPI strip + asymmetric 12-column Bento Grid with drag-anywhere move, 8-edge resize, and a right-side Widget Builder Drawer with live mini preview for `tracked-time`, `time-allocation`, `project-progress`, and `job-pipeline` (no auto-seeding on load).
+### Private Room check-ins and calculations
 
-### Out of scope (“coming soon”)
+- **Clean day** records a day without a slip. **Resisted** records urges that were resisted. **Slip** records occurrences of the tracked behavior. Resisted and slip entries can store 1–999 occurrences in a single entry, with optional local occurrence time and intensity. Older entries count as one and preserve an unknown occurrence time.
+- A day with any slip is a slip day. A recorded day with resisted urges and zero slips counts toward days without a slip. Days with no entries stay unclassified and leave the denominator.
+- The rolling rate divides recorded days without a slip by recorded days in a seven-day window. The period comparison separately shows how often slips occur per recorded day and how many occur per slip day. Relative change requires a nonzero prior rate. The 3D brain view is illustrative and does not report medical recovery.
 
-Deferred with no active API or widget: **Personal finance**, **Personal notes / learning / tadabur**, **Private space**, and **Google Workspace (Gmail/Calendar)**.
+## 4. Verification and release
 
-## 3. Delivery status
+- GitHub CI passed lint, TypeScript, 123 offline tests, and the production build for the Dashboard default update. The 11-card layout and its save interaction were verified in the browser with synthetic data, including one-column reflow at 390 px.
+- The configured application database has 13 Drizzle migrations through `0012`. That receipt covers the verified migration target. Check each deployment environment separately.
+- Release verification still needs an authenticated preview smoke test of Google OAuth and connected modules and a fresh cross-owner CRUD/RLS check against the intended test deployment.
 
-| Area             | State                                                                  | Remaining                                      |
-| ---------------- | ---------------------------------------------------------------------- | ---------------------------------------------- |
-| Backend / schema | 16 tables + RLS/triggers; migrations `0000`–`0007` applied via Drizzle | Live two-user RLS/CRUD & index workload check  |
-| Foundation       | `/login`, `/settings`, `/profile`, `/foundation` studio complete       | Real-session OAuth & photo save verification   |
-| Weekly / Daily   | Pocket notes & time-block tracker complete                             | Optional authenticated browser re-verification |
-| Project / Job    | Optimistic board & relaxed job tracker + `0007` applied                | Authenticated browser write verification       |
-| Dashboard        | KPI strip, 12-col bento drag/resize & right builder drawer complete    | Authenticated browser & Vercel preview check   |
+## 5. References
 
-## 4. Reference index
-
-- [AGENTS.md](../AGENTS.md) · [Progres](progres.md) · [Product persona](product-persona.md) · [DESIGN.md](frontend/DESIGN.md) · [Backend handbook](backend/README.md) · `src/server/db/schema.ts` · `drizzle/` · `docs/archive/`
+- [Progress and release evidence](progres.md)
+- [Frontend design](frontend/DESIGN.md) and [Product persona](product-persona.md)
+- [Backend handbook](backend/README.md) and [Architecture evaluation](evaluasi-dan-rekomendasi.md)
+- [Historical references](archive/)

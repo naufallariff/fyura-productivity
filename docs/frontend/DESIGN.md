@@ -60,15 +60,19 @@ All background ambient glows (`--ambient-a/b/c`), edge orbits, and Weekly Schedu
 
 ## 5. Layout & Module Patterns
 
-| Module / Route                             | Key Pattern & Contract                                                                                                                                  |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Foundation** (`/foundation`)             | Public Design System Exhibition: live appearance studio + asymmetric 12-col Bento showcase of spectrum, orbits, and controls.                           |
-| **Dashboard** (`/dashboard`)               | Customizable 12-column report bento with a complete default layout and a widget builder with preview.                                                   |
-| **Daily Tracker** (`/daily-tracker`)       | Actual `time_blocks` only (`uniqueMinutes` primary); 15-min drag create/move/resize; browser-local weekly-resetting timer & agenda checkmarks.          |
-| **Weekly Scheduler** (`/weekly-scheduler`) | 7 hanging pocket notes in dark spectrum tones with white text, independent scroll, fold/unfold, and full-day frosted dialog.                            |
-| **Project Tracker** (`/projects`)          | Hero card above board selector; optimistic drag-anywhere Kanban cards + serialized background queue (`0ms` live KPI updates).                           |
-| **Job Tracker** (`/jobs`)                  | Table/board views; relaxed optional entry (`"-"` fallback, safe URI filtering); dated confirmation & follow-up timeline.                                |
-| **Profile** (`/profile`)                   | Single oversized circular avatar (`124px`) in black orbit hero + aqua `Account access` card with white text and adaptive dark/light personalize button. |
+| Module / Route                                 | Key Pattern & Contract                                                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Foundation** (`/foundation`)                 | Public Design System Exhibition: live appearance studio + asymmetric 12-col Bento showcase of spectrum, orbits, and controls.                           |
+| **Dashboard** (`/dashboard`)                   | Customizable 12-column report bento with a complete default layout and a widget builder with preview.                                                   |
+| **Daily Tracker** (`/daily-tracker`)           | Actual `time_blocks` only (`uniqueMinutes` primary); 15-min drag create/move/resize; browser-local weekly-resetting timer & agenda checkmarks.          |
+| **Weekly Scheduler** (`/weekly-scheduler`)     | 7 hanging pocket notes in dark spectrum tones with white text, independent scroll, fold/unfold, and full-day frosted dialog.                            |
+| **Project Tracker** (`/projects`)              | Hero card above board selector; optimistic drag-anywhere Kanban cards + serialized background queue (`0ms` live KPI updates).                           |
+| **Job Tracker** (`/jobs`)                      | Table/board views; relaxed optional entry (`"-"` fallback, safe URI filtering); dated confirmation & follow-up timeline.                                |
+| **Profile** (`/profile`)                       | Single oversized circular avatar (`124px`) in black orbit hero + aqua `Account access` card with white text and adaptive dark/light personalize button. |
+| **Personal Finance** (`/finance/*`)            | Cash-flow trends, allocation, and comparison bars in bento cards. Keep long ranked lists in details and give balances and debts room to scan.           |
+| **Private Room** (`/private-room`)             | Filterable habit bento with signed counts, recorded-day coverage, period comparison, and a continuously scrolling edit history.                         |
+| **Notes** (`/notes`)                           | Category-colored note grid, focused editor dialog, and separate graph view.                                                                             |
+| **Gmail and Calendar** (`/email`, `/calendar`) | Connected operational views. Calendar Day/Week keeps event controls aligned in one scrollport.                                                          |
 
 ---
 
@@ -84,6 +88,7 @@ All background ambient glows (`--ambient-a/b/c`), edge orbits, and Weekly Schedu
 
 - Keep reading order in the DOM and place cards in the same order on the grid. Start cards at the top of the row and let each card use its content height. Use the saved density tokens for card padding and grid gap. Small screens stack cards.
 - Keep the first screen readable. Use a few ranked rows at the same scale as the complete data, and open the full list in a dialog so adjacent cards stay put. Place longer groups that benefit from horizontal scanning, such as wallet balances and debts, on their own grid row.
+- Daily time-block history, Job follow-up and application history, and Private Room history start with five entries and reveal more during scrolling. Keep row actions available as the history grows.
 - The Calendar Day/Week time grid begins directly under the date header. A header count on dates with all-day events opens their list. Event editing and the Month and Schedule views keep the original event type.
 - Settings previews report density. Profile previews dates in the selected reporting time zone and shows the weekly reset rule. Foundation Studio provides a synthetic chart and detail dialog with its own density toggle.
 

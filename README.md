@@ -2,7 +2,7 @@
 
 # Fyura Workspace
 
-**A calm, expressive personal workspace for your days, rhythm, projects, and career pipeline.**
+**A personal workspace for routines, projects, job applications, finances, and notes.**
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.4-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -23,16 +23,20 @@
 
 ## Modules
 
-| Module                   | Route                                  | Highlights                                                                                                                                                      |
-| :----------------------- | :------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard**            | `/dashboard`                           | Default 4-tile KPI strip, 12-column Bento canvas (drag anywhere, 8-edge resize), and right-side Widget Builder Drawer with live mini preview.                   |
-| **Daily Tracker**        | `/daily-tracker`                       | Time-block logging with `uniqueMinutes` primary metric (overlapping intervals never double-counted), 15-min drag edit, and weekly-resetting local timer/agenda. |
-| **Weekly Scheduler**     | `/weekly-scheduler`                    | Seven dark-spectrum hanging pocket notes with independent scroll, fold/unfold, full-day frosted dialog, and non-blocking overlap warnings.                      |
-| **Project Tracker**      | `/projects`                            | Kanban board & list views, explicit board initialization, checklists, labels, and optimistic drag-and-drop with `0ms` live KPI updates.                         |
-| **Job Tracker**          | `/jobs`                                | Table & board pipeline, configurable stages, relaxed optional entry (`"-"` fallback, safe URI filtering), dated confirmations, and follow-up timeline.          |
-| **Foundation & Account** | `/foundation`, `/profile`, `/settings` | Public Design System exhibition (`/foundation`), appearance customization, and private 256px WebP profile avatar.                                               |
+| Module                   | Route                                                                      | Highlights                                                                                                                          |
+| :----------------------- | :------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**            | `/dashboard`                                                               | 11 default reports on a responsive bento canvas. Widget Builder configures sources, charts, measures, periods, and placement.       |
+| **Daily Tracker**        | `/daily-tracker`                                                           | Actual time blocks, 15-minute drag editing, separate Night Sleep reporting, and browser-local weekly agenda checks and focus timer. |
+| **Weekly Scheduler**     | `/weekly-scheduler`                                                        | Recurring weekday plans with full-day views, overnight entries, and non-blocking overlap warnings.                                  |
+| **Project Tracker**      | `/projects`                                                                | Kanban and list views, explicit board setup, checklists, labels, and completion based on Done columns.                              |
+| **Job Tracker**          | `/jobs`                                                                    | Configurable pipeline, dated application history, and a rolling follow-up queue.                                                    |
+| **Personal Finance**     | `/finance`, `/finance/portfolio`, `/finance/cashflow`, `/finance/explorer` | Financial position, portfolio allocation, monthly cash flow and debt charts, and filterable synced ledger.                          |
+| **Notes**                | `/notes`                                                                   | Category-organized Markdown notes with backlinks, graph, and archive.                                                               |
+| **Private Room**         | `/private-room`                                                            | Passcode-protected editable habit logs, occurrence counts, and filterable trends.                                                   |
+| **Google Workspace**     | `/email`, `/calendar`                                                      | Connected Gmail and Calendar views with event editing, scheduling, and access to all-day events.                                    |
+| **Foundation & Account** | `/foundation`, `/profile`, `/settings`                                     | Public component studio, private profile photo and reporting timezone, and appearance and density preferences.                      |
 
-> **Deferred (“Coming Soon”):** Personal Finance, Personal Notes / Learning / Tadabur, Private Room, and Google Workspace integrations have no active endpoints or widgets in v1.
+On an empty dashboard, choose **Use default dashboard** to save the 11-card layout. On an existing dashboard, **Add default reports** fills in missing reports while preserving saved widgets. Configure cards individually or add a new widget to build your own view.
 
 ---
 
@@ -51,11 +55,11 @@ src/
     modules/           Cohesive domain services, rules, metrics, and repositories
   shared/              Framework-free domain helpers and appearance contracts
   styles/              Tokenized spectrum CSS (tokens, surfaces, controls, responsive)
-drizzle/               Append-only PostgreSQL migrations (0000–0007)
+drizzle/               Append-only PostgreSQL migrations (0000–0012)
 ```
 
 - **Public vs. Protected Boundary:** Only `/login`, `/foundation`, `/api/health`, `/api/auth/*`, and `/icon.svg` are public. All workspace pages enforce `requireAccount()`, and `/api/v1/*` routes enforce allowlisted session, exact `Origin` matching on writes, and per-user rate limits.
-- **Database Isolation:** Runtime queries execute as the restricted `app_runtime` role inside `withUser()` transactions setting transaction-local `app.user_id` for PostgreSQL Row-Level Security (`FORCE ROW LEVEL SECURITY` on all 15 feature tables).
+- **Database Isolation:** Runtime queries execute as the restricted `app_runtime` role. User-owned features use `withUser()` transactions and transaction-local `app.user_id` for PostgreSQL Row-Level Security. The [backend handbook](docs/backend/README.md#data-and-security-boundaries) describes the account and infrastructure boundaries.
 
 ---
 
@@ -68,6 +72,8 @@ drizzle/               Append-only PostgreSQL migrations (0000–0007)
    ```
 
 2. **Configure environment variables** using `.env.example` as a reference (`APP_URL`, `DATABASE_URL`, `DATABASE_URL_MIGRATE`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ALLOWED_EMAILS`). Set the Google OAuth callback to `APP_URL/api/auth/callback/google`. Never commit `.env.local`.
+
+   For connected Calendar, Gmail, or Sheets, configure the Google connection callback at `APP_URL/api/v1/google/callback` and set `ENCRYPTION_KEY` and `ENCRYPTION_KEY_VERSION`. Configure `PRIVATE_PIN_PEPPER` for Private Room. See [the environment template](.env.example) for the contract.
 
 3. **Apply migrations & start dev server:**
 
@@ -99,4 +105,5 @@ All schema, constraint, grant, and policy changes use append-only Drizzle migrat
 - [Product Requirements (PRD)](docs/product-requirement-document.md)
 - [Product Persona & Visual Preferences](docs/product-persona.md)
 - [Progress, Evaluation & Release Plan](docs/progres.md)
+- [Architecture Evaluation & Follow-up](docs/evaluasi-dan-rekomendasi.md)
 - [Agent Guide](AGENTS.md)

@@ -1,11 +1,11 @@
 # Fyura Workspace — Agent Guide
 
-## Project state & checkpoint (30 November 2026)
+## Project state & checkpoint (13 December 2026)
 
-Fyura is a personal, modular Next.js App Router + TypeScript + PostgreSQL + Drizzle workspace. All v1 in-scope modules are implemented on branch `refactor/v2-ui-architecture`: Foundation (`/login`, `/settings`, `/profile`, `/foundation`), Weekly Scheduler (`/weekly-scheduler`), Daily Tracker (`/daily-tracker`), Project Tracker (`/projects`), Job Tracker (`/jobs`), and Dashboard (`/dashboard`). Finance, personal notes/learning, private room, and Google Workspace are “coming soon” and out of scope.
+Fyura is a personal Next.js App Router, TypeScript, PostgreSQL, and Drizzle workspace. The active scope includes Foundation and Account, Dashboard, Weekly Scheduler, Daily Tracker, Project Tracker, Job Tracker, Personal Finance, Notes, Private Room, Gmail, and Calendar. See the PRD for scope and behavior. The current release branch is `fix/ui-taste-and-charts`.
 
-- **Latest verified receipts:** `pnpm test` (71/71 offline tests), `pnpm typecheck`, `pnpm lint`, `pnpm build` (21 routes), `pnpm db:migrate` (`0000`–`0007`), anonymous `/dashboard` redirect to `/login`, and Codebase Memory MCP refresh.
-- **Open before Vercel production:** authenticated Google OAuth/browser verification across modules, live two-user RLS/CRUD smoke check, full GitHub public-history secret/dependency audit, and Vercel preview deployment. Do not deploy older `main`; do not push without owner authorization.
+- **Latest verified receipts:** 123 offline tests, TypeScript, lint, and build passed in GitHub CI. The configured migration target was verified through `0012`. See progress for browser evidence.
+- **Open release checks:** authenticated Google OAuth and connected-module preview smoke, fresh two-user RLS/CRUD verification, and deployment configuration verification. Push and deploy only with owner authorization.
 
 Start new sessions by reading [docs/progres.md](docs/progres.md) and the owning docs below, then re-check `git status` and actual source.
 
@@ -23,8 +23,8 @@ Start new sessions by reading [docs/progres.md](docs/progres.md) and the owning 
 
 - **Secrets & DB:** Never read, print, or modify `.env.local`. Never reset/reseed the database or edit already-applied migrations. All schema, grant, function, and policy changes must be **append-only Drizzle migrations** applied via `pnpm db:migrate`. Supabase MCP (when available) is strictly read-only. Never introduce an auth bypass or use real owner data as a test fixture.
 - **Git & local artifacts:** Preserve unrelated user changes. Never commit `ui-references/` or `test-results/`. Do not push without explicit authorization.
-- **Data semantics:** Only `time_blocks` represent actual activity (`uniqueMinutes` is primary; overlaps are not double-counted). Browser-local agenda checkmarks and focus timers reset Mondays at 00:00 in user timezone and never feed metrics or DB writes. Weekly Scheduler has no date-specific exceptions. Project completion derives from `project_columns.is_done`. Job Tracker uses relaxed optional inputs (`"-"` fallback) while rejecting unsafe URI schemes.
+- **Data semantics:** Only `time_blocks` represent actual activity. Unique minutes merge overlaps and exclude Night Sleep, which is reported separately. Browser-local agenda checkmarks feed routine and habit reports only. Checkmarks and focus timer state reset Mondays at 00:00 in the user's timezone and stay out of the database and activity metrics. Weekly Scheduler has no date-specific exceptions. Project completion derives from `project_columns.is_done`. Job Tracker uses relaxed optional inputs (`"-"` fallback) while rejecting unsafe URI schemes.
 - **UI contracts:** Full-width desktop, 65–80% neutral/frosted glass, deliberate dark mode, white text on dark tones (`#3B5808`, `#C51B62`, `#09646B`, `#5232C9`, `#1746B5`, `#9E3E0B`, `#3F2A6E`), floating shadow controls without permanent borders, opaque frosted overlays/drawers, transparent navbar, and shared `Input`/`Field`/`Select`. Logo is `src/app/icon.svg` (three-petal flow symbol, not an F).
 - **Architecture:** All app source lives under `src/` (`app/`, `client/`, `components/`, `styles/`, `server/`, `shared/`, `types/`). Keep pure domain rules in `shared/` or `server/modules/*/rules.ts`, persistence in repositories with `withUser()` transaction-local `app.user_id` RLS, and auth/origin/rate-limit checks in `src/server/http/handler.ts`.
-- **Closeout order:** Update owning docs (`docs/progres.md`, PRD, handbook/AGENTS as needed) → scoped local commit without push → refresh Codebase Memory MCP index and report actual gaps honestly.
+- **Closeout order:** Update owning docs, commit the scoped change, and refresh Codebase Memory MCP if available. Push or open a PR when the owner requests it.
 - **Communication:** Keep final replies short, simple, and summarized clearly.

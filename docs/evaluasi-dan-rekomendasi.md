@@ -1,7 +1,8 @@
 # Fyura — Evaluasi, Kritik & Rekomendasi Arsitektur
 
-**Tanggal:** 11 Desember 2026  
-**Branch acuan:** `fix/ui-taste-and-charts` (commit `55d5279`)
+**Checkpoint:** 13 Desember 2026
+
+**Branch acuan:** `fix/ui-taste-and-charts` (fitur sampai commit `27cc930`)
 
 ---
 
@@ -11,25 +12,25 @@
    - Workspace menggabungkan **Google Keep** (sticky notes), **Notion** (`/` slash commands), **Obsidian** (`[[wiki-links]]` + graph view), **Google Calendar**, **Gmail**, **Trello/Linear** (Kanban), **Google Sheets** (filter popover), dan **IFRS Accounting Terminal**.
    - **Dampak:** Beban kognitif pengguna meningkat dan fitur spesialis (seperti Graph View atau Rich Markdown) berisiko terasa setengah matang dibanding aplikasi aslinya bila tidak dirawat intensif.
 
-2. **Hero Banner Besar Mengurangi Ruang Data Above-the-Fold**
-   - Hampir seluruh halaman operasional (`/dashboard`, `/notes`, `/email`, `/finance`, `/jobs`) memakai Hero Orbit Banner ~180–220px di atas fold, sehingga pengguna harus scroll terlebih dahulu untuk melihat chart, tabel, atau email.
+2. **Akses cepat ke data utama**
+   - Dashboard memakai heading ringkas dan satu canvas laporan. Finance memakai bento chart dan dialog rincian. Ukur posisi data pertama saat mengevaluasi halaman operasional lain yang masih memakai banner.
 
 3. **Kepadatan Kolom pada Viewport 1280px**
-   - Saat sidebar terbuka (`244px`), tabel padat (Job Tracker, Finance Explorer) dan kartu Bento 3-kolom (`Job pipeline`) memiliki ruang horizontal yang sempit.
+   - Job Tracker dan Finance Explorer masih perlu pengujian dengan data panjang saat sidebar terbuka. Dashboard menata ulang posisi tersimpan di layar sempit dan lulus pengujian fixture tanpa overflow pada 390 px.
 
 4. **Infinite Scroll Tanpa Filter Rentang Tanggal**
-   - Menghapus paginasi pada Gmail dan Finance Explorer membuat browsing terasa cepat, tetapi untuk audit transaksi lama (mis. 6 bulan lalu), infinite scroll 10 baris/batch kurang efisien tanpa filter *date range* cepat di atas tabel.
+   - Continuous scroll membantu menelusuri daftar terbaru. Audit ledger lama tetap bergantung pada filter dan pengurutan. Verifikasi kebutuhan preset periode dengan contoh pencarian transaksi historis.
 
 ---
 
 ## 2. Evaluasi Teknis & Kekurangan Implementasi
 
 1. **Test Coverage Dominan Unit/Logic, Belum UI/E2E**
-   - `109/109` tes `vitest` menguji parser, model domain, dan kontrak backend. Interaksi UI (`<DataTable>` filter popover, drag time-blocking Calendar, modal sticky notes, `IntersectionObserver`) belum tercakup tes E2E otomatis.
+   - 123 tes offline mencakup parser, model, dan kontrak backend. Fixture browser memeriksa beberapa alur UI, termasuk preset Dashboard, drag/resize, dan riwayat. Cakupan E2E produksi dan round trip OAuth masih terbuka.
 2. **Notes Editor Berbasis Textarea + Preview**
-   - Toolbar dan `/` slash commands menyisipkan sintaks Markdown ke `<textarea>` lalu dirender di tab `Preview` (cepat dan stabil, namun belum WYSIWYG *inline block*). `NotesGraphView` memakai layout radial statis tanpa *zoom/pan* atau simulasi fisika (*force-directed*).
+   - Toolbar dan `/` slash commands menyisipkan sintaks Markdown ke `<textarea>` lalu dirender di tab `Preview` (cepat dan stabil, namun belum WYSIWYG _inline block_). `NotesGraphView` memakai layout radial statis tanpa _zoom/pan_ atau simulasi fisika (_force-directed_).
 3. **DataTable Belum Memakai DOM Virtualization**
-   - `<DataTable>` sudah membatasi pemuatan awal ke 10 baris/batch (*progressive infinite scroll*), namun seluruh baris yang sudah dimuat tetap berada di DOM (belum memakai `@tanstack/react-virtual`).
+   - `<DataTable>` merender baris secara bertahap. Job Tracker memakai batch lima baris. Baris yang sudah dirender tetap berada di DOM, jadi ukur biaya render pada daftar panjang sebelum menambah virtualisasi.
 4. **3 Warning ESLint Bawaan**
    - `@next/next/no-location-assign-relative-destination` pada `finance-view.tsx`, `calendar-view.tsx`, dan `email-view.tsx` untuk redirect OAuth.
 
@@ -37,7 +38,6 @@
 
 ## 3. Rekomendasi Prioritas Lanjutan
 
-1. **Kompres / Opsionalkan Hero Banner** di halaman operasional (`/dashboard`, `/finance/explorer`, `/email`, `/jobs`) agar chart dan tabel langsung tampil *above the fold*.
-2. **Tambahkan Filter Date-Range Cepat** (`7D`, `30D`, `This Month`, `Custom`) di atas `Multi-Ledger Explorer` untuk mempercepat audit transaksi.
-3. **Tambahkan `@tanstack/react-virtual`** pada `<DataTable>` bila jumlah baris yang di-scroll rutin melewati 200+ baris.
-4. **Uji Live End-to-End di Vercel Preview (`sin1`)** dengan login Google OAuth asli, lalu merge `fix/ui-taste-and-charts` → `main`.
+1. **Uji di preview yang dituju.** Konfirmasi OAuth, modul Google yang terhubung, konfigurasi database, dan isolasi akun fixture.
+2. **Verifikasi tabel padat dan ledger historis.** Gunakan data sintetis dengan label panjang dan beberapa bulan transaksi. Ukur keterbacaan, kemudahan mencari transaksi, dan biaya render saat daftar tumbuh.
+3. **Tambah cakupan E2E untuk alur kritis.** Prioritaskan simpan dan edit preset Dashboard, penanganan sumber gagal, dan perubahan jadwal Calendar.
