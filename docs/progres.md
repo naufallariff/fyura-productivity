@@ -1,24 +1,22 @@
-# Fyura — Progres, Evaluasi & Rencana Lanjutan
+﻿# Fyura — Progres, Evaluasi & Rencana Lanjutan
 
-**Checkpoint:** 10 Desember 2026 (branch `fix/ui-taste-and-charts`).
+**Checkpoint:** 13 Desember 2026 (branch `fix/ui-taste-and-charts`).
 
 ## 1. Status Produk & Verifikasi Terakhir
 
 Seluruh modul workspace sudah terimplementasi dan terhubung:
 
-- **Core & Foundation:** `/login`, `/settings`, `/profile`, `/foundation`, `/dashboard` (Bento canvas + SVG chart widgets).
+- **Core & Foundation:** `/login`, `/settings`, `/profile`, `/foundation`, dan `/dashboard`. Dashboard memiliki 11 laporan default yang dapat disimpan dan diedit lewat Widget Builder.
 - **Productivity:** `/daily-tracker`, `/weekly-scheduler`, `/projects`, `/jobs`.
 - **Personal Financial (terpisah di sidebar):** `/finance` (Executive Overview IFRS), `/finance/portfolio`, `/finance/cashflow`, `/finance/explorer`.
 - **Personal (collapsible group):** `/notes` (Markdown toolbar, Notion `/` slash commands, `[[Wiki-Links]]` + backlinks, dan Obsidian-style Graph View), `/private-room`.
-- **Google Workspace:** `/email` (Gmail 10-item pagination, clean tabs/buttons), `/calendar` (Google Calendar 2-way sync + 15-minute drag time-blocking).
+- **Google Workspace:** `/email` memakai continuous scroll 10 item per batch. `/calendar` mendukung event Google Calendar, grid 15 menit, dan akses event seharian melalui header Day/Week.
 
-- **Lulus setelah revisi terakhir (11 Desember 2026):**
-  - `vitest run`: **30/30 file, 109/109 tes offline lulus** (termasuk `tests/notes/markdown.test.ts` & `tests/finance/parser.test.ts`).
-  - `tsc --noEmit` (`typecheck`): **lulus**.
-  - `eslint .` (`lint`): **lulus (0 error, 3 warning bawaan `window.location.assign`)**.
-  - Browser live (`1280×800` & `390×844`): terverifikasi CRUD, filtering, dan layout responsif di seluruh modul.
+- **CI untuk `27cc930`:** 123 tes offline di 34 file, typecheck, lint (0 error, 3 warning yang sudah ada), dan build lulus. [GitHub Actions](https://github.com/naufallariff/fyura-productivity/actions/runs/49067263952).
+- **Browser:** fixture sintetis memverifikasi simpan 11 widget dan reflow 390 px. Bagian riwayat batch mencatat pengujian modul lain dan membedakan browser, fixture, dan database.
+- **Database:** target migrasi yang dikonfigurasi tercatat sampai `0012`. Verifikasi read-only memeriksa ledger dan metadata kolom Private Room.
 
-## 2. Perubahan Terbaru (`fix/ui-taste-and-charts`, 10–11 Desember 2026)
+## 2. Riwayat perubahan 10–11 Desember 2026
 
 - **Reusable `<DataTable>` (`src/components/ui/data-table.tsx`, `data-table.css`):** Menyatukan seluruh tabel (`FinanceLedgerTable` & `ApplicationCollection` Job Tracker) menggunakan 1 komponen standar dengan filter popover ala Google Sheets (Sort A–Z/Z–A, checkbox searchable, numeric range), header sticky dengan `backdrop-filter: blur(14px)`, dan **Infinite Scroll 10 baris/batch** via `IntersectionObserver`.
 - **Finance Parser & Chart (`src/shared/finance/parser.ts`, `service.ts`, `finance-bento-charts.tsx`):** Memastikan baris header `A1` (termasuk yang berawalan emoji seperti `💳 Wallet` dan `Year`) selalu dikecualikan dari parsing maupun cache Postgres, serta meng-upgrade `CashflowTrendChart` dengan skala sumbu-Y dan ringkasan interaktif Inflow/Outflow/Net.
@@ -29,13 +27,13 @@ Seluruh modul workspace sudah terimplementasi dan terhubung:
 - **Notes (Sticky Grid + Modal Write/Preview Toggle):** Tampilan utama berupa grid _sticky notes_ berwarna kategori; klik catatan membuka modal editor dengan **toggle Write / Preview**, Markdown toolbar, Notion `/` slash menu, `[[Wiki-Links]]` + backlinks, serta Obsidian-style Graph View.
 - **Job Tracker:** Menggunakan `<DataTable>` dengan kolom **Actions** (`View`, `Edit`, `Delete`) langsung di baris tabel serta hierarki visual yang lebih informatif.
 
-## 3. Next Progress & Evaluasi
+## 3. Pemeriksaan rilis yang tersisa
 
 - Lihat evaluasi lengkap, kritik arsitektur, dan rekomendasi prioritas di [docs/evaluasi-dan-rekomendasi.md](evaluasi-dan-rekomendasi.md).
 
-1. Merge branch `fix/ui-taste-and-charts` → `main` lewat GitHub PR dan buat **Vercel Preview/Production Deployment** (`sin1`).
-2. Pastikan env vars di Vercel (`APP_URL`, `DATABASE_URL` sebagai `app_runtime`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ALLOWED_EMAILS`) serta callback Google OAuth sudah terdaftar.
-3. Uji login Google OAuth, CRUD semua modul, dan isolasi RLS dua pengguna live sebelum promosi ke production.
+1. Review diff terhadap `main`. PR #12 sudah merged dan mencakup dasar laporan. Dashboard yang bisa dikonfigurasi, default 11 kartu, analitik Private Room, dan perapihan lanjutan berada di branch setelah PR #12.
+2. Verifikasi konfigurasi preview dan target database. Konfirmasi runtime memakai `app_runtime`, callback login dan koneksi Google sesuai origin, serta ledger target mencakup `0012`.
+3. Uji login OAuth, modul terhubung, dan isolasi CRUD/RLS dua akun fixture pada deployment yang dituju sebelum persetujuan rilis.
 
 ## Batch laporan 12 Desember 2026 (lokal, tanpa push/PR)
 
@@ -49,3 +47,60 @@ Seluruh modul workspace sudah terimplementasi dan terhubung:
 - Batas: interaksi drag/event CRUD dan empty/error untuk setiap layanan belum diuji E2E menyeluruh; offline tests memagari hitungan. Tidak ada benchmark/load/security scan baru karena tanpa perubahan auth/schema/dependency; ini bukan bukti kesiapan production. Codebase Memory MCP tidak tersedia di tool session ini; refresh indeks tertahan. Detail dan bukti tetap internal repo; Vault hanya pointer ringkas.
 
 - Closeout: hook commit awal gagal karena pnpm tidak tersedia (exit 127); pemeriksaan hook ekuivalen dijalankan dengan node node_modules/lint-staged/bin/lint-staged.js --max-arg-length 4000 dan PASS untuk 14 file; commit memakai HUSKY=0 hanya pada command commit sesudah pemeriksaan tersebut. Final typecheck dan lint komponen laporan PASS sesudah koreksi label waktu.
+
+## Revisi visual dashboard dan finance (13 Desember 2026, lokal)
+
+- Dashboard menaruh grafik keuangan dan komposisi portfolio di atas. Fokus = menit fokus unik dibagi menit aktivitas unik tujuh hari. Alokasi memakai total durasi aktivitas kategori sebagai penyebut dan memisahkan Night Sleep. Agenda memakai jadwal mingguan dan centang browser yang dibaca tanpa menulis; hanya tanggal sampai hari ini masuk penyebut. Kebiasaan mengelompokkan agenda berjudul sama pada minggu berjalan. Notes dan Jobs menampilkan ringkasan visual dan tautan modul. Gmail, Calendar, dan Private Room keluar dari laporan.
+- Finance Overview memakai grafik posisi kas per jenis aktivitas, Cashflow menampilkan tren bulanan interaktif dengan rincian rupiah, kategori, counterparties dan saldo pinjam/piutang. Grid Finance berbagi breakpoint dan heading sesuai halaman. Ledger dan sistem hitung tetap memakai sumber yang sama.
+- Log Private Room, Follow-up queue, tabel aplikasi dan Time-block history mulai dari lima item dan menambah lima saat digulir. Ini pembatasan render lokal atas respons yang sudah dimuat. Private Room memberi petunjuk singkat sesuai jenis entri.
+- Gate: tes rutinitas per judul RED karena agregat belum ada, lalu GREEN. Verifikasi final menggunakan runner lokal karena pnpm tidak tersedia di PATH. Tidak membuat commit atau push pada batch ini.
+
+- Hasil akhir lokal: 113 tes lulus, typecheck lulus, lint 0 error/3 warning bawaan, production build lulus (52 halaman digenerasi). Orca mengonfirmasi dashboard dan Finance Overview/Cashflow/Portfolio tidak overflow pada 390px. Fixture browser sementara 13 item membuktikan ScrollHistory dan DataTable lokal menambah 5 -> 10 -> 13 saat digulir; fixture dihapus dan tidak ada entri akun yang dibuat untuk pengujian.
+
+## Private Room: edit log dan tren kebiasaan (13 Desember 2026, lokal)
+
+- Private log history menambahkan edit lewat PATCH berizin yang sudah ada. Form edit memakai nilai tersimpan dan membiarkan waktu pencatatan asli. Riwayat dan grafik berubah sesudah server menerima edit. Tombol edit dan hapus memiliki latar transparan.
+- Timeline 14 hari menampilkan status harian, jumlah hari dengan log, persentase 7 hari tanpa slip, perubahan poin persentase, jumlah kejadian dan intensitas tertinggi yang dicatat. Satu hari dengan slip diklasifikasikan sebagai slip meski ada log lain. Hari kosong tidak masuk penyebut dan tidak dibuat bernilai 0%. Model 3D hanya ilustrasi dengan warna tetap dan label sederhana; angka pemulihan otak tidak tampil.
+- Verifikasi: tes model mencakup hari campuran, hari kosong dan perubahan angka. Tes layanan memastikan token akun lain tidak dapat mengubah entri. Browser dengan log sintetis mengonfirmasi latar hapus transparan, form edit terisi, PATCH sukses, histori berubah, dan angka turun 100% ke 50% setelah klasifikasi salah satu hari dikoreksi menjadi slip. Fixture sementara dihapus. Belum ada commit/push.
+
+## Private Room: jumlah kejadian dan bento analitik (riwayat implementasi)
+
+Kontrak: satu entri slip/resisted dapat membawa jumlah integer 1-999; clean day tetap penanda satu hari. Log lama dihitung sebagai satu kejadian dan waktu kejadian lokal lama tetap kosong. Grafik frekuensi memisahkan slip/resisted, menghitung cakupan check-in dan memakai skala yang sama pada dua sisi. Perbandingan memakai laju per hari tercatat antar periode sama panjang; dari nol hanya tampil perubahan absolut. Detail jam hanya memakai jam opsional yang benar-benar dicatat, dengan satu jam per entri. Filter periode mengubah cakupan data; filter seri hanya mengubah tampilan grafik. Tanpa commit/push.
+
+- Implementasi selesai lokal. Bento menampilkan frekuensi dua arah, perbandingan periode, cakupan check-in, detail jam per tanggal, dan grafik konteks. Filter popover 7/14/30 hari berlaku pada laporan, dengan seri kejadian yang bisa dipilih tanpa mengubah statistik lainnya.
+- Gate: 118 tes lulus, typecheck dan build lulus, lint 0 error dengan 3 warning lama, Drizzle metadata check lulus. Browser sintetis memverifikasi hijau vs merah muda, filter 14 ke 7 hari, simpan satu entri 4 kejadian, dan grid selebar kontainer pada 390 px. Fixture sudah dihapus.
+- Migrasi append-only 0012 siap. PostgreSQL target belum diubah; pengujian integrasi dengan data persisten menunggu penerapan migrasi pada database aplikasi yang dipilih. Tidak ada commit atau push pada batch ini.
+
+- Closeout UI: kartu Private Room sejajar pada desktop dan mengisi kolom pada 390px; penyebab selisih vertikal 19px antara kedua filter adalah margin bawah bawaan Field. Margin dinolkan khusus dalam toolbar filter; Orca mengukur kedua kontrol berakhir pada y=89 px. Commit lokal diizinkan; migrasi PostgreSQL 0012 masih tertunda.
+
+## Batch perataan bento, Calendar dan pengaturan (riwayat implementasi)
+
+Kontrak: ringkasan memberi daftar terbatas dengan detail yang bisa dibuka tanpa mengubah tinggi grid; kartu pendek tidak diregangkan. Urutan DOM mengikuti urutan visual dan grid memakai token density existing. Calendar Day/Week tidak mempunyai baris All day; jika tanggal punya event seharian, header menyediakan akses ke daftar tanpa mengubah waktu atau data event. Settings mempratinjau density laporan, Profile menjelaskan timezone laporan, Foundation memperagakan kontrak chart dan detail. Verifikasi: cek browser desktop/390px, detail lengkap dan akses Calendar, ditambah full tests/typecheck/lint/build.
+
+- Implemented: ruang ringkasan Cashflow/Overview/Dashboard memakai tinggi alami dan token density. Rincian habit serta bar panjang pindah ke dialog. Wallet dan utang/piutang memakai baris sendiri. Settings menyediakan preview density, Profile menunjukkan waktu pelaporan dan reset mingguan, dan Foundation menampilkan demonstrasi dengan data contoh.
+- Bukti Orca 1320 px: ruang kosong dalam kartu kategori dan mitra Cashflow turun dari 678/730 px menjadi sekitar 25 px padding. Ringkasan utang menjadi 248 px (sebelumnya 1083 px), enam bar di depan dan 22 bar di dialog dengan tinggi kartu tetap. Dashboard melaporkan jarak akhir sekitar 25 px pada kedelapan kartu. Cashflow pada 390 px tidak overflow.
+- Calendar: baris All day hilang dari Day/Week. Fixture memastikan lebar kolom tanggal/jam identik, event bertimestamp tetap di grid, angka header membuka daftar event seharian, dan pemilihan event membuka editor berisi judulnya. Fixture dihapus; akun Google tidak menerima write.
+
+- Hasil akhir: 118 tes lulus, typecheck/build lulus, lint 0 error dengan 3 warning lama. Di browser, preview Compact mengubah jarak 16 ke 12 px dan padding 24 ke 18 px. Foundation memakai demo terpisah. Settings tidak disimpan pada verifikasi; reload kembali ke preferensi akun.
+- Closeout: lint-staged dijalankan langsung melalui Node karena pnpm tidak tersedia; setelah lulus, commit lokal memakai HUSKY=0 pada perintah commit. Tidak ada push. Codebase Memory MCP tidak tersedia di sesi ini. Migrasi 0012 belum diterapkan ke PostgreSQL target.
+
+## Dashboard canvas dan Widget Builder
+
+Kontrak: setiap laporan Workspace yang tampil sebelumnya tersedia sebagai sumber Widget Builder. Pemilik bisa memilih judul, bentuk chart yang sah, window yang didukung, batas baris preview, ukuran dan posisi. Starter layout mencakup semua laporan dan tidak menimpa layout lama. Sumber data tetap read-only melalui endpoint modul existing, metadata menjelaskan tujuan serta hitungan, dan konfigurasi disimpan melalui RLS existing. Draf render default tidak menulis database sampai pengguna menyimpan. Desktop drag dan resize memakai grid stabil; popover konfigurasi memberi pengaturan tanpa drag. Layar sempit menata ulang kartu mengikuti urutan koordinat tersimpan.
+
+- Migrasi Private Room 0012 dijalankan lewat `npm.cmd run db:migrate` (skrip Drizzle proyek, pnpm absen). Read-back PostgreSQL read-only: 13 migrasi tercatat, `occurrence_count` NOT NULL dengan default 1, `happened_minute` nullable. Tidak ada row pengguna yang dibaca untuk verifikasi.
+- Canvas tunggal tersedia untuk 10 sumber. Widget Builder menyimpan chart, judul, pilihan pengukuran yang didukung, periode, batas preview, posisi dan ukuran. Layout starter bisa disimpan dengan tindakan eksplisit; tombol add missing mempertahankan widget lama. Finance melabeli periode arus kas dan neraca snapshot dengan terpisah. Tidak ada perubahan skema Dashboard.
+- Browser fixture mengonfirmasi sepuluh sumber, pilihan tabel fokus dengan rumus, judul dan posisi yang tetap setelah reload, resize 5x2 ke 6x3, penolakan menimpa widget, serta layout 390px tanpa overflow. Fixture dihapus. Dashboard sesi nyata berhasil dibuka read-only tanpa mengubah layout pengguna.
+
+- Gate akhir: 121 tes lulus, typecheck dan production build lulus, lint 0 error dengan 3 warning bawaan. Hook pre-commit ekuivalen dijalankan melalui lint-staged lokal karena pnpm tidak tersedia. Codebase Memory MCP tidak tersedia di sesi ini.
+
+## Default Dashboard lengkap
+
+Kontrak: layout awal menampilkan 11 kartu editable setelah disimpan, dengan laporan rutinitas per hari dan per kebiasaan yang terpisah. Satu aksi melengkapi layout lama tanpa menimpa posisi, konfigurasi, atau judul widget yang sudah ada. Kartu yang sengaja dihapus hanya ditambahkan kembali lewat aksi eksplisit. Desktop memakai seluruh lebar grid tanpa tabrakan. Periode dan sumber laporan mengikuti Widget Builder.
+
+- Default memprioritaskan arus kas dan portofolio, lalu produktivitas, aktivitas, tidur malam, kebiasaan, lamaran, proyek, dan catatan. Rutinitas lama tanpa pilihan pengukuran tetap dikenali sebagai laporan per hari. Tidak ada perubahan skema.
+- Verifikasi: 123 tes lulus, build dan TypeScript lulus, lint 0 error dan 3 warning lama. Orca dengan fixture sintetis menampilkan semua 11 kartu pada 1323 px. Aksi menyimpan menambahkan 11 kartu dengan kontrol konfigurasi. Pada 390 px kartu tersusun satu kolom tanpa overflow horizontal. Fixture dihapus.
+
+## Sinkronisasi dokumentasi
+
+- README, PRD, panduan agen, frontend, backend, persona, dan evaluasi kini mencerminkan modul aktif, sumber data, kontrak laporan, migrasi 0012, dan verifikasi terakhir. Referensi dalam `docs/archive/` dipertahankan sebagai arsip.

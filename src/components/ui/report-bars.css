@@ -1,0 +1,47 @@
+.report-bars {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.report-bar-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 0.82rem;
+}
+.report-bar-caption span {
+  overflow-wrap: anywhere;
+}
+.report-bar-caption strong {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.report-bar-track {
+  position: relative;
+  height: 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--muted) 18%, transparent);
+}
+.report-bar-track[data-signed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -2px auto -2px 50%;
+  border-left: 1px solid var(--muted);
+}
+.report-bar-track span {
+  position: absolute;
+  height: 100%;
+  border-radius: inherit;
+}
+.report-detail-trigger {
+  justify-self: start;
+  width: fit-content;
+}
+.report-detail-trigger + .dialog .report-bars {
+  padding-block: 4px;
+}

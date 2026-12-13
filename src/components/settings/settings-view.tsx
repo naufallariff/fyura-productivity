@@ -26,6 +26,7 @@ import { Panel } from "@/components/ui/panel";
 import { Field, Select, Switch } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { ShortcutList } from "@/components/shell/shell";
+import { ReportLayoutPreview } from "@/components/foundation/report-layout-preview";
 import { IdentityPreview } from "@/components/foundation/identity-preview";
 
 const tabs = [
@@ -221,7 +222,11 @@ export function SettingsView({ studio = false }: { studio?: boolean }) {
                       ]}
                     />
                   </Field>
-                  <Field label="Layout density" htmlFor={`${id}-density`}>
+                  <Field
+                    label="Layout density"
+                    htmlFor={`${id}-density`}
+                    hint="Changes spacing on Dashboard, Finance and Private Room reports."
+                  >
                     <Select
                       id={`${id}-density`}
                       value={value.density}
@@ -257,17 +262,15 @@ export function SettingsView({ studio = false }: { studio?: boolean }) {
                   </p>
                 </div>
               </Panel>
-              <div className="preview-strip">
-                <div>
-                  <h3>A little more life in your workspace.</h3>
-                  <p>Bold color. Clear hierarchy. Space for the whole picture.</p>
-                </div>
-                <div className="mini-ui" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-              </div>
+              {!studio && (
+                <Panel
+                  title="Report layout preview"
+                  subtitle="See how your density choice changes card padding and spacing."
+                  className="full-span"
+                >
+                  <ReportLayoutPreview />
+                </Panel>
+              )}
             </div>
           )}
           {tab === 1 && (

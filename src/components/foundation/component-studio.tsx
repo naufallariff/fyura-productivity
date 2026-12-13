@@ -17,6 +17,7 @@ import { Button, IconButton } from "@/components/ui/button";
 import { Field, Input, Select, Switch } from "@/components/ui/field";
 import { Dialog } from "@/components/ui/dialog";
 import { HeroOrbits } from "@/components/foundation/hero-orbits";
+import { ReportLayoutPreview } from "./report-layout-preview";
 import { RhythmPreview } from "./identity-preview";
 
 const SPECTRUM = [
@@ -113,7 +114,8 @@ export function ComponentStudio({ signedIn = false }: { signedIn?: boolean }) {
             </div>
           </div>
           <p className="panel-note">
-            Drag anywhere on a card to reposition, or resize from all 8 edges and corners.
+            Use wide tiles for trends and short tiles for key figures. Let long lists open as
+            detail.
           </p>
         </Panel>
 
@@ -205,6 +207,13 @@ export function ComponentStudio({ signedIn = false }: { signedIn?: boolean }) {
           <p className="field-hint">
             Appearance changes made on this page preview locally in a non-sensitive browser cookie.
           </p>
+        </Panel>
+        <Panel
+          title="Report bento"
+          subtitle="A short summary and a detail dialog on the same scale."
+          className="foundation-span-full"
+        >
+          <ReportLayoutPreview interactive />
         </Panel>
       </section>
 

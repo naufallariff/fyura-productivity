@@ -171,7 +171,9 @@ export async function createPrivateEntry(
         userId,
         loggedOn: value.loggedOn,
         entryKind: value.entryKind,
-        intensity: value.intensity ?? null,
+        intensity: value.entryKind === "clean_day" ? null : (value.intensity ?? null),
+        occurrenceCount: value.entryKind === "clean_day" ? 1 : (value.occurrenceCount ?? 1),
+        happenedMinute: value.entryKind === "clean_day" ? null : (value.happenedMinute ?? null),
         stateTags: value.stateTags ?? [],
         cueTrigger: value.cueTrigger ?? null,
         strategy: value.strategy ?? null,
@@ -198,7 +200,16 @@ export async function updatePrivateEntry(
   const value = parse(schemas.entryPatchSchema, input);
   return withUser(userId, async (tx) => {
     await assertRoomUnlocked(tx, userId, unlockToken);
-    const updated = requireRecord(await repository.updateEntry(tx, userId, key, value));
+    const updated = requireRecord(
+      await repository.updateEntry(
+        tx,
+        userId,
+        key,
+        value.entryKind === "clean_day"
+          ? { ...value, occurrenceCount: 1, happenedMinute: null, intensity: null }
+          : value,
+      ),
+    );
     return {
       ...updated,
       entryKind: updated.entryKind as PrivateEntry["entryKind"],

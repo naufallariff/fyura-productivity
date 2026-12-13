@@ -68,6 +68,7 @@ export function CalendarView({ timezone }: { timezone: string }) {
   const [hiddenCalIds, setHiddenCalIds] = useState<Set<string>>(new Set());
   const [searchText, setSearchText] = useState("");
   const [actionError, setActionError] = useState("");
+  const [allDayDate, setAllDayDate] = useState<string | null>(null);
 
   // Event modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -448,6 +449,9 @@ export function CalendarView({ timezone }: { timezone: string }) {
                   </div>
                   {displayCols.map((dateIso) => {
                     const dt = new Date(`${dateIso}T12:00:00Z`);
+                    const allDayCount = events.filter(
+                      (event) => event.isAllDay && event.dateKey === dateIso,
+                    ).length;
                     const dow = new Intl.DateTimeFormat("en-US", {
                       weekday: "short",
                       timeZone: "UTC",
@@ -459,31 +463,16 @@ export function CalendarView({ timezone }: { timezone: string }) {
                       >
                         <small>{dow}</small>
                         <span className="timegrid-day-num">{Number(dateIso.slice(8, 10))}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div
-                  className="timegrid-allday"
-                  style={{ ["--cols" as string]: displayCols.length }}
-                >
-                  <div className="timegrid-gutter-label">All day</div>
-                  {displayCols.map((dateIso) => {
-                    const dayAllDay = events.filter((e) => e.isAllDay && e.dateKey === dateIso);
-                    return (
-                      <div key={dateIso} className="timegrid-allday-cell">
-                        {dayAllDay.map((ev) => (
+                        {allDayCount > 0 && (
                           <button
-                            key={ev.id}
                             type="button"
-                            className="allday-pill"
-                            style={{ background: ev.color }}
-                            onClick={() => openEditModal(ev)}
+                            className="timegrid-day-event-count"
+                            aria-label={allDayCount + " all-day events on " + dateIso}
+                            onClick={() => setAllDayDate(dateIso)}
                           >
-                            {ev.title}
+                            {allDayCount}
                           </button>
-                        ))}
+                        )}
                       </div>
                     );
                   })}
@@ -670,6 +659,28 @@ export function CalendarView({ timezone }: { timezone: string }) {
             )}
           </Panel>
         </div>
+      )}
+
+      {allDayDate && (
+        <Dialog open title={`All-day events ? ${allDayDate}`} onClose={() => setAllDayDate(null)}>
+          <div className="cal-all-day-list">
+            {events
+              .filter((event) => event.isAllDay && event.dateKey === allDayDate)
+              .map((event) => (
+                <Button
+                  key={event.id}
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setAllDayDate(null);
+                    openEditModal(event);
+                  }}
+                >
+                  {event.title}
+                </Button>
+              ))}
+          </div>
+        </Dialog>
       )}
 
       <Dialog

@@ -91,36 +91,3 @@ export function DonutChart({
     </div>
   );
 }
-
-/**
- * Proportional multi-segment horizontal bar for pipeline, time, or task splits.
- */
-export function SegmentedBar({
-  segments,
-  ariaLabel,
-}: {
-  segments: readonly ChartSegment[];
-  ariaLabel: string;
-}) {
-  const total = segments.reduce((sum, seg) => sum + Math.max(0, seg.value), 0);
-  if (total <= 0) {
-    return <div className="dashboard-segmented-bar is-empty" aria-label={ariaLabel} />;
-  }
-
-  return (
-    <div className="dashboard-segmented-bar" role="img" aria-label={ariaLabel}>
-      {segments
-        .filter((seg) => seg.value > 0)
-        .map((seg) => (
-          <span
-            key={seg.id}
-            title={`${seg.label}: ${seg.value}`}
-            style={{
-              width: `${(seg.value / total) * 100}%`,
-              background: seg.color,
-            }}
-          />
-        ))}
-    </div>
-  );
-}

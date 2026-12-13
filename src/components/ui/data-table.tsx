@@ -334,16 +334,12 @@ export function DataTable<T>({
   useEffect(() => {
     const root = wrapRef.current;
     const target = sentinelRef.current;
-    if (!root || !target || !canLoadMore) return;
+    if (!root || !target || !canLoadMore || !isServerDriven) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries[0]?.isIntersecting) return;
-        if (isServerDriven) {
-          if (!loadingMore) onLoadMore?.();
-        } else {
-          setLocalLimit((c) => c + batchSize);
-        }
+        if (!loadingMore) onLoadMore?.();
       },
       { root, rootMargin: "120px" },
     );
@@ -352,7 +348,23 @@ export function DataTable<T>({
   }, [batchSize, canLoadMore, isServerDriven, loadingMore, onLoadMore]);
 
   return (
-    <div ref={wrapRef} className="ui-table-wrap" tabIndex={0} role="region" aria-label={ariaLabel}>
+    <div
+      ref={wrapRef}
+      className={`ui-table-wrap ${!isServerDriven ? "ui-table-wrap--local" : ""}`}
+      tabIndex={0}
+      role="region"
+      aria-label={ariaLabel}
+      onScroll={({ currentTarget }) => {
+        if (
+          !isServerDriven &&
+          canLoadMore &&
+          currentTarget.scrollTop > 0 &&
+          currentTarget.scrollHeight - currentTarget.clientHeight - currentTarget.scrollTop <= 24
+        ) {
+          setLocalLimit((count) => count + batchSize);
+        }
+      }}
+    >
       <table className={`ui-table ${tableClassName}`}>
         <thead>
           <tr>
@@ -371,13 +383,19 @@ export function DataTable<T>({
                     sortDir={sortDir}
                     onApply={(val) => {
                       if (externalOnFilterChange) externalOnFilterChange(col.key, val);
-                      else setLocalFilters((curr) => ({ ...curr, [col.key]: val }));
+                      else {
+                        setLocalFilters((curr) => ({ ...curr, [col.key]: val }));
+                        setLocalLimit(batchSize);
+                        if (wrapRef.current) wrapRef.current.scrollTop = 0;
+                      }
                     }}
                     onSort={(k, dir) => {
                       if (externalOnSort) externalOnSort(k, dir);
                       else {
                         setLocalSortBy(k);
                         setLocalSortDir(dir);
+                        setLocalLimit(batchSize);
+                        if (wrapRef.current) wrapRef.current.scrollTop = 0;
                       }
                     }}
                   />

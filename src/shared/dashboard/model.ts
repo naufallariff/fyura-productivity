@@ -1,10 +1,59 @@
 import { dayRange, shiftDate } from "@/shared/daily-tracker/model";
 import type { JobStatus, Outcome } from "@/shared/job-tracker/model";
 
-export type WidgetKey = "tracked-time" | "time-allocation" | "project-progress" | "job-pipeline";
+export const WIDGET_KEYS = [
+  "finance-cashflow",
+  "portfolio",
+  "focus-share",
+  "daily-routine",
+  "time-allocation",
+  "night-sleep",
+  "tracked-time",
+  "project-progress",
+  "job-pipeline",
+  "notes",
+] as const;
+export type WidgetKey = (typeof WIDGET_KEYS)[number];
+
+export const WIDGET_CHARTS = ["stat", "bars", "donut", "trend", "line", "table"] as const;
+export type WidgetChart = (typeof WIDGET_CHARTS)[number];
+
+export const WIDGET_CHART_LABELS: Record<WidgetChart, string> = {
+  stat: "Key figure",
+  bars: "Horizontal bars",
+  donut: "Doughnut",
+  trend: "Monthly columns",
+  line: "Line",
+  table: "Table",
+};
+
+export const WIDGET_METRICS = ["net", "inflow", "outflow", "weekdays", "habits"] as const;
+export type WidgetMetric = (typeof WIDGET_METRICS)[number];
+export const WIDGET_METRIC_OPTIONS: Partial<
+  Record<WidgetKey, readonly { value: WidgetMetric; label: string }[]>
+> = {
+  "finance-cashflow": [
+    { value: "net", label: "Net cash flow" },
+    { value: "inflow", label: "Inflows" },
+    { value: "outflow", label: "Outflows" },
+  ],
+  "daily-routine": [
+    { value: "weekdays", label: "Completion by day" },
+    { value: "habits", label: "Completion by habit" },
+  ],
+};
+
+export function isWidgetMetricAllowed(key: WidgetKey, metric: WidgetMetric) {
+  return WIDGET_METRIC_OPTIONS[key]?.some((option) => option.value === metric) ?? false;
+}
 
 export interface DashboardWidgetConfig {
   days?: number;
+  months?: number;
+  chart?: WidgetChart;
+  metric?: WidgetMetric;
+  title?: string;
+  rowLimit?: number;
 }
 
 export interface DashboardWidget {
@@ -47,82 +96,235 @@ export interface WidgetMeta {
   minHeight: number;
   supportsDays: boolean;
   defaultDays: number;
+  supportsMonths?: boolean;
+  charts: readonly WidgetChart[];
+  source: string;
+  calculation: string;
+  purpose: string;
+}
+
+function report(
+  key: WidgetKey,
+  title: string,
+  href: string,
+  source: string,
+  purpose: string,
+  calculation: string,
+  charts: readonly WidgetChart[],
+  size: [number, number],
+  options: Pick<WidgetMeta, "supportsDays" | "supportsMonths"> & { tone?: WidgetMeta["tone"] },
+): WidgetMeta {
+  return {
+    key,
+    title,
+    href,
+    source,
+    purpose,
+    calculation,
+    charts,
+    description: purpose,
+    linkLabel: "Open source",
+    tone: options.tone ?? "neutral",
+    defaultWidth: size[0],
+    defaultHeight: size[1],
+    minWidth: 3,
+    minHeight: 1,
+    defaultDays: 7,
+    ...options,
+  };
 }
 
 export const WIDGET_CATALOG: Record<WidgetKey, WidgetMeta> = {
-  "tracked-time": {
-    key: "tracked-time",
-    title: "Tracked time",
-    description: "Unique elapsed activity, focus time, and overlap; excludes explicit Night Sleep.",
-    href: "/daily-tracker",
-    linkLabel: "Open Daily Tracker",
-    tone: "ink",
-    defaultWidth: 5,
-    defaultHeight: 2,
-    minWidth: 3,
-    minHeight: 1,
-    supportsDays: true,
-    defaultDays: 7,
-  },
-  "time-allocation": {
-    key: "time-allocation",
-    title: "Time allocation",
-    description:
-      "Summed actual activity by category, excluding Night Sleep and its duration from shares.",
-    href: "/daily-tracker",
-    linkLabel: "Open Daily Tracker",
-    tone: "neutral",
-    defaultWidth: 12,
-    defaultHeight: 2,
-    minWidth: 4,
-    minHeight: 1,
-    supportsDays: true,
-    defaultDays: 7,
-  },
-  "project-progress": {
-    key: "project-progress",
-    title: "Project progress",
-    description: "Active projects and tasks classified by Done columns.",
-    href: "/projects",
-    linkLabel: "Open Project Tracker",
-    tone: "neutral",
-    defaultWidth: 7,
-    defaultHeight: 1,
-    minWidth: 3,
-    minHeight: 1,
-    supportsDays: false,
-    defaultDays: 7,
-  },
-  "job-pipeline": {
-    key: "job-pipeline",
-    title: "Job pipeline",
-    description: "Active applications by stage and due follow-ups.",
-    href: "/jobs",
-    linkLabel: "Open Job Tracker",
-    tone: "neutral",
-    defaultWidth: 7,
-    defaultHeight: 1,
-    minWidth: 3,
-    minHeight: 1,
-    supportsDays: false,
-    defaultDays: 7,
-  },
+  "finance-cashflow": report(
+    "finance-cashflow",
+    "Personal finances",
+    "/finance/cashflow",
+    "Finance ? synced ledger",
+    "Compare monthly inflows, outflows, and net cash flow.",
+    "Net is inflow minus outflow. Cash flow uses the selected latest recorded months; net worth is the all-records finance snapshot.",
+    ["trend", "line", "bars", "table", "stat"],
+    [8, 3],
+    { supportsDays: false, supportsMonths: true },
+  ),
+  portfolio: report(
+    "portfolio",
+    "Portfolio allocation",
+    "/finance/portfolio",
+    "Finance ? synced holdings",
+    "See how market value is distributed across asset classes.",
+    "Each asset class share is market value divided by total portfolio market value. Quotes can be cached.",
+    ["donut", "bars", "table", "stat"],
+    [4, 3],
+    { supportsDays: false },
+  ),
+  "focus-share": report(
+    "focus-share",
+    "Productivity",
+    "/daily-tracker",
+    "Daily Tracker ? actual time blocks",
+    "See how much recorded activity was spent in focus categories.",
+    "Unique focus minutes divided by unique activity minutes. Night Sleep is excluded and overlapping minutes count once.",
+    ["donut", "bars", "table", "stat"],
+    [4, 2],
+    { supportsDays: true },
+  ),
+  "daily-routine": report(
+    "daily-routine",
+    "Daily routine & habits",
+    "/weekly-scheduler",
+    "Weekly Scheduler ? this browser",
+    "Compare completion across this week's planned routine.",
+    "Checked agenda entries divided by planned entries through today, using local browser checkmarks. Future days don't count.",
+    ["bars", "line", "table", "stat"],
+    [8, 2],
+    { supportsDays: false },
+  ),
+  "time-allocation": report(
+    "time-allocation",
+    "Time allocation",
+    "/daily-tracker",
+    "Daily Tracker ? actual time blocks",
+    "Compare where your recorded activity time went.",
+    "Category duration divided by the sum of recorded activity duration. Overlaps are included and Night Sleep is excluded.",
+    ["bars", "donut", "table", "stat"],
+    [6, 3],
+    { supportsDays: true },
+  ),
+  "night-sleep": report(
+    "night-sleep",
+    "Night Sleep",
+    "/daily-tracker",
+    "Daily Tracker ? Night Sleep blocks",
+    "Review logged sleep durations, start times, and wake times.",
+    "Unique sleep combines overlapping Night Sleep intervals. Session durations use elapsed time inside the selected window. Completeness describes the record.",
+    ["bars", "table", "stat"],
+    [6, 3],
+    { supportsDays: true },
+  ),
+  "tracked-time": report(
+    "tracked-time",
+    "Tracked time",
+    "/daily-tracker",
+    "Daily Tracker ? actual time blocks",
+    "Compare focus, other activity, and overlapping time entries.",
+    "Unique time is the union of actual activity blocks. Overlap is recorded minutes minus unique minutes. Night Sleep is excluded.",
+    ["bars", "donut", "table", "stat"],
+    [6, 2],
+    { supportsDays: true },
+  ),
+  "project-progress": report(
+    "project-progress",
+    "Project progress",
+    "/projects",
+    "Projects ? current active work",
+    "See completion of tasks in active projects.",
+    "Task completion is the share of active tasks in a Done column, using the current snapshot.",
+    ["donut", "bars", "table", "stat"],
+    [6, 2],
+    { supportsDays: false },
+  ),
+  "job-pipeline": report(
+    "job-pipeline",
+    "Job pipeline",
+    "/jobs",
+    "Job Tracker ? current applications",
+    "See active applications by stage and follow-ups due.",
+    "Counts use current application stages without archived records. Due follow-ups use the current local date.",
+    ["bars", "donut", "table", "stat"],
+    [6, 2],
+    { supportsDays: false },
+  ),
+  notes: report(
+    "notes",
+    "Notes",
+    "/notes",
+    "Notes ? current inventory",
+    "Compare active and archived notes.",
+    "Active and archived counts use the current notes snapshot. Categories count configured note categories.",
+    ["donut", "bars", "table", "stat"],
+    [6, 2],
+    { supportsDays: false },
+  ),
 };
 
-export const WIDGET_KEYS: WidgetKey[] = [
-  "tracked-time",
-  "project-progress",
-  "job-pipeline",
-  "time-allocation",
+export function isWidgetChartAllowed(key: WidgetKey, chart: WidgetChart, metric?: WidgetMetric) {
+  if (metric === "habits" && chart === "line") return false;
+  return WIDGET_CATALOG[key].charts.includes(chart);
+}
+
+export function widgetChart(
+  key: WidgetKey,
+  chart: WidgetChart | undefined,
+  metric?: WidgetMetric,
+): WidgetChart {
+  return chart && isWidgetChartAllowed(key, chart, metric) ? chart : WIDGET_CATALOG[key].charts[0]!;
+}
+
+function starterWidget(
+  widgetKey: WidgetKey,
+  [gridX, gridY, width, height]: [number, number, number, number],
+  config: DashboardWidgetConfig = {},
+): DashboardWidgetInput {
+  const meta = WIDGET_CATALOG[widgetKey];
+  return {
+    widgetKey,
+    gridX,
+    gridY,
+    width,
+    height,
+    config: {
+      chart: meta.charts[0],
+      ...(meta.supportsDays ? { days: meta.defaultDays } : {}),
+      ...(meta.supportsMonths ? { months: 6 } : {}),
+      ...config,
+    },
+  };
+}
+
+export const DEFAULT_DASHBOARD_LAYOUT: DashboardWidgetInput[] = [
+  starterWidget("finance-cashflow", [0, 0, 8, 3], { title: "Monthly cash flow" }),
+  starterWidget("portfolio", [8, 0, 4, 3]),
+  starterWidget("focus-share", [0, 3, 4, 2]),
+  starterWidget("tracked-time", [4, 3, 4, 2]),
+  starterWidget("daily-routine", [8, 3, 4, 2], {
+    title: "Daily routine",
+    metric: "weekdays",
+    chart: "line",
+  }),
+  starterWidget("time-allocation", [0, 5, 6, 3], { rowLimit: 5 }),
+  starterWidget("night-sleep", [6, 5, 6, 3], { rowLimit: 5 }),
+  starterWidget("daily-routine", [0, 8, 6, 2], {
+    title: "Habit tracking",
+    metric: "habits",
+    rowLimit: 3,
+  }),
+  starterWidget("job-pipeline", [6, 8, 6, 2], { rowLimit: 3 }),
+  starterWidget("project-progress", [0, 10, 6, 2]),
+  starterWidget("notes", [6, 10, 6, 2]),
 ];
 
-// Asymmetric KPI-first Bento Grid on 12 columns.
-export const DEFAULT_DASHBOARD_LAYOUT: DashboardWidgetInput[] = [
-  { widgetKey: "tracked-time", gridX: 0, gridY: 0, width: 5, height: 2, config: { days: 7 } },
-  { widgetKey: "project-progress", gridX: 5, gridY: 0, width: 7, height: 1 },
-  { widgetKey: "job-pipeline", gridX: 5, gridY: 1, width: 7, height: 1 },
-  { widgetKey: "time-allocation", gridX: 0, gridY: 2, width: 12, height: 2, config: { days: 7 } },
-];
+export function starterWidgetKey({ widgetKey, config }: DashboardWidgetInput) {
+  return widgetKey === "daily-routine"
+    ? `${widgetKey}:${config?.metric === "habits" ? "habits" : "weekdays"}`
+    : widgetKey;
+}
+
+export function defaultWidgetsToAdd(existing: readonly DashboardWidget[]): DashboardWidgetInput[] {
+  if (!existing.length) return DEFAULT_DASHBOARD_LAYOUT;
+  const occupied = [...existing];
+  const savedKeys = new Set(existing.map(starterWidgetKey));
+  return DEFAULT_DASHBOARD_LAYOUT.filter((widget) => !savedKeys.has(starterWidgetKey(widget))).map(
+    (widget) => {
+      const spec = { ...widget, ...findNextSlot(occupied, widget.width, widget.height) };
+      occupied.push({
+        ...spec,
+        id: "starter-" + starterWidgetKey(widget),
+        config: spec.config ?? {},
+      });
+      return spec;
+    },
+  );
+}
 
 export interface SizePreset {
   id: string;

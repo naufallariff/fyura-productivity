@@ -1,344 +1,373 @@
-"use client";
+﻿"use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { X } from "lucide-react";
-import { Button, IconButton } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
-import type { ActivityCategory, TimeSummary } from "@/shared/daily-tracker/model";
-import type { JobStatus } from "@/shared/job-tracker/model";
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Field, Input, Select } from "@/components/ui/field";
+import type { TimeSummary } from "@/shared/daily-tracker/model";
+import { buildWidgetReport, type WidgetSourceData } from "@/shared/dashboard/report-data";
 import {
   DAY_PRESETS,
   WIDGET_CATALOG,
+  WIDGET_CHART_LABELS,
   WIDGET_KEYS,
+  WIDGET_METRIC_OPTIONS,
   WIDGET_SIZE_PRESETS,
   clampDays,
-  clampWidgetPlacement,
   findNextSlot,
+  isWidgetChartAllowed,
+  widgetChart,
+  widgetsOverlap,
   type DashboardWidget,
   type DashboardWidgetInput,
-  type OverviewData,
+  type WidgetChart,
   type WidgetKey,
+  type WidgetMetric,
 } from "@/shared/dashboard/model";
 import { WidgetCard } from "./widget-card";
 
-interface WidgetDrawerProps {
+interface Props {
   open: boolean;
-  mode: "create" | "edit";
   initial?: DashboardWidget;
   existingWidgets: readonly DashboardWidget[];
-  overview: OverviewData | null;
-  categories: readonly ActivityCategory[];
-  jobStatuses: readonly JobStatus[];
+  source: WidgetSourceData;
+  messages: Partial<Record<WidgetKey, string>>;
   summaries: Record<number, TimeSummary>;
   summaryLoading: boolean;
   busy: boolean;
   error: string;
-  onRequestDays: (days: number) => void;
+  onPreview: (key: WidgetKey, days: number | undefined) => void;
   onSubmit: (input: DashboardWidgetInput) => Promise<void>;
   onClose: () => void;
 }
 
 export function WidgetDrawer({
   open,
-  mode,
   initial,
   existingWidgets,
-  overview,
-  categories,
-  jobStatuses,
+  source,
+  messages,
   summaries,
   summaryLoading,
   busy,
   error,
-  onRequestDays,
+  onPreview,
   onSubmit,
   onClose,
-}: WidgetDrawerProps) {
-  const defaultKey: WidgetKey = initial?.widgetKey ?? "tracked-time";
+}: Props) {
+  const prefix = useId();
+  const defaultKey = initial?.widgetKey ?? "finance-cashflow";
   const defaultMeta = WIDGET_CATALOG[defaultKey];
   const initialSlot = findNextSlot(
     existingWidgets,
     defaultMeta.defaultWidth,
     defaultMeta.defaultHeight,
   );
-
-  const [widgetKey, setWidgetKey] = useState<WidgetKey>(defaultKey);
-  const [gridX, setGridX] = useState(initial?.gridX ?? initialSlot.gridX);
-  const [gridY, setGridY] = useState(initial?.gridY ?? initialSlot.gridY);
-  const [width, setWidth] = useState(initial?.width ?? defaultMeta.defaultWidth);
-  const [height, setHeight] = useState(initial?.height ?? defaultMeta.defaultHeight);
+  const [key, setKey] = useState<WidgetKey>(defaultKey);
+  const [chart, setChart] = useState<WidgetChart>(
+    widgetChart(defaultKey, initial?.config.chart, initial?.config.metric),
+  );
+  const [metric, setMetric] = useState<WidgetMetric | undefined>(initial?.config.metric);
+  const [title, setTitle] = useState(initial?.config.title ?? "");
   const [days, setDays] = useState(initial?.config.days ?? defaultMeta.defaultDays);
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [months, setMonths] = useState(initial?.config.months ?? 6);
+  const [rowLimit, setRowLimit] = useState(initial?.config.rowLimit ?? 5);
+  const [placement, setPlacement] = useState({
+    gridX: initial?.gridX ?? initialSlot.gridX,
+    gridY: initial?.gridY ?? initialSlot.gridY,
+    width: initial?.width ?? defaultMeta.defaultWidth,
+    height: initial?.height ?? defaultMeta.defaultHeight,
+  });
   const [localError, setLocalError] = useState("");
-
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current;
-    if (!open || !element) return;
-    element.showModal();
-    return () => element.close();
-  }, [open]);
-
-  if (!open) return null;
-
-  const meta = WIDGET_CATALOG[widgetKey];
+  const meta = WIDGET_CATALOG[key];
   const safeDays = clampDays(days, meta.defaultDays);
-
-  function selectType(nextKey: WidgetKey) {
-    setWidgetKey(nextKey);
-    if (mode === "create") {
-      const nextMeta = WIDGET_CATALOG[nextKey];
-      const slot = findNextSlot(existingWidgets, nextMeta.defaultWidth, nextMeta.defaultHeight);
-      setGridX(slot.gridX);
-      setGridY(slot.gridY);
-      setWidth(nextMeta.defaultWidth);
-      setHeight(nextMeta.defaultHeight);
-      setDays(nextMeta.defaultDays);
-    }
-  }
-
-  function applySizePreset(presetWidth: number, presetHeight: number) {
-    const adjustedX = gridX + presetWidth > 12 ? Math.max(0, 12 - presetWidth) : gridX;
-    setGridX(adjustedX);
-    setWidth(presetWidth);
-    setHeight(presetHeight);
-  }
-
-  function chooseDays(nextDays: number) {
-    const clamped = clampDays(nextDays, meta.defaultDays);
-    setDays(clamped);
-    onRequestDays(clamped);
-  }
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    setLocalError("");
-    if (width < 1 || width > 12 || gridX < 0 || gridX + width > 12) {
-      setLocalError("Size and column must fit within the 12-column canvas.");
-      return;
-    }
-    if (gridY < 0 || height < 1 || height > 100) {
-      setLocalError("Row must be 0+ and height between 1 and 100.");
-      return;
-    }
-    const placement = clampWidgetPlacement({ gridX, gridY, width, height });
-    await onSubmit({
-      widgetKey,
-      ...placement,
-      ...(meta.supportsDays ? { config: { days: safeDays } } : {}),
-    });
-  }
-
-  const previewWidget: DashboardWidget = {
-    id: initial?.id ?? "preview",
-    widgetKey,
-    gridX,
-    gridY,
-    width,
-    height,
-    config: meta.supportsDays ? { days: safeDays } : {},
+  const otherWidgets = existingWidgets.filter((widget) => widget.id !== initial?.id);
+  const overlaps = otherWidgets.some((widget) => widgetsOverlap(widget, placement));
+  const placementChanged =
+    !initial ||
+    placement.gridX !== initial.gridX ||
+    placement.gridY !== initial.gridY ||
+    placement.width !== initial.width ||
+    placement.height !== initial.height;
+  const config = {
+    chart,
+    ...(metric ? { metric } : {}),
+    ...(title.trim() ? { title: title.trim() } : {}),
+    rowLimit,
+    ...(meta.supportsDays ? { days: safeDays } : {}),
+    ...(meta.supportsMonths ? { months } : {}),
   };
+  const report = open ? buildWidgetReport(key, config, source, summaries[safeDays]) : undefined;
+  const previewWidget: DashboardWidget = { id: "preview", widgetKey: key, config, ...placement };
 
-  const displayError = localError || error;
+  useEffect(() => {
+    if (open) onPreview(key, meta.supportsDays ? safeDays : undefined);
+  }, [key, meta.supportsDays, onPreview, open, safeDays]);
+
+  function chooseSource(value: string) {
+    const next = WIDGET_KEYS.find((item) => item === value);
+    if (!next) return;
+    setKey(next);
+    setChart(widgetChart(next, chart));
+    setMetric(undefined);
+    setLocalError("");
+    if (!initial) {
+      const nextMeta = WIDGET_CATALOG[next];
+      setPlacement({
+        ...findNextSlot(otherWidgets, nextMeta.defaultWidth, nextMeta.defaultHeight),
+        width: nextMeta.defaultWidth,
+        height: nextMeta.defaultHeight,
+      });
+    }
+  }
+
+  function chooseSize(width: number, height: number) {
+    const proposed = { ...placement, gridX: Math.min(placement.gridX, 12 - width), width, height };
+    setPlacement(
+      !initial && otherWidgets.some((widget) => widgetsOverlap(widget, proposed))
+        ? { ...proposed, ...findNextSlot(otherWidgets, width, height) }
+        : proposed,
+    );
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (placement.gridX + placement.width > 12) {
+      setLocalError("Column and width must fit inside the 12-column canvas.");
+      return;
+    }
+    if (overlaps && placementChanged) {
+      setLocalError(
+        "This position overlaps another widget. Choose free space or edit the row and column.",
+      );
+      return;
+    }
+    setLocalError("");
+    await onSubmit({ widgetKey: key, config, ...placement });
+  }
 
   return (
-    <dialog
-      ref={dialog}
-      className="dashboard-drawer"
-      aria-label={mode === "edit" ? "Configure widget" : "Widget builder"}
-      onCancel={(event) => {
-        event.preventDefault();
+    <Dialog
+      open={open}
+      onClose={() => {
         if (!busy) onClose();
       }}
-      onClick={(event) => {
-        if (busy || event.target !== event.currentTarget) return;
-        const bounds = event.currentTarget.getBoundingClientRect();
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        ) onClose();
-      }}
+      title={initial ? "Configure widget" : "Widget Builder"}
+      className="dashboard-builder"
     >
-        <div className="dashboard-drawer-header">
-          <div>
-            <h2>{mode === "edit" ? "Configure widget" : "Widget builder"}</h2>
-            <p className="dashboard-widget-subtitle">
-              Choose a card, tune its data & size, and preview it live.
+      <form onSubmit={submit} className="builder-form">
+        <div className="builder-controls">
+          <Field label="Report source" htmlFor={prefix + "-source"}>
+            <Select
+              id={prefix + "-source"}
+              value={key}
+              options={WIDGET_KEYS.map((value) => ({ value, label: WIDGET_CATALOG[value].title }))}
+              onValueChange={chooseSource}
+              disabled={busy}
+            />
+          </Field>
+          <div className="builder-definition">
+            <small>{meta.source}</small>
+            <p>{meta.purpose}</p>
+            <p>
+              <strong>Calculation</strong> {meta.calculation}
             </p>
           </div>
-          <IconButton label="Close widget builder" onClick={onClose} disabled={busy}>
-            <X size={18} />
-          </IconButton>
-        </div>
-
-        <form className="dashboard-drawer-body" id="widget-builder-form" onSubmit={handleSubmit}>
-          <div className="dashboard-drawer-section">
-            <span className="dashboard-drawer-label">1. Live preview</span>
-            <div className="dashboard-preview-box">
-              <WidgetCard
-                widget={previewWidget}
-                overview={overview}
-                categories={categories}
-                jobStatuses={jobStatuses}
-                timeSummary={meta.supportsDays ? summaries[safeDays] : undefined}
-                summaryLoading={summaryLoading}
-                previewOnly
+          <Field label="Widget title (optional)" htmlFor={prefix + "-title"}>
+            <Input
+              id={prefix + "-title"}
+              value={title}
+              placeholder={meta.title}
+              maxLength={80}
+              onChange={(event) => setTitle(event.target.value)}
+              disabled={busy}
+            />
+          </Field>
+          <div className="builder-field-grid">
+            <Field label="Chart type" htmlFor={prefix + "-chart"}>
+              <Select
+                id={prefix + "-chart"}
+                value={chart}
+                options={meta.charts
+                  .filter((value) => isWidgetChartAllowed(key, value, metric))
+                  .map((value) => ({ value, label: WIDGET_CHART_LABELS[value] }))}
+                onValueChange={(value) => {
+                  const next = meta.charts.find((item) => item === value);
+                  if (next) setChart(next);
+                }}
+                disabled={busy}
               />
-            </div>
+            </Field>
+            <Field label="Rows in preview" htmlFor={prefix + "-rows"}>
+              <Input
+                id={prefix + "-rows"}
+                type="number"
+                value={rowLimit}
+                min={3}
+                max={12}
+                required
+                onChange={(event) => setRowLimit(event.target.valueAsNumber || 3)}
+                disabled={busy}
+              />
+            </Field>
           </div>
-
-          <div className="dashboard-drawer-section">
-            <span className="dashboard-drawer-label">2. Data source</span>
-            <div className="dashboard-type-grid">
-              {WIDGET_KEYS.map((key) => {
-                const item = WIDGET_CATALOG[key];
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    className="dashboard-type-card"
-                    aria-pressed={widgetKey === key}
-                    disabled={busy || mode === "edit"}
-                    onClick={() => selectType(key)}
-                  >
-                    <strong>{item.title}</strong>
-                    <span>{item.description}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {meta.supportsDays && (
-            <div className="dashboard-drawer-section">
-              <span className="dashboard-drawer-label">3. Time window</span>
-              <div className="dashboard-preset-row">
-                {DAY_PRESETS.map((preset) => (
-                  <button
-                    key={preset.days}
-                    type="button"
-                    className="dashboard-preset-chip"
-                    aria-pressed={safeDays === preset.days}
-                    disabled={busy}
-                    onClick={() => chooseDays(preset.days)}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-              <Field label="Custom days (1–366)" htmlFor="drawer-days">
-                <Input
-                  id="drawer-days"
-                  type="number"
-                  min={1}
-                  max={366}
-                  value={days}
-                  onChange={(e) => chooseDays(Number(e.target.value) || 1)}
-                  disabled={busy}
-                />
-              </Field>
-            </div>
+          {WIDGET_METRIC_OPTIONS[key] && chart !== "trend" && (
+            <Field label="Measure" htmlFor={prefix + "-measure"}>
+              <Select
+                id={prefix + "-measure"}
+                value={metric ?? WIDGET_METRIC_OPTIONS[key]![0]!.value}
+                options={WIDGET_METRIC_OPTIONS[key]!}
+                disabled={busy}
+                onValueChange={(value) => {
+                  const next = WIDGET_METRIC_OPTIONS[key]?.find(
+                    (item) => item.value === value,
+                  )?.value;
+                  if (next) {
+                    setMetric(next);
+                    setChart(widgetChart(key, chart, next));
+                  }
+                }}
+              />
+            </Field>
           )}
-
-          <div className="dashboard-drawer-section">
-            <span className="dashboard-drawer-label">
-              {meta.supportsDays ? "4. Bento size" : "3. Bento size"}
-            </span>
-            <div className="dashboard-preset-row">
-              {WIDGET_SIZE_PRESETS.map((preset) => {
-                const active = width === preset.width && height === preset.height;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    className="dashboard-preset-chip"
-                    aria-pressed={active}
-                    disabled={busy}
-                    title={preset.hint}
-                    onClick={() => applySizePreset(preset.width, preset.height)}
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
-            </div>
-            <div>
-              <Button variant="ghost" onClick={() => setShowAdvanced((v) => !v)} disabled={busy}>
-                {showAdvanced ? "Hide exact grid coordinates" : "Fine-tune grid coordinates"}
-              </Button>
-            </div>
-            {showAdvanced && (
-              <div className="dashboard-form-row">
-                <Field label="Column (0–11)" htmlFor="drawer-grid-x">
-                  <Input
-                    id="drawer-grid-x"
-                    type="number"
-                    min={0}
-                    max={11}
-                    value={gridX}
-                    onChange={(e) =>
-                      setGridX(Math.max(0, Math.min(11, Number(e.target.value) || 0)))
-                    }
-                    disabled={busy}
-                  />
-                </Field>
-                <Field label="Width (1–12)" htmlFor="drawer-width">
-                  <Input
-                    id="drawer-width"
-                    type="number"
-                    min={1}
-                    max={12}
-                    value={width}
-                    onChange={(e) =>
-                      setWidth(Math.max(1, Math.min(12, Number(e.target.value) || 1)))
-                    }
-                    disabled={busy}
-                  />
-                </Field>
-                <Field label="Row (0+)" htmlFor="drawer-grid-y">
-                  <Input
-                    id="drawer-grid-y"
-                    type="number"
-                    min={0}
-                    value={gridY}
-                    onChange={(e) => setGridY(Math.max(0, Number(e.target.value) || 0))}
-                    disabled={busy}
-                  />
-                </Field>
-                <Field label="Height (rows)" htmlFor="drawer-height">
-                  <Input
-                    id="drawer-height"
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={height}
-                    onChange={(e) =>
-                      setHeight(Math.max(1, Math.min(100, Number(e.target.value) || 1)))
-                    }
-                    disabled={busy}
-                  />
-                </Field>
-              </div>
-            )}
+          {meta.supportsDays && (
+            <Field
+              label="Last days"
+              htmlFor={prefix + "-days"}
+              hint="Calendar days in your saved time zone."
+            >
+              <Input
+                id={prefix + "-days"}
+                type="number"
+                min={1}
+                max={366}
+                value={days}
+                required
+                list="widget-day-presets"
+                onChange={(event) => setDays(event.target.valueAsNumber || 1)}
+                disabled={busy}
+              />
+              <datalist id="widget-day-presets">
+                {DAY_PRESETS.map((item) => (
+                  <option key={item.days} value={item.days} />
+                ))}
+              </datalist>
+            </Field>
+          )}
+          {meta.supportsMonths && (
+            <Field label="Latest recorded months" htmlFor={prefix + "-months"}>
+              <Input
+                id={prefix + "-months"}
+                type="number"
+                min={1}
+                max={12}
+                value={months}
+                required
+                onChange={(event) => setMonths(event.target.valueAsNumber || 1)}
+                disabled={busy}
+              />
+            </Field>
+          )}
+          <p className="dashboard-drawer-label">Canvas placement</p>
+          <div className="dashboard-preset-row" role="group" aria-label="Widget size presets">
+            {WIDGET_SIZE_PRESETS.map((preset) => (
+              <button
+                className="dashboard-preset-chip"
+                type="button"
+                key={preset.id}
+                disabled={busy}
+                aria-pressed={
+                  placement.width === preset.width && placement.height === preset.height
+                }
+                onClick={() => chooseSize(preset.width, preset.height)}
+              >
+                {preset.label}
+              </button>
+            ))}
           </div>
-
-          {displayError && (
+          <div className="builder-field-grid">
+            {(
+              [
+                { name: "gridX", label: "Column", min: 1, max: 12 },
+                { name: "gridY", label: "Row", min: 1, max: 1000 },
+                { name: "width", label: "Width (columns)", min: meta.minWidth, max: 12 },
+                { name: "height", label: "Height (rows)", min: 1, max: 100 },
+              ] as const
+            ).map((field) => {
+              const offset = field.name === "gridX" || field.name === "gridY" ? 1 : 0;
+              return (
+                <Field key={field.name} label={field.label} htmlFor={prefix + "-" + field.name}>
+                  <Input
+                    id={prefix + "-" + field.name}
+                    type="number"
+                    required
+                    min={field.min}
+                    max={field.max}
+                    value={placement[field.name] + offset}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setPlacement((previous) => ({
+                        ...previous,
+                        [field.name]: (event.target.valueAsNumber || 1) - offset,
+                      }))
+                    }
+                  />
+                </Field>
+              );
+            })}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              setPlacement((previous) => ({
+                ...previous,
+                ...findNextSlot(otherWidgets, previous.width, previous.height),
+              }));
+              setLocalError("");
+            }}
+          >
+            Find free space
+          </Button>
+          {(localError || error) && (
             <p className="field-error" role="alert">
-              {displayError}
+              {localError || error}
             </p>
           )}
-        </form>
-
-        <div className="dashboard-drawer-footer">
-          <Button variant="ghost" onClick={onClose} disabled={busy}>
+        </div>
+        <div className="builder-preview">
+          <p className="dashboard-drawer-label">Live preview</p>
+          <p className="dashboard-widget-subtitle">
+            {placement.width}/12 columns · {placement.height} rows · Column {placement.gridX + 1},
+            row {placement.gridY + 1}
+          </p>
+          <div className="builder-footprint" aria-hidden="true">
+            {Array.from({ length: 12 }, (_, index) => (
+              <span
+                key={index}
+                data-filled={index >= placement.gridX && index < placement.gridX + placement.width}
+              />
+            ))}
+          </div>
+          <WidgetCard
+            widget={previewWidget}
+            report={report}
+            reportMessage={
+              messages[key] ?? (summaryLoading ? "Loading report…" : "Report unavailable.")
+            }
+            previewOnly
+          />
+        </div>
+        <footer className="builder-footer">
+          <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form="widget-builder-form" variant="primary" disabled={busy}>
-            {busy ? "Saving..." : mode === "create" ? "Add to canvas" : "Save changes"}
+          <Button type="submit" disabled={busy}>
+            {busy ? "Saving…" : initial ? "Save changes" : "Add to canvas"}
           </Button>
-        </div>
-    </dialog>
+        </footer>
+      </form>
+    </Dialog>
   );
 }

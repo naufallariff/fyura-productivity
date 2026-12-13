@@ -85,6 +85,13 @@
       "when": 1796912368359,
       "tag": "0011_nosy_stardust",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797120761134,
+      "tag": "0012_private_room_event_counts",
+      "breakpoints": true
     }
   ]
 }

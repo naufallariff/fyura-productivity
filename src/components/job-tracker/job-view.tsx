@@ -1,4 +1,5 @@
 "use client";
+import { ScrollHistory } from "@/components/ui/scroll-history";
 import { useEffect, useRef, useState } from "react";
 import { BriefcaseBusiness, Plus, RefreshCw, Search } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
@@ -9,7 +10,12 @@ import { Field, Input, Select, Switch } from "@/components/ui/field";
 import { Panel } from "@/components/ui/panel";
 import { Dialog } from "@/components/ui/dialog";
 import { localDate } from "@/shared/daily-tracker/model";
-import { hasPendingFollowUp, jobMetrics, pipelineNames, type Application } from "@/shared/job-tracker/model";
+import {
+  hasPendingFollowUp,
+  jobMetrics,
+  pipelineNames,
+  type Application,
+} from "@/shared/job-tracker/model";
 import { jobCommand, writeJob } from "@/client/job-tracker";
 import { ApplicationEditor, UrlOverview } from "./application-editor";
 import { Timeline } from "./timeline";
@@ -120,10 +126,7 @@ export function JobView({
   }
   return (
     <div className="job-workspace">
-      <PageHeading
-        title="Job tracker"
-        description="Track applications, stages, and follow-ups."
-      />
+      <PageHeading title="Job tracker" description="Track applications, stages, and follow-ups." />
       <Panel tone="ink" className="job-intro">
         <HeroOrbits variant="job" />
         <div>
@@ -281,10 +284,9 @@ export function JobView({
         title="Follow-up queue"
         subtitle="Manual dates only. Record the conversation in the application timeline."
       >
-        <div className="job-follow-ups">
-          {!loading &&
-            !error &&
-            followUps.slice(0, 8).map((a) => (
+        {!loading && !error && followUps.length > 0 && (
+          <ScrollHistory items={followUps} label="Follow-up queue" className="job-follow-ups">
+            {(a) => (
               <button
                 className="job-follow-up"
                 key={a.id}
@@ -305,14 +307,10 @@ export function JobView({
                   </small>
                 </span>
               </button>
-            ))}
-          {!loading && !error && !followUps.length && <p>No follow-ups scheduled.</p>}
-          {followUps.length > 8 && (
-            <p className="job-muted">
-              Showing the next 8. Sort the application table by follow-up to see all dates.
-            </p>
-          )}
-        </div>
+            )}
+          </ScrollHistory>
+        )}
+        {!loading && !error && !followUps.length && <p>No follow-ups scheduled.</p>}
       </Panel>
       <Dialog
         open={!!modal}

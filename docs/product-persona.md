@@ -13,7 +13,8 @@ Preferences guide open visual choices; they never override accessibility, PRD be
 ## Page & Module Preferences
 
 - **Brand & Avatar:** Non-letter three-petal flow symbol (`src/app/icon.svg`), never an F monogram. Profile avatars are circular; `/profile` uses one oversized hero avatar (`124px`) inside a dark-lime white-text card, plus a white-text `Account access` card.
-- **Overview header cards:** Every workspace page (`/dashboard`, `/daily-tracker`, `/weekly-scheduler`, `/projects`, `/jobs`) has its own distinct accented gradient overview card and context-accurate copy, with generous breathing room.
-- **Dashboard:** KPI-first asymmetric 12-column Bento Grid. Drag anywhere on a card to move, resize from any of the 8 edges/corners, no grid-dimension footer clutter (`4×1 bento`), and a right-side Excel-style Widget Builder Drawer with live mini preview.
+- **Overview headers:** Keep headings compact on report pages so primary charts and tables appear early. Use accented headers where the page needs orientation.
+- **Dashboard:** Lead with finance charts, then show productivity, routine, and the other report presets in a responsive bento. Move cards by their handles, resize from edges or corners, or use the Widget Builder placement fields. Keep calculations and preview in the builder.
+- **Finance and Private Room:** Lead with charts and readable values. Keep related short cards compact and move long breakdowns into a detail view. Use color with visible labels to distinguish positive and negative outcomes.
 - **Weekly Scheduler:** 7 curated eccentric-yet-clean dark pocket-note cards with white text, hanging clothesline aesthetic, independent card scrolling, fold/unfold, centered full-day dialog, no emoji, and no entry-count labels.
 - **Forms & Interactions:** Shared `Input`, `Field`, `Select` components; snappy optimistic updates (`0ms` UI feedback) for frequent drag-and-drop actions; relaxed, frictionless entry for personal records like Job Tracker. `ui-references/` is local-only and must never be committed.

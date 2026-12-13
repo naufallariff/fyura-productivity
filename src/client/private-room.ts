@@ -55,18 +55,29 @@ export function patchPrivateSettings(
   });
 }
 
-export function createPrivateEntryClient(input: {
+export interface PrivateEntryInput {
   loggedOn: string;
   entryKind: EntryKind;
   intensity?: number | null;
+  occurrenceCount?: number;
+  happenedMinute?: number | null;
   stateTags?: string[];
   cueTrigger?: string | null;
   strategy?: string | null;
   notes?: string | null;
   occurredAt?: string;
-}) {
+}
+
+export function createPrivateEntryClient(input: PrivateEntryInput) {
   return requestJson<PrivateEntry>("/api/v1/private-room/entries", {
     method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updatePrivateEntryClient(id: string, input: PrivateEntryInput) {
+  return requestJson<PrivateEntry>(`/api/v1/private-room/entries/${encodeURIComponent(id)}`, {
+    method: "PATCH",
     body: JSON.stringify(input),
   });
 }

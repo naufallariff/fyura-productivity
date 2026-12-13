@@ -10,11 +10,9 @@ import {
   Settings2,
   TrendingUp,
   Unlink,
-  Wallet,
 } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
-import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
+import { ReportBars } from "@/components/ui/report-bars";
 import { Panel } from "@/components/ui/panel";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -214,39 +212,36 @@ export function FinanceView({
       ]
     : [];
 
-  const cryptoPositions = analytics?.portfolio.holdings.filter((h) => h.assetClass === "crypto") ?? [];
-  const stockPositions = analytics?.portfolio.holdings.filter((h) => h.assetClass === "stocks") ?? [];
-  const mmPositions = analytics?.portfolio.holdings.filter((h) => h.assetClass === "money_market") ?? [];
-  const fiatPositions = analytics?.portfolio.holdings.filter((h) => h.assetClass === "fiat_cash") ?? [];
+  const cryptoPositions =
+    analytics?.portfolio.holdings.filter((h) => h.assetClass === "crypto") ?? [];
+  const stockPositions =
+    analytics?.portfolio.holdings.filter((h) => h.assetClass === "stocks") ?? [];
+  const mmPositions =
+    analytics?.portfolio.holdings.filter((h) => h.assetClass === "money_market") ?? [];
+  const fiatPositions =
+    analytics?.portfolio.holdings.filter((h) => h.assetClass === "fiat_cash") ?? [];
 
   return (
     <div className="finance-workspace">
       <PageHeading
-        eyebrow="IFRS personal reporting & trader terminal"
-        title="Finance"
-        description="Balance sheet, cash flow statement, weighted-average investment valuation, and 5-ledger audit explorer."
+        eyebrow="Personal finance"
+        title={
+          {
+            overview: "Financial overview",
+            portfolio: "Portfolio",
+            cashflow: "Cash flow & debt",
+            explorer: "Ledger explorer",
+          }[activeTab]
+        }
+        description={
+          {
+            overview: "Net worth, cash balances and monthly cash flow.",
+            portfolio: "Asset allocation, holdings and gains or losses.",
+            cashflow: "Monthly inflows and outflows, spending and open balances.",
+            explorer: "Search and filter the synced ledger.",
+          }[activeTab]
+        }
       />
-
-      <Panel tone="ink" className="finance-intro">
-        <HeroOrbits variant="dashboard" />
-        <div>
-          <span className="eyebrow">INTERNATIONAL WEALTH &amp; TREASURY</span>
-          <h2>
-            One source of truth.
-            <br />
-            Clear financial narrative.
-          </h2>
-          <p>
-            Follows IFRS financial position &amp; Weighted Average Cost accounting across your 5
-            core ledgers—paired with live Crypto &amp; IDX quotes and Google Sheets column filters.
-          </p>
-        </div>
-        <span className="finance-intro-icon" aria-hidden="true">
-          <Wallet size={34} />
-        </span>
-      </Panel>
-
-      <ModuleAmbientBar caption="5 ledgers cached in Postgres · Weighted Average Cost Engine." timezone={timezone} />
 
       <div className="finance-hero-actions">
         <span className="finance-sync-meta">
@@ -311,9 +306,8 @@ export function FinanceView({
           <p className="field-hint">
             1. Connect your Google account with read-only Sheets access.
             <br />
-            2. Click <strong>Sync now</strong> to pull <em>All Records</em>,{" "}
-            <em>Fiat Holding</em>, <em>Fixed Income (Money Market)</em>, <em>Equities</em>, and{" "}
-            <em>Crypto Assets</em>.
+            2. Click <strong>Sync now</strong> to pull <em>All Records</em>, <em>Fiat Holding</em>,{" "}
+            <em>Fixed Income (Money Market)</em>, <em>Equities</em>, and <em>Crypto Assets</em>.
           </p>
         </Panel>
       ) : (
@@ -418,9 +412,12 @@ export function FinanceView({
           )}
 
           {activeTab === "overview" && (
-            <div className="finance-bento-grid">
+            <div className="finance-bento-grid finance-bento-grid--overview">
               {/* Row 1: 5 + 4 + 3 Asymmetric Executive Strip */}
-              <Panel tone="neutral" className="bento-span-5 finance-kpi-tile finance-kpi-tile--lime">
+              <Panel
+                tone="neutral"
+                className="bento-span-5 finance-kpi-tile finance-kpi-tile--lime"
+              >
                 <span>Total Net Worth (IFRS Equity)</span>
                 <strong>{formatIdrFull(analytics.ifrs.equityNetWorth)}</strong>
                 <div className="finance-kpi-subgrid">
@@ -490,28 +487,47 @@ export function FinanceView({
               </Panel>
 
               <Panel
-                tone="ink"
-                title="Executive Financial Narrative"
-                subtitle="Key plain-language takeaways from your synced records."
-                className="bento-span-5"
+                title="Cash flow by activity"
+                subtitle="Operating, investing and financing across the synced ledger"
+                className="bento-span-5 finance-chart-panel"
               >
-                <ul className="finance-narrative-list">
-                  {analytics.narratives.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                  <li>
-                    Operating Cash Flow: <strong>{formatIdrFull(analytics.ifrs.cashOperatingFlow)}</strong> ·
-                    Investing Deployment: <strong>{formatIdrFull(analytics.ifrs.investingFlow)}</strong>
-                  </li>
-                </ul>
+                <ReportBars
+                  label="Cash flow by activity"
+                  format={formatIdrFull}
+                  rows={[
+                    { label: "Operating", value: analytics.ifrs.cashOperatingFlow },
+                    { label: "Investing", value: analytics.ifrs.investingFlow },
+                    { label: "Financing", value: analytics.ifrs.financingFlow },
+                  ]}
+                />
               </Panel>
 
-              {/* Row 3: 4 + 5 + 3 Wallets + Monthly Cashflow Trend + Allocation Donut */}
+              <Panel
+                tone="neutral"
+                title="Monthly Inflow vs Outflow"
+                subtitle="Operating cash flow rhythm and monthly net savings."
+                className="bento-span-8"
+              >
+                <CashflowTrendChart points={analytics.monthlyTrend} />
+              </Panel>
+
+              <Panel
+                tone="neutral"
+                title="Economic Allocation"
+                subtitle="4-Quadrant spending vs capital split."
+                className="bento-span-4"
+              >
+                <DonutChart
+                  slices={economicSlices}
+                  centerLabel="Allocated"
+                  centerValue={formatIdrCompact(allocTotal)}
+                />
+              </Panel>
               <Panel
                 tone="neutral"
                 title="Wallets & Savings Balances"
                 subtitle="Calculated from All Records. Click any wallet to filter."
-                className="bento-span-4"
+                className="bento-span-12"
               >
                 <div className="finance-wallet-list">
                   {analytics.wallets.map((w) => (
@@ -532,33 +548,11 @@ export function FinanceView({
                   ))}
                 </div>
               </Panel>
-
-              <Panel
-                tone="neutral"
-                title="Monthly Inflow vs Outflow"
-                subtitle="Operating cash flow rhythm and monthly net savings."
-                className="bento-span-5"
-              >
-                <CashflowTrendChart points={analytics.monthlyTrend} />
-              </Panel>
-
-              <Panel
-                tone="neutral"
-                title="Economic Allocation"
-                subtitle="4-Quadrant spending vs capital split."
-                className="bento-span-3"
-              >
-                <DonutChart
-                  slices={economicSlices}
-                  centerLabel="Allocated"
-                  centerValue={formatIdrCompact(allocTotal)}
-                />
-              </Panel>
             </div>
           )}
 
           {activeTab === "portfolio" && (
-            <div className="finance-bento-grid">
+            <div className="finance-bento-grid finance-bento-grid--portfolio">
               {/* Row 1: 4 + 4 + 4 Institutional Trader Strip */}
               <Panel tone="ink" className="bento-span-4 finance-kpi-tile">
                 <span>Total Portfolio Market Value</span>
@@ -774,99 +768,133 @@ export function FinanceView({
           )}
 
           {activeTab === "cashflow" && (
-            <div className="finance-bento-grid">
+            <div className="finance-bento-grid finance-bento-grid--cashflow">
+              <Panel
+                title="Monthly cash flow"
+                subtitle="Inflow, outflow and net for the last six recorded months"
+                className="bento-span-8 finance-chart-panel"
+              >
+                <CashflowTrendChart points={analytics.monthlyTrend} />
+                {analytics.monthlyTrend.length > 0 && (
+                  <details className="finance-monthly-values">
+                    <summary>Exact monthly values</summary>
+                    <div
+                      className="finance-monthly-scroll"
+                      tabIndex={0}
+                      role="region"
+                      aria-label="Monthly cash flow values"
+                    >
+                      <table className="ui-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Month</th>
+                            <th scope="col">Inflow</th>
+                            <th scope="col">Outflow</th>
+                            <th scope="col">Net</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {analytics.monthlyTrend.map((point) => (
+                            <tr key={point.key}>
+                              <th scope="row">{point.label}</th>
+                              <td>{formatIdrFull(point.inflow)}</td>
+                              <td>{formatIdrFull(point.outflow)}</td>
+                              <td>{formatIdrFull(point.net)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
+                )}
+              </Panel>
+              <Panel
+                title="Period totals"
+                subtitle="Current filters"
+                className="bento-span-4 finance-chart-panel"
+              >
+                <strong className="finance-report-primary">
+                  {formatIdrFull(analytics.summary.netSavings)}
+                </strong>
+                <small>Net savings</small>
+                <ReportBars
+                  label="Cash flow totals"
+                  format={formatIdrFull}
+                  rows={[
+                    { label: "Inflow", value: analytics.summary.totalInflow },
+                    { label: "Outflow", value: -Math.abs(analytics.summary.totalOutflow) },
+                  ]}
+                />
+              </Panel>
+
               <Panel
                 tone="neutral"
                 title="Top Spending Categories"
                 subtitle="Highest expense categories for the selected timeframe & wallet."
-                className="bento-span-4"
+                className="bento-span-6"
               >
-                <div className="finance-bars">
-                  {analytics.topCategories.length ? (
-                    analytics.topCategories.map((c) => {
-                      const maxCat = Math.max(1, analytics.topCategories[0]!.amount);
-                      return (
-                        <div key={c.name} className="finance-bar-row">
-                          <div className="finance-bar-meta">
-                            <span>{c.name}</span>
-                            <strong>{formatIdrFull(c.amount)}</strong>
-                          </div>
-                          <div className="finance-bar-track">
-                            <div
-                              className="finance-bar-fill"
-                              style={{ width: `${Math.min(100, (c.amount / maxCat) * 100)}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <p className="field-hint">No spending categories in selected slice.</p>
-                  )}
-                </div>
+                {analytics.topCategories.length ? (
+                  <ReportBars
+                    label="Spending categories"
+                    previewLimit={6}
+                    format={formatIdrFull}
+                    rows={analytics.topCategories.map((category) => ({
+                      label: category.name,
+                      value: category.amount,
+                      color: "var(--aqua)",
+                    }))}
+                  />
+                ) : (
+                  <p className="field-hint">No spending categories in selected slice.</p>
+                )}
               </Panel>
 
               <Panel
                 tone="neutral"
                 title="Top Merchants & Counterparties"
-                subtitle="Largest cumulative inflows and outflows by counterparty."
-                className="bento-span-4"
+                subtitle="Net inflow minus outflow for major counterparties."
+                className="bento-span-6"
               >
-                <div className="finance-statement-rows">
-                  {analytics.topCounterparties.length ? (
-                    analytics.topCounterparties.map((cp) => (
-                      <div key={cp.name} className="finance-statement-row">
-                        <span>{cp.name}</span>
-                        <span>
-                          {cp.inflow > 0 && (
-                            <strong className="finance-flow-pos">
-                              +{formatIdrCompact(cp.inflow)}{" "}
-                            </strong>
-                          )}
-                          {cp.outflow > 0 && (
-                            <strong className="finance-flow-neg">
-                              -{formatIdrCompact(cp.outflow)}
-                            </strong>
-                          )}
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="field-hint">No counterparty flows in selected slice.</p>
-                  )}
-                </div>
+                {analytics.topCounterparties.length ? (
+                  <ReportBars
+                    label="Net cash flow by counterparty"
+                    previewLimit={6}
+                    format={formatIdrFull}
+                    rows={analytics.topCounterparties.map(({ name, inflow, outflow }) => ({
+                      label: name,
+                      value: inflow - outflow,
+                    }))}
+                  />
+                ) : (
+                  <p className="field-hint">No counterparty flows in selected slice.</p>
+                )}
               </Panel>
 
               <Panel
                 tone="ink"
                 title="Receivables & Payables by Counterparty"
                 subtitle="Open lend/borrow balances tracked across all dates."
-                className="bento-span-4"
+                className="bento-span-12 finance-debt-summary"
               >
-                <div className="finance-statement-rows">
-                  {analytics.ifrs.debtCounterparties.length ? (
-                    analytics.ifrs.debtCounterparties.map((d) => (
-                      <div key={d.counterparty} className="finance-statement-row">
-                        <span>
-                          {d.counterparty} ({d.txCount} tx)
-                        </span>
-                        <strong
-                          className={d.netBalance >= 0 ? "finance-flow-pos" : "finance-flow-neg"}
-                        >
-                          {formatIdrFull(d.netBalance)}
-                        </strong>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="field-hint">All lend/borrow counterparty balances are settled.</p>
-                  )}
-                </div>
+                {analytics.ifrs.debtCounterparties.length ? (
+                  <ReportBars
+                    label="Open balances by counterparty"
+                    previewLimit={6}
+                    format={formatIdrFull}
+                    rows={analytics.ifrs.debtCounterparties.map(({ counterparty, netBalance }) => ({
+                      label: counterparty,
+                      value: netBalance,
+                    }))}
+                  />
+                ) : (
+                  <p className="field-hint">No open counterparty balances.</p>
+                )}
               </Panel>
             </div>
           )}
 
           {activeTab === "explorer" && (
-            <div className="finance-bento-grid">
+            <div className="finance-bento-grid finance-bento-grid--explorer">
               <div className="bento-span-12">
                 <FinanceLedgerTable />
               </div>

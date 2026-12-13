@@ -20,7 +20,9 @@ import { Button } from "@/components/ui/button";
 
 export function ProfileView({
   profile,
+  referenceTime,
 }: {
+  referenceTime: string;
   profile: { name: string | null; email: string; timezone: string; photoVersion?: string | null };
 }) {
   const router = useRouter();
@@ -67,7 +69,7 @@ export function ProfileView({
       <PageHeading
         eyebrow="YOUR ACCOUNT"
         title="Profile"
-        description="A familiar face. Your own little corner of the world."
+        description="Manage your identity, time zone and workspace access."
       />
       <PhotoEditor name={profile.name} email={profile.email} version={profile.photoVersion} />
       <div className="profile-grid">
@@ -152,10 +154,45 @@ export function ProfileView({
               Profile details managed by you
             </li>
           </ul>
-          <Link className="button button--secondary profile-personalize" href="/settings">
-            Personalize your workspace
-            <ArrowUpRight size={15} />
-          </Link>
+        </Panel>
+        <Panel
+          title="Reporting time zone"
+          subtitle="Preview the selected time zone before saving."
+          icon={Globe2}
+        >
+          <dl className="profile-report-facts">
+            <div>
+              <dt>Saved time zone</dt>
+              <dd>{profile.timezone}</dd>
+            </div>
+            <div>
+              <dt>Selected zone at page load</dt>
+              <dd>
+                {new Intl.DateTimeFormat("en-GB", {
+                  timeZone: timezone,
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                }).format(new Date(referenceTime))}
+              </dd>
+            </div>
+            <div>
+              <dt>Weekly agenda reset</dt>
+              <dd>Monday at 00:00 local time</dd>
+            </div>
+          </dl>
+          <p className="panel-note">
+            Dashboard, Daily Tracker and calendar dates use your saved time zone.
+          </p>
+        </Panel>
+        <Panel title="Workspace controls" subtitle="Manage settings in the section that owns them.">
+          <div className="profile-control-links">
+            <Link href="/settings" className="button button--secondary">
+              Appearance & report density <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+            <Link href="/private-room" className="button button--secondary">
+              Private Room passcode & blur <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
         </Panel>
       </div>
     </div>

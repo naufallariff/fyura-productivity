@@ -1,0 +1,36 @@
+.report-layout-preview {
+  display: grid;
+  gap: var(--grid-gap);
+  min-width: 0;
+  container-type: inline-size;
+}
+.report-layout-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: var(--grid-gap);
+  align-items: start;
+}
+.report-layout-demo > .panel {
+  background: var(--surface-soft);
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.report-layout-demo .panel-heading {
+  margin-bottom: 0;
+}
+.report-layout-demo h2 {
+  font-size: 0.86rem;
+}
+.report-layout-demo small {
+  color: var(--muted);
+}
+.report-layout-value {
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width: 430px) {
+  .report-layout-demo {
+    grid-template-columns: 1fr;
+  }
+}

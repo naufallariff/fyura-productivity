@@ -1,9 +1,15 @@
 # Backend - Architecture, API, Data, and Operations
 
-## Release-readiness checkpoint - 29 November 2026
+## Current checkpoint — 13 December 2026
+
+- The schema defines 23 application tables. The configured migration target has 13 Drizzle ledger entries through `0012`. That receipt uses read-only metadata and covers the configured target.
+- Dashboard combines owner-scoped module reads with browser-local routine checks. Saving presets, editing widgets, and syncing modules are explicit operations.
+- CI passed lint, TypeScript, 123 offline tests, and the production build. Fresh cross-owner CRUD/RLS and OAuth checks against the intended preview remain open.
+
+### Historical readiness review — 29 November 2026
 
 - Supabase read-only metadata on the connected project showed RLS enabled on all 16 public application tables and forced on the 15 feature tables; `users` retains its documented bootstrap exception. `app_runtime` was not superuser, BYPASSRLS, CREATEROLE or CREATEDB. This is metadata, not a live cross-owner test or proof that the deployment uses this project/role.
-- Supabase security advisors flagged public `SECURITY DEFINER` event-trigger function `public.rls_auto_enable()` for EXECUTE grants to `anon` and `authenticated` via PUBLIC. The function is owned by postgres and used by enabled event trigger `ensure_rls`. This warning is not proof of a successful RPC exploit: its return type is `event_trigger`. Investigate safe privilege revocation and trigger behavior; do not modify the connected database directly. All database changes, including grants/policies, must use an append-only Drizzle migration and the official Drizzle migrator. Verify target and ledger before applying and verify the trigger/advisor afterward.
+- Supabase security advisors flagged EXECUTE grants on the public event-trigger function `public.rls_auto_enable()`. Migration `0007` revokes those grants from PUBLIC, `anon`, and `authenticated` when the function exists.
 - Performance advisor reported nine foreign keys without covering indexes and one unused index. Inspect actual column order, existing indexes and representative plans before adding or dropping indexes; no performance claim or schema change is made from the advisor alone.
 - Full Google OAuth on the deployed domain, runtime connection/role, isolated two-user CRUD/RLS and rollback, backup restoration, session revocation behavior, monitoring and production performance remain unverified. Never read or change `.env.local`; the previously rejected DB-smoke env loader is not authorized by this checkpoint.
 
@@ -40,6 +46,10 @@ src/
       project-tracker/
       job-tracker/
       dashboard/
+      finance/
+      google/
+      notes/
+      private-room/
     observability/    Safe structured logging and redaction
   shared/appearance/  Appearance types, defaults and strict validation
   shared/i18n/        Preserved message catalogs and locale helpers
@@ -71,13 +81,15 @@ Common CRUD transaction mechanics are shared because validation, missing-record 
 
 Only entered time blocks represent actual activity. They have start/end timestamps and no status or agenda link. Future-only blocks are rejected; ongoing blocks can have a future entered end. Reports clip ongoing intervals at now, return both summed recorded minutes and unique elapsed minutes, and disclose overlap. Focus minutes derive from time blocks in focus-marked categories; timer history and agenda checkmarks never affect these metrics.
 
-Weekly agenda entries have independent local time ranges. Any number of entries can exist per weekday; no source-table grid is reproduced as a data restriction. Daily now consumes them as a selected-weekday preview. Browser-only agenda checkmarks and timer history expire weekly as specified in the PRD; neither has a database/API resource.
+Night Sleep is classified by explicit normalized activity or category name. The summary separates its sessions and union duration from activity, focus, overlap, and allocation. Rest and naps stay in activity unless explicitly tagged Night Sleep. Sleep interval completeness and subjective sleep quality are distinct.
 
-### Deferred modules and removed code
+Weekly agenda entries have independent local time ranges. Daily Tracker shows the selected weekday. Browser-only checkmarks feed the Dashboard routine and habit reports and expire weekly along with timer history. These browser records have no persistence API.
 
-Finance, notes, journal, learning, tadabur, private-room and Google Workspace have no active service or API entry point. The former scoring engine, stored daily checklists, stored timer sessions, old repositories/actions/hooks, fixtures and disconnected UI were removed. Historical schema comments are retained as a text reference under `docs/archive/`; they cannot be imported as live code. Existing modified translation catalogs were preserved under `src/shared/i18n/messages/`.
+### Connected and private modules
 
-Do not restore old UI, scores or service contracts by importing code from Git history. Implement future modules only after their product scope and schema are agreed.
+- Finance reads synced ledger snapshots and holdings. Sheets uses read-only OAuth scope. Gmail and Calendar use separately enabled OAuth scopes with encrypted stored tokens. Connection setup uses its own callback at `/api/v1/google/callback`.
+- Notes persists Markdown and categories with owner isolation. Private Room requires an authenticated session and a separate unlock check for entry reads and writes.
+- Historical schema and product references live in [the archive](../archive/).
 
 ### Focused checks
 
@@ -115,7 +127,7 @@ Foreign-parent fields (`projectId`, `taskId`, `applicationId`) cannot be reassig
 
 Job optional field names: `workArrangement`, `location`, `listingUrl`, `descriptionArchiveUrl`, `cvVersion`, `expectedSalary`, `appliedOn`, `followUpOn`, `recruiterName`, `recruiterContact`, `notes`, `postMortem`, `archivedAt`. Status vocabulary remains user-supplied bounded text. Salary is text to preserve source representation. Timeline event kinds accepted from callers are `APPLICATION_SUBMITTED`, `FOLLOW_UP`, and `NOTE`. Update application `status` to create a transactional `STATUS_CHANGED` event. Event PATCH edits notes/occurredAt; kind, application and status snapshots remain immutable. Event deletion removes that timeline record without rewriting the application's current status.
 
-Supported widget keys: `tracked-time`, `time-allocation`, `project-progress`, `job-pipeline`. Configuration is a strict object with optional `days` (1–366). Width is 1–12, height 1–100; placement must fit the 12-column grid. No financial/deferred-module widget is accepted.
+Supported widget keys: `finance-cashflow`, `portfolio`, `focus-share`, `daily-routine`, `time-allocation`, `night-sleep`, `tracked-time`, `project-progress`, `job-pipeline`, and `notes`. Configuration is strict and accepts optional `days` (1–366), `months` (1–12), `title` (80 chars), `rowLimit` (3–12), `chart`, and `metric`. The write service rejects a chart or measure incompatible with its report source. Width is 1–12, height 1–100, and placement must fit the 12-column grid. The existing owner-scoped `dashboard_widgets` table stores configuration and layout; widgets read their existing module endpoints.
 
 ### Other endpoints
 
@@ -143,11 +155,11 @@ Preference PATCH also accepts `backgroundStyle` (`aurora`, `mist`, `solid`), `ba
 
 Time-summary clients must convert selected local-date boundaries into ISO timestamps using the user's timezone. Reports clip intervals at requested boundaries and now, so entering an ongoing activity's future end does not count future work. Summed category allocation can contain overlap; `uniqueMinutes` reports distinct elapsed time. There is no generic productivity score or metric sourced from local checklist/timer state.
 
-Notes/Journal/Learning/Tadabur/Finance/Private Room/Google Workspace have no registered endpoint. Calling an unavailable resource returns 404 after authentication. There is no API for persisting daily agenda checkmarks or timer history.
+Active module routes include `/api/v1/notes`, `/api/v1/note-categories`, `/api/v1/notes/bootstrap`, `/api/v1/finance/{bootstrap,records,settings,sync}`, `/api/v1/private-room/{status,settings,unlock,bootstrap,entries}`, and Google connection, Gmail message, and Calendar event handlers under `/api/v1/google`. Route handlers under `src/app/api/v1/` define the available methods. Browser-local agenda and timer state has no persistence endpoint.
 
 ## Database contract
 
-This schema replaces the old migration chain for the new, empty Supabase project. The baseline introduced **15 tables**; applied migration 0006 adds `job_statuses`, bringing the current total to **16**. The baseline was applied through the official Drizzle postgres-js migrator on 2026-11-28. Read-only MCP checks at initialization confirmed 15 empty tables with owner policies and enabled RLS; the 14 feature tables also FORCE RLS. This is a historical verification receipt, not a claim about current row counts.
+The original baseline introduced 15 tables. Migration `0006` added job statuses, and migrations `0008`–`0011` added Private Room, Finance, Google connections/cache, and Notes tables. The current Drizzle schema defines 23 tables. The full migration ledger is tracked in `drizzle/meta/_journal.json`.
 
 ### Tables and ownership
 
@@ -160,6 +172,9 @@ This schema replaces the old migration chain for the new, empty Supabase project
 | Project Tracker          | `projects`, `project_columns`, `project_tasks`, `project_task_checklist_items`, `project_labels`, `project_task_labels` | Kanban projects, ordered columns/tasks, task checklists and labels                    |
 | Job Tracker              | `job_applications`, `job_application_events`, `job_statuses`                                                            | Current application details and dated timeline events                                 |
 | Dashboard                | `dashboard_widgets`                                                                                                     | One dashboard per user; each row stores a widget's placement, size and configuration  |
+| Private Room             | `private_room_settings`, `private_room_entries`                                                                         | Passcode settings and protected habit logs                                            |
+| Finance and Google       | `finance_snapshots`, `google_connections`, `google_workspace_cache`                                                     | Synced snapshots, encrypted connections, and API cache                                |
+| Notes                    | `note_categories`, `notes`                                                                                              | Owner-scoped categories and Markdown records                                          |
 | Infrastructure           | `rate_limits`                                                                                                           | Existing distributed per-user fixed-window rate-limiting contract                     |
 
 Every feature table has `user_id`. Composite foreign keys enforce matching owners and, for project tasks/labels, matching projects. Referenced categories cannot be deleted while in use; archive them instead. Deleting a project cascades to its columns/tasks/checklists/labels; application deletion cascades to its events. There are no soft-delete flags on time blocks in this baseline.
@@ -186,7 +201,7 @@ Events refer to one application and contain occurrence time, kind, optional prev
 
 ### Dashboard
 
-Widget placement uses a 12-column grid with positive dimensions. Configuration is a JSON object; each supported widget must validate its own configuration at the server boundary. Widget metrics are queried from source module tables. Multiple named dashboards, financial widgets, and generic analytics storage are outside this baseline.
+Widget placement uses a 12-column grid with positive dimensions. Configuration is a JSON object validated at the server boundary. The frontend assembles reports from the existing Dashboard bootstrap, time summaries, finance, weekly schedule, and notes data. Default presets use the same widget CRUD as custom widgets. Reading the dashboard does not insert default rows or invoke Google sync.
 
 ### Security and migrations
 
@@ -245,7 +260,7 @@ The API still accepts the legacy appearance bundle field. The current design req
 
 ### Confirmed integration order and metric semantics
 
-The owner selected Weekly Scheduler before Daily Tracker. Recurring weekly entries have no date-specific exception model in this phase; actual deviations are recorded in time blocks. Daily comparison uses unique elapsed time as the primary value; the existing time-summary API already exposes `uniqueMinutes`, while summed duration/overlap remain secondary details. These decisions require UI integration, not a new reset or speculative schema changes. The current continuation checkpoint and module questions live in [the PRD](../product-requirement-document.md#10-delivery-checkpoint-and-continuation).
+The owner selected Weekly Scheduler before Daily Tracker. Recurring weekly entries have no date-specific exception model in this phase; actual deviations are recorded in time blocks. Daily comparison uses unique elapsed time as the primary value; the time-summary API exposes `uniqueMinutes`, with summed duration and overlap as secondary details. See [the current module requirements](../product-requirement-document.md#3-module-requirements).
 
 ### Daily integration - 28 November 2026
 
@@ -294,3 +309,7 @@ Verification: 24 offline tests (21 Job + 3 existing backend rules), typecheck an
 - Append-only migration `drizzle/0007_previous_spot.sql` was generated and applied via `pnpm db:migrate`, relaxing the two `job_applications` URL check constraints and revoking `PUBLIC`/`anon`/`authenticated` `EXECUTE` grants on `public.rls_auto_enable()` when present.
 - `src/server/auth/auth.ts` configures rolling `updateAge: 86400` on the 30-day JWT session and explicit `httpOnly`/`sameSite: "lax"`/`secure` cookie flags.
 - Verification: 71 offline tests across 19 files, `tsc --noEmit`, `eslint .`, and `next build` (`pnpm build`, 21 routes) all passed. Anonymous `GET /dashboard` redirected to `/login` on `localhost:3000`. Live authenticated CRUD/RLS, OAuth round-trip, and Vercel preview verification remain open.
+
+### Private Room event counts (13 Desember 2026)
+
+Unlock, bootstrap, create, edit, and delete retain the existing session and Private Room passcode boundary, transaction-local owner context, and repository owner filter. POST/PATCH entries accept optional integer occurrenceCount (1-999) and optional nullable happenedMinute (0-1439 local minutes on loggedOn). Clean day is a daily marker. Migration 0012 adds defaults and bounds to the existing table, preserving old rows as one event with no explicit local time. With owner authorization, the project migration script applied it on 13 December 2026. A read-only receipt verified 13 ledger entries, `occurrence_count` non-null with default `1`, and nullable `happened_minute`. No account entries were queried for this verification.
