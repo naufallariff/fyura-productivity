@@ -1,4 +1,10 @@
 export type EntryKind = "clean_day" | "urge_resisted" | "lapse";
+export const MAX_OCCURRENCE_COUNT = 999;
+
+export function entryOccurrences(entry: { entryKind: EntryKind; occurrenceCount?: number }) {
+  return entry.entryKind === "clean_day" ? 0 : (entry.occurrenceCount ?? 1);
+}
+
 export type BrainRegionId = "pfc" | "nac" | "amygdala" | "acc";
 export type RecoveryPhase = "acute" | "stabilization" | "release" | "consolidation" | "restored";
 
@@ -7,6 +13,8 @@ export interface PrivateEntry {
   loggedOn: string;
   entryKind: EntryKind;
   intensity: number | null;
+  occurrenceCount?: number;
+  happenedMinute?: number | null;
   stateTags: string[];
   cueTrigger: string | null;
   strategy: string | null;
@@ -53,7 +61,8 @@ export const BRAIN_REGIONS: BrainRegionMeta[] = [
     name: "Amygdala & Stress Axis",
     shortLabel: "Amygdala",
     role: "Threat detection, emotional regulation, and stress-induced craving.",
-    impactNote: "Heightened CRF/stress reactivity makes fatigue, loneliness, or anxiety trigger urges.",
+    impactNote:
+      "Heightened CRF/stress reactivity makes fatigue, loneliness, or anxiety trigger urges.",
     recoveryNote: "Calibrates back toward baseline emotional resilience across months 3–12.",
   },
   {
@@ -108,7 +117,11 @@ function daysBetween(a: string, b: string): number {
   return Math.round(ms / 86400000);
 }
 
-function classifyPhase(effectiveDays: number, targetReleaseDays: number, targetFullDays: number): {
+function classifyPhase(
+  effectiveDays: number,
+  targetReleaseDays: number,
+  targetFullDays: number,
+): {
   phase: RecoveryPhase;
   phaseLabel: string;
 } {
@@ -201,9 +214,20 @@ export function computeRecoveryState(
 
   // Region-specific recovery curves reflecting biological pacing:
   // NAc ΔFosB clears primarily across months 1-6; PFC strengthens with practice & months 3-12.
-  const nacHealth = round1(Math.min(100, Math.max(0, (effectiveDays / targetRelease) * 82 + (clarityPercent > 75 ? (clarityPercent - 75) * 0.72 : 0))));
+  const nacHealth = round1(
+    Math.min(
+      100,
+      Math.max(
+        0,
+        (effectiveDays / targetRelease) * 82 +
+          (clarityPercent > 75 ? (clarityPercent - 75) * 0.72 : 0),
+      ),
+    ),
+  );
   const pfcHealth = round1(Math.min(100, Math.max(0, clarityPercent * 0.88 + pfcResistedBonus)));
-  const amygdalaHealth = round1(Math.min(100, Math.max(0, clarityPercent * 0.92 + (currentStreak >= 14 ? 4 : 0))));
+  const amygdalaHealth = round1(
+    Math.min(100, Math.max(0, clarityPercent * 0.92 + (currentStreak >= 14 ? 4 : 0))),
+  );
   const accHealth = round1(Math.min(100, Math.max(0, clarityPercent * 0.95)));
 
   return {
@@ -228,22 +252,21 @@ export function computeRecoveryState(
   };
 }
 
-export function summarizeTriggers(entries: PrivateEntry[]): TriggerSummary {
+export function summarizeTriggers(entries: readonly PrivateEntry[]): TriggerSummary {
   const stateCounts = new Map<string, number>();
   const cueCounts = new Map<string, number>();
   let intensitySum = 0;
   let intensityCount = 0;
 
   for (const entry of entries) {
-    if (entry.entryKind === "clean_day" && entry.stateTags.length === 0 && !entry.cueTrigger) {
-      continue;
-    }
-    for (const tag of entry.stateTags) {
-      stateCounts.set(tag, (stateCounts.get(tag) ?? 0) + 1);
+    const count = entryOccurrences(entry);
+    if (!count) continue;
+    for (const tag of new Set(entry.stateTags)) {
+      stateCounts.set(tag, (stateCounts.get(tag) ?? 0) + count);
     }
     const cue = entry.cueTrigger?.trim();
     if (cue) {
-      cueCounts.set(cue, (cueCounts.get(cue) ?? 0) + 1);
+      cueCounts.set(cue, (cueCounts.get(cue) ?? 0) + count);
     }
     if (typeof entry.intensity === "number") {
       intensitySum += entry.intensity;

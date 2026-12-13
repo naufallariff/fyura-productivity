@@ -496,6 +496,8 @@ export const privateRoomEntries = pgTable(
     loggedOn: date("logged_on", { mode: "string" }).notNull(),
     entryKind: text("entry_kind").notNull(),
     intensity: integer("intensity"),
+    occurrenceCount: integer("occurrence_count").notNull().default(1),
+    happenedMinute: integer("happened_minute"),
     stateTags: jsonb("state_tags").$type<string[]>().notNull().default([]),
     cueTrigger: text("cue_trigger"),
     strategy: text("strategy"),
@@ -512,6 +514,11 @@ export const privateRoomEntries = pgTable(
     check(
       "private_room_entries_intensity_chk",
       sql`${t.intensity} is null or (${t.intensity} between 1 and 10)`,
+    ),
+    check("private_room_entries_count_chk", sql`${t.occurrenceCount} between 1 and 999`),
+    check(
+      "private_room_entries_minute_chk",
+      sql`${t.happenedMinute} is null or ${t.happenedMinute} between 0 and 1439`,
     ),
     check("private_room_entries_tags_chk", sql`jsonb_typeof(${t.stateTags}) = 'array'`),
     check(
@@ -536,10 +543,7 @@ export const googleConnections = pgTable(
     ...timestamps(),
   },
   (t) => [
-    check(
-      "google_connections_status_chk",
-      sql`${t.status} in ('connected', 'needs_reconnect')`,
-    ),
+    check("google_connections_status_chk", sql`${t.status} in ('connected', 'needs_reconnect')`),
     check("google_connections_scopes_chk", sql`jsonb_typeof(${t.scopes}) = 'array'`),
   ],
 );

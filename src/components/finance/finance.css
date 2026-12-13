@@ -8,42 +8,6 @@
   margin-bottom: 0;
 }
 
-.finance-intro {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  padding: 26px 30px;
-}
-
-.finance-intro h2 {
-  font-size: clamp(1.35rem, 2vw, 1.85rem);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.18;
-  margin: 10px 0;
-}
-
-.finance-intro p {
-  color: var(--muted);
-  max-width: 60ch;
-  font-size: 0.9375rem;
-  line-height: 1.58;
-}
-
-.finance-intro-icon {
-  display: grid;
-  place-items: center;
-  flex: 0 0 76px;
-  height: 76px;
-  background: var(--lime);
-  color: #172006;
-  border-radius: 22px;
-  transform: rotate(-5deg);
-}
-
 .finance-hero-actions {
   display: flex;
   flex-wrap: wrap;
@@ -227,7 +191,9 @@
   background: var(--surface-soft);
   color: var(--ink);
   text-align: left;
-  transition: background var(--motion-feedback), transform var(--motion-feedback);
+  transition:
+    background var(--motion-feedback),
+    transform var(--motion-feedback);
 }
 
 .finance-wallet-row:hover {
@@ -381,134 +347,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Monthly trend chart */
-.finance-trend {
-  display: grid;
-  gap: 12px;
-}
-
-.finance-trend-summary {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--surface-soft);
-  font-size: 0.78rem;
-}
-
-.finance-trend-chart {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
-  align-items: stretch;
-}
-
-.finance-trend-yaxis {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-bottom: 36px;
-  font-size: 0.68rem;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.finance-trend-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  height: 195px;
-  padding-bottom: 4px;
-}
-
-.finance-trend-col {
-  flex: 1 1 0;
-  min-width: 0;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  height: 100%;
-  grid-template-rows: 1fr auto auto;
-  border: 0;
-  border-radius: 10px;
-  padding: 4px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.finance-trend-col:hover,
-.finance-trend-col.is-selected {
-  background: var(--surface-soft);
-}
-
-.finance-trend-pair {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 4px;
-}
-
-.finance-trend-bar {
-  width: 14px;
-  border-radius: 6px 6px 2px 2px;
-}
-
-.finance-trend-bar--in {
-  background: var(--lime);
-}
-
-.finance-trend-bar--out {
-  background: var(--aqua);
-}
-
-.finance-trend-label {
-  font-size: 0.68rem;
-  color: var(--muted);
-}
-
-.finance-trend-net {
-  font-size: 0.66rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.finance-trend-net.is-pos {
-  color: var(--lime);
-}
-
-.finance-trend-net.is-neg {
-  color: var(--danger);
-}
-
-.finance-trend-key {
-  display: flex;
-  gap: 16px;
-  font-size: 0.72rem;
-  color: var(--muted);
-}
-
-.finance-key-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 99px;
-  margin-right: 4px;
-}
-
-.finance-key-dot--in {
-  background: var(--lime);
-}
-
-.finance-key-dot--out {
-  background: var(--aqua);
-}
-
 /* Drilldown & Explorer tabs */
 .finance-drill-tabs,
 .finance-ledger-tabs {
@@ -626,7 +464,9 @@
   padding: 10px;
   border-radius: 14px;
   background: var(--overlay-surface);
-  box-shadow: var(--shadow-overlay), inset 0 1px 0 var(--rim);
+  box-shadow:
+    var(--shadow-overlay),
+    inset 0 1px 0 var(--rim);
   display: grid;
   gap: 8px;
   color: var(--ink);
@@ -863,5 +703,39 @@
   .bento-span-8,
   .bento-span-12 {
     grid-column: span 12;
+  }
+}
+.finance-bento-grid > * {
+  min-width: 0;
+}
+.finance-chart-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.finance-report-primary {
+  font-size: clamp(1.45rem, 2.4vw, 2.35rem);
+  font-variant-numeric: tabular-nums;
+}
+.finance-chart-panel > small {
+  color: var(--muted);
+}
+.workspace-reports .finance-trend {
+  min-width: 0;
+}
+.finance-monthly-values summary {
+  cursor: pointer;
+  padding-block: 8px;
+  font-weight: 650;
+}
+.finance-monthly-scroll {
+  max-height: 24rem;
+  overflow: auto;
+}
+
+@media (min-width: 721px) and (max-width: 1120px) {
+  .finance-bento-grid--cashflow > :last-child,
+  .finance-bento-grid--portfolio > :last-child {
+    grid-column: 1 / -1;
   }
 }

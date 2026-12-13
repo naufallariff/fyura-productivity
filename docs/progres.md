@@ -1,4 +1,4 @@
-# Fyura — Progres, Evaluasi & Rencana Lanjutan
+﻿# Fyura — Progres, Evaluasi & Rencana Lanjutan
 
 **Checkpoint:** 10 Desember 2026 (branch `fix/ui-taste-and-charts`).
 
@@ -49,3 +49,28 @@ Seluruh modul workspace sudah terimplementasi dan terhubung:
 - Batas: interaksi drag/event CRUD dan empty/error untuk setiap layanan belum diuji E2E menyeluruh; offline tests memagari hitungan. Tidak ada benchmark/load/security scan baru karena tanpa perubahan auth/schema/dependency; ini bukan bukti kesiapan production. Codebase Memory MCP tidak tersedia di tool session ini; refresh indeks tertahan. Detail dan bukti tetap internal repo; Vault hanya pointer ringkas.
 
 - Closeout: hook commit awal gagal karena pnpm tidak tersedia (exit 127); pemeriksaan hook ekuivalen dijalankan dengan node node_modules/lint-staged/bin/lint-staged.js --max-arg-length 4000 dan PASS untuk 14 file; commit memakai HUSKY=0 hanya pada command commit sesudah pemeriksaan tersebut. Final typecheck dan lint komponen laporan PASS sesudah koreksi label waktu.
+
+## Revisi visual dashboard dan finance (13 Desember 2026, lokal)
+
+- Dashboard menaruh grafik keuangan dan komposisi portfolio di atas. Fokus = menit fokus unik dibagi menit aktivitas unik tujuh hari. Alokasi memakai total durasi aktivitas kategori sebagai penyebut dan memisahkan Night Sleep. Agenda memakai jadwal mingguan dan centang browser yang dibaca tanpa menulis; hanya tanggal sampai hari ini masuk penyebut. Kebiasaan mengelompokkan agenda berjudul sama pada minggu berjalan. Notes dan Jobs menampilkan ringkasan visual dan tautan modul. Gmail, Calendar, dan Private Room keluar dari laporan.
+- Finance Overview memakai grafik posisi kas per jenis aktivitas, Cashflow menampilkan tren bulanan interaktif dengan rincian rupiah, kategori, counterparties dan saldo pinjam/piutang. Grid Finance berbagi breakpoint dan heading sesuai halaman. Ledger dan sistem hitung tetap memakai sumber yang sama.
+- Log Private Room, Follow-up queue, tabel aplikasi dan Time-block history mulai dari lima item dan menambah lima saat digulir. Ini pembatasan render lokal atas respons yang sudah dimuat. Private Room memberi petunjuk singkat sesuai jenis entri.
+- Gate: tes rutinitas per judul RED karena agregat belum ada, lalu GREEN. Verifikasi final menggunakan runner lokal karena pnpm tidak tersedia di PATH. Tidak membuat commit atau push pada batch ini.
+
+- Hasil akhir lokal: 113 tes lulus, typecheck lulus, lint 0 error/3 warning bawaan, production build lulus (52 halaman digenerasi). Orca mengonfirmasi dashboard dan Finance Overview/Cashflow/Portfolio tidak overflow pada 390px. Fixture browser sementara 13 item membuktikan ScrollHistory dan DataTable lokal menambah 5 -> 10 -> 13 saat digulir; fixture dihapus dan tidak ada entri akun yang dibuat untuk pengujian.
+
+## Private Room: edit log dan tren kebiasaan (13 Desember 2026, lokal)
+
+- Private log history menambahkan edit lewat PATCH berizin yang sudah ada. Form edit memakai nilai tersimpan dan membiarkan waktu pencatatan asli. Riwayat dan grafik berubah sesudah server menerima edit. Tombol edit dan hapus memiliki latar transparan.
+- Timeline 14 hari menampilkan status harian, jumlah hari dengan log, persentase 7 hari tanpa slip, perubahan poin persentase, jumlah kejadian dan intensitas tertinggi yang dicatat. Satu hari dengan slip diklasifikasikan sebagai slip meski ada log lain. Hari kosong tidak masuk penyebut dan tidak dibuat bernilai 0%. Model 3D hanya ilustrasi dengan warna tetap dan label sederhana; angka pemulihan otak tidak tampil.
+- Verifikasi: tes model mencakup hari campuran, hari kosong dan perubahan angka. Tes layanan memastikan token akun lain tidak dapat mengubah entri. Browser dengan log sintetis mengonfirmasi latar hapus transparan, form edit terisi, PATCH sukses, histori berubah, dan angka turun 100% ke 50% setelah klasifikasi salah satu hari dikoreksi menjadi slip. Fixture sementara dihapus. Belum ada commit/push.
+
+## Private Room: jumlah kejadian dan bento analitik (aktif)
+
+Kontrak: satu entri slip/resisted dapat membawa jumlah integer 1-999; clean day tetap penanda satu hari. Log lama dihitung sebagai satu kejadian dan waktu kejadian lokal lama tetap kosong. Grafik frekuensi memisahkan slip/resisted, menghitung cakupan check-in dan memakai skala yang sama pada dua sisi. Perbandingan memakai laju per hari tercatat antar periode sama panjang; dari nol hanya tampil perubahan absolut. Detail jam hanya memakai jam opsional yang benar-benar dicatat, dengan satu jam per entri. Filter periode mengubah cakupan data; filter seri hanya mengubah tampilan grafik. Tanpa commit/push.
+
+- Implementasi selesai lokal. Bento menampilkan frekuensi dua arah, perbandingan periode, cakupan check-in, detail jam per tanggal, dan grafik konteks. Filter popover 7/14/30 hari berlaku pada laporan, dengan seri kejadian yang bisa dipilih tanpa mengubah statistik lainnya.
+- Gate: 118 tes lulus, typecheck dan build lulus, lint 0 error dengan 3 warning lama, Drizzle metadata check lulus. Browser sintetis memverifikasi hijau vs merah muda, filter 14 ke 7 hari, simpan satu entri 4 kejadian, dan grid selebar kontainer pada 390 px. Fixture sudah dihapus.
+- Migrasi append-only 0012 siap. PostgreSQL target belum diubah; pengujian integrasi dengan data persisten menunggu penerapan migrasi pada database aplikasi yang dipilih. Tidak ada commit atau push pada batch ini.
+
+- Closeout UI: kartu Private Room sejajar pada desktop dan mengisi kolom pada 390px; penyebab selisih vertikal 19px antara kedua filter adalah margin bawah bawaan Field. Margin dinolkan khusus dalam toolbar filter; Orca mengukur kedua kontrol berakhir pada y=89 px. Commit lokal diizinkan; migrasi PostgreSQL 0012 masih tertunda.

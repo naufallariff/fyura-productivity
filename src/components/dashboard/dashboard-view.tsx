@@ -8,10 +8,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, Plus, RefreshCw } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
-import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Button, IconButton } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { getTimeSummary } from "@/client/daily-tracker";
@@ -27,11 +25,9 @@ import {
   DEFAULT_DASHBOARD_LAYOUT,
   WIDGET_CATALOG,
   clampDays,
-  formatMinutes,
   snapMovedWidget,
   snapResizedWidget,
   sortWidgets,
-  summarizeOverviewTasks,
   widgetDateRange,
   type DashboardWidget,
   type DashboardWidgetInput,
@@ -58,9 +54,11 @@ const EMPTY_WIDGETS: DashboardWidget[] = [];
 
 export function DashboardView({
   timezone,
+  userId,
   initialData,
 }: {
   timezone: string;
+  userId: string;
   initialData?: DashboardBootstrapPayload;
 }) {
   const queryClient = useQueryClient();
@@ -381,34 +379,13 @@ export function DashboardView({
   }
 
   const weekSummary = summaries[7];
-  const taskStats = overview ? summarizeOverviewTasks(overview.tasks) : null;
-  const activeApps = overview ? overview.jobPipeline.reduce((sum, item) => sum + item.total, 0) : 0;
-
   return (
     <div className="dashboard-workspace">
       <PageHeading
         eyebrow="Workspace"
         title="Dashboard"
-        description="Your KPI command center and customizable bento canvas."
+        description="Personal finances, routines, focus, notes and job applications."
       />
-
-      <Panel tone="ink" className="dashboard-intro">
-        <HeroOrbits variant="dashboard" />
-        <div>
-          <p className="dashboard-eyebrow">WORKSPACE PULSE</p>
-          <h2>
-            See the whole picture.
-            <br />
-            Move with clarity.
-          </h2>
-          <p>Time spent, projects in motion, and opportunities ahead—all in one quiet view.</p>
-        </div>
-        <div className="dashboard-intro-icon" aria-hidden="true">
-          <LayoutDashboard size={32} />
-        </div>
-      </Panel>
-
-      <ModuleAmbientBar caption="One quiet view of your day." timezone={timezone} />
 
       <div className="dashboard-hero-actions">
         <IconButton label="Refresh dashboard" onClick={reload} disabled={loading || busy}>
@@ -427,30 +404,16 @@ export function DashboardView({
         </Button>
       </div>
 
-      <section className="dashboard-kpi-strip" aria-label="Default key metrics">
-        <Panel tone="neutral" className="dashboard-kpi-tile dashboard-kpi-tile--lime">
-          <span>7-day unique activity</span>
-          <strong>{weekSummary ? formatMinutes(weekSummary.uniqueMinutes) : "—"}</strong>
-          <small>Overlap and Night Sleep excluded</small>
-        </Panel>
-        <Panel tone="neutral" className="dashboard-kpi-tile">
-          <span>7-day focus time</span>
-          <strong>{weekSummary ? formatMinutes(weekSummary.focusMinutes) : "—"}</strong>
-          <small>Focus-marked categories</small>
-        </Panel>
-        <Panel tone="neutral" className="dashboard-kpi-tile dashboard-kpi-tile--violet">
-          <span>Active projects</span>
-          <strong>{overview ? overview.activeProjects : "—"}</strong>
-          <small>
-            {taskStats ? `${taskStats.done}/${taskStats.total} tasks done` : "Loading tasks"}
-          </small>
-        </Panel>
-        <Panel tone="neutral" className="dashboard-kpi-tile dashboard-kpi-tile--pink">
-          <span>Active job pipeline</span>
-          <strong>{overview ? activeApps : "—"}</strong>
-          <small>{overview ? `${overview.followUpsDue} follow-ups due` : "Loading pipeline"}</small>
-        </Panel>
-      </section>
+      <WorkspaceReports
+        summary={weekSummary}
+        today={today}
+        timezone={timezone}
+        userId={userId}
+        categories={categories}
+        overview={overview}
+        statuses={jobStatuses}
+        error={dashboardQuery.isError || extraSummaryQueries.some((query) => query.isError)}
+      />
 
       {error && (
         <div className="dashboard-banner" role="alert">
@@ -468,10 +431,7 @@ export function DashboardView({
       ) : widgets.length === 0 ? (
         <Panel tone="neutral" className="dashboard-empty">
           <h2>Your bento canvas is ready</h2>
-          <p>
-            Default KPIs are live above. Add individual widgets from the right-side builder or
-            initialize the asymmetric bento layout below.
-          </p>
+          <p>Add your own widgets or initialize the default layout.</p>
           <div className="dashboard-empty-actions">
             <Button variant="primary" onClick={() => void handleInitializeLayout()} disabled={busy}>
               {busy ? "Initializing..." : "Initialize bento layout"}
@@ -528,13 +488,6 @@ export function DashboardView({
           </div>
         </div>
       )}
-
-      <WorkspaceReports
-        summary={weekSummary}
-        today={today}
-        timezone={timezone}
-        error={dashboardQuery.isError || extraSummaryQueries.some((q) => q.isError)}
-      />
 
       <WidgetDrawer
         key={drawer ? (drawer.type === "edit" ? drawer.widget.id : "create") : "closed"}

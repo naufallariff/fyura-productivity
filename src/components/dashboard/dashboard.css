@@ -844,19 +844,107 @@
 }
 .workspace-reports {
   display: grid;
-  gap: 20px;
-}
-.workspace-report-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 16px;
 }
-.workspace-reports p {
-  color: var(--muted);
-  line-height: 1.6;
+.workspace-reports > * {
+  grid-column: span 3;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 14px;
 }
-.workspace-reports a {
+.workspace-reports > .report-wide {
+  grid-column: span 8;
+}
+.workspace-reports > .report-half {
+  grid-column: span 6;
+}
+.workspace-reports > .report-third {
+  grid-column: span 4;
+}
+.report-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.report-kpis > div {
+  display: grid;
+  gap: 3px;
+}
+.report-kpis small,
+.report-caption {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.report-kpis strong {
+  font-size: clamp(1rem, 1.7vw, 1.5rem);
+  font-variant-numeric: tabular-nums;
+}
+.report-caption {
+  margin: 0;
+}
+.report-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.report-link {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
   color: var(--text);
+  font-weight: 650;
+  font-size: 0.8rem;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
+}
+.routine-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  text-align: center;
+  font-size: 0.75rem;
+}
+.routine-days > div {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+}
+.routine-days small {
+  font-size: 0.7rem;
+}
+.routine-days [data-future="true"] {
+  color: var(--muted);
+}
+.routine-day-meter {
+  position: relative;
+  width: min(100%, 27px);
+  height: 65px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
+  overflow: hidden;
+}
+.routine-day-meter i {
+  position: absolute;
+  inset: auto 0 0;
+  background: #6ad8ba;
+}
+@media (max-width: 1100px) {
+  .workspace-reports > *,
+  .workspace-reports > .report-third {
+    grid-column: span 6;
+  }
+  .workspace-reports > .report-wide {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 680px) {
+  .workspace-reports > *,
+  .workspace-reports > .report-half,
+  .workspace-reports > .report-third {
+    grid-column: 1 / -1;
+  }
 }

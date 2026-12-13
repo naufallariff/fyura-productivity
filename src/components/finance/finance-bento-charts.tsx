@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import "./cashflow-trend.css";
 import type { MonthlyCashflowPoint } from "@/shared/finance/analytics";
 
 export interface DonutSlice {
@@ -61,7 +62,12 @@ export function DonutChart({
   return (
     <div className="finance-donut-wrap">
       <div className="finance-donut-svg-box">
-        <svg viewBox="0 0 150 150" className="finance-donut-svg" role="img" aria-label={centerLabel}>
+        <svg
+          viewBox="0 0 150 150"
+          className="finance-donut-svg"
+          role="img"
+          aria-label={centerLabel}
+        >
           <circle
             cx="75"
             cy="75"
@@ -82,7 +88,10 @@ export function DonutChart({
               strokeDasharray={`${seg.dash} ${circumference}`}
               strokeDashoffset={-seg.offset}
               transform="rotate(-90 75 75)"
-              style={{ cursor: onSliceClick ? "pointer" : "default", transition: "stroke-width 0.2s" }}
+              style={{
+                cursor: onSliceClick ? "pointer" : "default",
+                transition: "stroke-width 0.2s",
+              }}
               onClick={() => onSliceClick?.(seg.key)}
             />
           ))}
@@ -121,10 +130,7 @@ export function CashflowTrendChart({ points }: { points: MonthlyCashflowPoint[] 
   }
 
   const visiblePoints = points.slice(-6);
-  const maxVal = Math.max(
-    1,
-    ...visiblePoints.flatMap((p) => [p.inflow, p.outflow]),
-  );
+  const maxVal = Math.max(1, ...visiblePoints.flatMap((p) => [p.inflow, p.outflow]));
   const activePoint =
     visiblePoints.find((p) => p.key === hoveredKey) ?? visiblePoints[visiblePoints.length - 1]!;
 
@@ -152,8 +158,8 @@ export function CashflowTrendChart({ points }: { points: MonthlyCashflowPoint[] 
 
         <div className="finance-trend-bars">
           {visiblePoints.map((p) => {
-            const inHeight = Math.max(4, Math.round((p.inflow / maxVal) * 100));
-            const outHeight = Math.max(4, Math.round((p.outflow / maxVal) * 100));
+            const inHeight = Math.round((p.inflow / maxVal) * 100);
+            const outHeight = Math.round((p.outflow / maxVal) * 100);
             const isSelected = p.key === activePoint.key;
             return (
               <button
@@ -176,9 +182,7 @@ export function CashflowTrendChart({ points }: { points: MonthlyCashflowPoint[] 
                 </div>
                 <small className="finance-trend-label">{p.label}</small>
                 <small
-                  className={
-                    p.net >= 0 ? "finance-trend-net is-pos" : "finance-trend-net is-neg"
-                  }
+                  className={p.net >= 0 ? "finance-trend-net is-pos" : "finance-trend-net is-neg"}
                 >
                   {p.net >= 0 ? "+" : ""}
                   {formatIdrCompact(p.net)}

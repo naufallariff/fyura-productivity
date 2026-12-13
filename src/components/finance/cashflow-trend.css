@@ -1,0 +1,157 @@
+/* Monthly trend chart */
+.finance-trend {
+  display: grid;
+  gap: 12px;
+}
+
+.finance-trend-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  font-size: 0.78rem;
+}
+
+.finance-trend-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.finance-trend-yaxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 36px;
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.finance-trend-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 195px;
+  padding-bottom: 4px;
+}
+
+.finance-trend-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  height: 100%;
+  grid-template-rows: 1fr auto auto;
+  border: 0;
+  border-radius: 10px;
+  padding: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.finance-trend-col:hover,
+.finance-trend-col.is-selected {
+  background: var(--surface-soft);
+}
+
+.finance-trend-pair {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+}
+
+.finance-trend-bar {
+  width: 14px;
+  border-radius: 6px 6px 2px 2px;
+}
+
+.finance-trend-bar--in {
+  background: var(--lime);
+}
+
+.finance-trend-bar--out {
+  background: var(--aqua);
+}
+
+.finance-trend-label {
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.finance-trend-net {
+  font-size: 0.66rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.finance-trend-net.is-pos {
+  color: var(--lime);
+}
+
+.finance-trend-net.is-neg {
+  color: var(--danger);
+}
+
+.finance-trend-key {
+  display: flex;
+  gap: 16px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.finance-key-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  margin-right: 4px;
+}
+
+.finance-key-dot--in {
+  background: var(--lime);
+}
+
+.finance-key-dot--out {
+  background: var(--aqua);
+}
+
+.finance-trend,
+.finance-trend-bars {
+  min-width: 0;
+}
+.finance-trend-summary {
+  line-height: 1.45;
+}
+.finance-trend-label {
+  white-space: nowrap;
+}
+.finance-trend-bar {
+  inline-size: min(14px, 43%);
+}
+@media (max-width: 600px) {
+  .finance-trend-bars {
+    gap: 2px;
+    height: 165px;
+  }
+  .finance-trend-col {
+    padding-inline: 1px;
+    grid-template-rows: 1fr auto;
+  }
+  .finance-trend-net {
+    display: none;
+  }
+  .finance-trend-yaxis {
+    padding-bottom: 21px;
+  }
+}

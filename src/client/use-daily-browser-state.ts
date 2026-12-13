@@ -3,9 +3,40 @@ import { useEffect, useRef, useState } from "react";
 import { readWeekState, type WeekState } from "@/shared/daily-tracker/browser-state";
 import { shiftDate } from "@/shared/daily-tracker/model";
 
+function dailyStorageKey(userId: string, timezone: string) {
+  return `fyura:daily:v1:${userId}:${timezone}`;
+}
+
+export function useAgendaChecks(userId: string, timezone: string) {
+  const key = dailyStorageKey(userId, timezone);
+  const [snapshot, setSnapshot] = useState<{ key: string; state: WeekState | null }>();
+  useEffect(() => {
+    function refresh() {
+      try {
+        const next = readWeekState(localStorage.getItem(key), new Date(), timezone);
+        setSnapshot({ key, state: next });
+      } catch {
+        setSnapshot({ key, state: null });
+      }
+    }
+
+    refresh();
+    const interval = window.setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, [key, timezone]);
+
+  return snapshot?.key === key ? snapshot.state : undefined;
+}
+
 /** Read before every mutation so a stale tab cannot bring an expired week back. */
 export function useDailyBrowserState(userId: string, timezone: string) {
-  const key = `fyura:daily:v1:${userId}:${timezone}`;
+  const key = dailyStorageKey(userId, timezone);
   const [state, setState] = useState<WeekState | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [storageError, setStorageError] = useState("");

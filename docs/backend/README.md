@@ -294,3 +294,7 @@ Verification: 24 offline tests (21 Job + 3 existing backend rules), typecheck an
 - Append-only migration `drizzle/0007_previous_spot.sql` was generated and applied via `pnpm db:migrate`, relaxing the two `job_applications` URL check constraints and revoking `PUBLIC`/`anon`/`authenticated` `EXECUTE` grants on `public.rls_auto_enable()` when present.
 - `src/server/auth/auth.ts` configures rolling `updateAge: 86400` on the 30-day JWT session and explicit `httpOnly`/`sameSite: "lax"`/`secure` cookie flags.
 - Verification: 71 offline tests across 19 files, `tsc --noEmit`, `eslint .`, and `next build` (`pnpm build`, 21 routes) all passed. Anonymous `GET /dashboard` redirected to `/login` on `localhost:3000`. Live authenticated CRUD/RLS, OAuth round-trip, and Vercel preview verification remain open.
+
+### Private Room event counts (13 Desember 2026)
+
+Unlock, bootstrap, create, edit, and delete retain the existing session and Private Room passcode boundary, transaction-local owner context, and repository owner filter. POST/PATCH entries accept optional integer occurrenceCount (1-999) and optional nullable happenedMinute (0-1439 local minutes on loggedOn). Clean day is a daily marker. Migration 0012 adds defaults and bounds to the existing table, preserving old rows as one event with no explicit local time. Metadata validation passed; applying this migration to the target PostgreSQL remains a separate prerequisite for persistent operation.

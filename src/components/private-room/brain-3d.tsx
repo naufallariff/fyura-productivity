@@ -5,10 +5,11 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { BrainRegionId } from "@/shared/private-room/model";
 
+// Fixed visual palette for the educational model, independent of journal data.
+const CORTEX_TONE = 65;
+const TOPIC_TONES: Record<BrainRegionId, number> = { pfc: 76, nac: 57, amygdala: 40, acc: 64 };
+
 interface Brain3DProps {
-  burdenPercent: number;
-  clarityPercent: number;
-  regionHealth: Record<BrainRegionId, number>;
   selectedRegion: BrainRegionId;
   onSelectRegion: (region: BrainRegionId) => void;
   blurred: boolean;
@@ -84,8 +85,7 @@ function buildHemisphereGeometry(side: -1 | 1): HemisphereResult {
     const domainWarp = Math.sin(nz * 6.5 + ny * 5.2) * 0.9;
     const foldPrimary =
       Math.sin(nx * 12 + domainWarp) * Math.cos(ny * 11 + nz * 7.5 + domainWarp * 0.5);
-    const foldSecondary =
-      Math.sin(nz * 16 - nx * 9.5) * Math.sin(ny * 13 + nx * 8.5);
+    const foldSecondary = Math.sin(nz * 16 - nx * 9.5) * Math.sin(ny * 13 + nx * 8.5);
     const foldFine = Math.cos((nx + ny + nz) * 20) * 0.22;
     const foldNorm = foldPrimary * 0.52 + foldSecondary * 0.34 + foldFine * 0.14;
     const ridge = foldNorm * 0.062;
@@ -217,20 +217,14 @@ function cortexColorFromClarity(clarityPercent: number): THREE.Color {
   return mid.clone().lerp(clean, (t - 0.5) / 0.5);
 }
 
-export function Brain3D({
-  clarityPercent,
-  regionHealth,
-  selectedRegion,
-  onSelectRegion,
-  blurred,
-}: Brain3DProps) {
+export function Brain3D({ selectedRegion, onSelectRegion, blurred }: Brain3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglFailed, setWebglFailed] = useState(false);
 
-  const stateRef = useRef({ clarityPercent, regionHealth, selectedRegion, onSelectRegion });
+  const stateRef = useRef({ selectedRegion, onSelectRegion });
   useEffect(() => {
-    stateRef.current = { clarityPercent, regionHealth, selectedRegion, onSelectRegion };
-  }, [clarityPercent, regionHealth, selectedRegion, onSelectRegion]);
+    stateRef.current = { selectedRegion, onSelectRegion };
+  }, [selectedRegion, onSelectRegion]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -289,7 +283,7 @@ export function Brain3D({
 
     // Translucent outer cortex shell with vertex shading for anatomical gyri/sulci
     const cortexMaterial = new THREE.MeshPhysicalMaterial({
-      color: cortexColorFromClarity(stateRef.current.clarityPercent),
+      color: cortexColorFromClarity(CORTEX_TONE),
       vertexColors: true,
       roughness: 0.44,
       metalness: 0.08,
@@ -319,7 +313,7 @@ export function Brain3D({
       color: 0x7df5dd,
       size: 0.032,
       transparent: true,
-      opacity: 0.18 + (stateRef.current.clarityPercent / 100) * 0.4,
+      opacity: 0.18 + (CORTEX_TONE / 100) * 0.4,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -328,7 +322,7 @@ export function Brain3D({
 
     // Subcortical white-matter structures: Corpus Callosum, Cerebellum, Brainstem
     const deepMat = new THREE.MeshStandardMaterial({
-      color: cortexColorFromClarity(stateRef.current.clarityPercent * 0.9),
+      color: cortexColorFromClarity(CORTEX_TONE * 0.9),
       vertexColors: true,
       roughness: 0.58,
       metalness: 0.06,
@@ -410,7 +404,7 @@ export function Brain3D({
     const nodeGeom = new THREE.SphereGeometry(1, 24, 24);
 
     for (const spec of regionSpecs) {
-      const health = stateRef.current.regionHealth[spec.id];
+      const health = TOPIC_TONES[spec.id];
       const baseColor = healthToColor(health);
       const mat = new THREE.MeshStandardMaterial({
         color: baseColor,
@@ -448,7 +442,12 @@ export function Brain3D({
     }
 
     // Neural pathways connecting PFC <-> ACC <-> NAc <-> Amygdala (3dbrain-style curved tracts)
-    const tractConnections: [BrainRegionId, BrainRegionId, [number, number, number], [number, number, number]][] = [
+    const tractConnections: [
+      BrainRegionId,
+      BrainRegionId,
+      [number, number, number],
+      [number, number, number],
+    ][] = [
       ["pfc", "acc", [-0.44, 0.26, 1.24], [-0.16, 0.5, 0.24]],
       ["pfc", "acc", [0.44, 0.26, 1.24], [0.16, 0.5, 0.24]],
       ["pfc", "nac", [-0.44, 0.26, 1.24], [-0.22, -0.1, 0.42]],
@@ -510,7 +509,7 @@ export function Brain3D({
       color: 0x62f5d4,
       size: 0.085,
       transparent: true,
-      opacity: 0.3 + (stateRef.current.clarityPercent / 100) * 0.6,
+      opacity: 0.3 + (CORTEX_TONE / 100) * 0.6,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -571,8 +570,8 @@ export function Brain3D({
         document.documentElement.dataset.reducedMotion === "true" ||
         matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      const { clarityPercent: clarity, regionHealth: healthMap, selectedRegion: active } =
-        stateRef.current;
+      const { selectedRegion: active } = stateRef.current;
+      const clarity = CORTEX_TONE;
 
       const cortexCol = cortexColorFromClarity(clarity);
       cortexMaterial.color.copy(cortexCol);
@@ -583,7 +582,7 @@ export function Brain3D({
       particleMat.opacity = 0.25 + (clarity / 100) * 0.65;
 
       for (const [id, mat] of regionMaterials.entries()) {
-        const c = healthToColor(healthMap[id]);
+        const c = healthToColor(TOPIC_TONES[id]);
         mat.color.copy(c);
         mat.emissive.copy(c);
         const isSelected = id === active || id === hoveredRegion;
@@ -594,9 +593,7 @@ export function Brain3D({
         const halo = regionHalos.get(id);
         if (halo) {
           halo.color.copy(c);
-          halo.opacity = isSelected
-            ? 0.82 + (reduced ? 0 : Math.sin(elapsed * 3.8) * 0.16)
-            : 0.36;
+          halo.opacity = isSelected ? 0.82 + (reduced ? 0 : Math.sin(elapsed * 3.8) * 0.16) : 0.36;
         }
       }
 
@@ -611,14 +608,13 @@ export function Brain3D({
       for (const sprite of regionSprites) {
         const id = sprite.userData.regionId as BrainRegionId;
         const baseScale = sprite.userData.baseScale as number;
-        const factor =
-          id === active ? 1.24 + (reduced ? 0 : Math.sin(elapsed * 3.2) * 0.12) : 1;
+        const factor = id === active ? 1.24 + (reduced ? 0 : Math.sin(elapsed * 3.2) * 0.12) : 1;
         sprite.scale.setScalar(baseScale * factor);
       }
 
       for (const tract of tractLines) {
         const connectedToSelected = tract.a === active || tract.b === active;
-        const avgHealth = (healthMap[tract.a] + healthMap[tract.b]) * 0.5;
+        const avgHealth = (TOPIC_TONES[tract.a] + TOPIC_TONES[tract.b]) * 0.5;
         tract.mat.color.copy(healthToColor(avgHealth));
         tract.mat.opacity = connectedToSelected
           ? 0.62 + (reduced ? 0 : Math.sin(elapsed * 4.2) * 0.18)
@@ -670,9 +666,8 @@ export function Brain3D({
 
   if (webglFailed) {
     return (
-      <div className="private-brain-fallback" role="img" aria-label="Brain recovery preview">
+      <div className="private-brain-fallback" role="img" aria-label="3D brain illustration">
         <p>3D WebGL view is unavailable on this browser.</p>
-        <p>Clarity: {clarityPercent}%</p>
       </div>
     );
   }
@@ -681,7 +676,7 @@ export function Brain3D({
     <div
       ref={containerRef}
       className={`private-brain-canvas ${blurred ? "is-blurred" : ""}`}
-      aria-label="Interactive 3D brain recovery view"
+      aria-label="Interactive 3D brain illustration"
     />
   );
 }

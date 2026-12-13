@@ -81,7 +81,9 @@
   padding: 10px;
   border-radius: 14px;
   background: var(--overlay-surface);
-  box-shadow: var(--shadow-overlay), inset 0 1px 0 var(--rim);
+  box-shadow:
+    var(--shadow-overlay),
+    inset 0 1px 0 var(--rim);
   display: grid;
   gap: 8px;
   color: var(--ink);
@@ -205,4 +207,8 @@
   display: flex;
   justify-content: flex-end;
   gap: 6px;
+}
+.ui-table-wrap--local {
+  max-height: 15rem;
+  min-height: 0;
 }

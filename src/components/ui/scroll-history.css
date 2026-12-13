@@ -1,0 +1,20 @@
+.scroll-history {
+  max-block-size: 19rem;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding-inline-end: 6px;
+}
+.scroll-history > .job-follow-ups {
+  grid-template-columns: 1fr;
+}
+.scroll-history .private-history-item {
+  min-height: 4.5rem;
+}
+.scroll-history:has(> .private-history-list) {
+  max-block-size: 21rem;
+}
+.scroll-history-more {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}

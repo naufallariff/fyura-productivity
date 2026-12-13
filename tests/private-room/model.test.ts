@@ -155,13 +155,14 @@ describe("private room neuroscience recovery model", () => {
         loggedOn: "2026-12-02",
         entryKind: "lapse",
         intensity: 8,
+        occurrenceCount: 4,
         stateTags: ["stressed", "tired"],
         cueTrigger: "Doomscrolling",
       }),
     ]);
 
-    expect(summary.topStates[0]).toEqual({ tag: "stressed", count: 2 });
-    expect(summary.topCues[0]).toEqual({ cue: "Doomscrolling", count: 2 });
+    expect(summary.topStates[0]).toEqual({ tag: "stressed", count: 5 });
+    expect(summary.topCues[0]).toEqual({ cue: "Doomscrolling", count: 5 });
     expect(summary.averageIntensity).toBe(7.5);
   });
 });

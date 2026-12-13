@@ -169,7 +169,7 @@ export function ApplicationCollection({
           columns={columns}
           rows={visible}
           getRowKey={(a) => a.id}
-          batchSize={10}
+          batchSize={5}
         />
       ) : (
         <div className="job-board" role="region" aria-label="Application board" tabIndex={0}>

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 async function DashboardContent({ userId, timezone }: { userId: string; timezone: string }) {
   const initialData = await getDashboardBootstrap(userId, timezone);
-  return <DashboardView timezone={timezone} initialData={initialData} />;
+  return <DashboardView userId={userId} timezone={timezone} initialData={initialData} />;
 }
 
 export default async function DashboardPage() {

@@ -1,4 +1,5 @@
 "use client";
+import { ScrollHistory } from "@/components/ui/scroll-history";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -443,9 +444,14 @@ export function DailyView({
           ) : error ? (
             <p className="daily-hint">History is unavailable.</p>
           ) : blocks.length ? (
-            <ul className="daily-history">
-              {blocks.map((block) => (
-                <li key={block.id}>
+            <ScrollHistory
+              key={date}
+              items={blocks}
+              label="Time-block history"
+              className="daily-history"
+            >
+              {(block) => (
+                <div key={block.id}>
                   <button
                     onClick={() =>
                       setSelection({ block, startedAt: block.startedAt, endedAt: block.endedAt })
@@ -466,9 +472,9 @@ export function DailyView({
                     <ArrowUpRight size={17} aria-hidden="true" />
                     <span className="sr-only">Edit time block</span>
                   </button>
-                </li>
-              ))}
-            </ul>
+                </div>
+              )}
+            </ScrollHistory>
           ) : (
             <div className="daily-empty">
               <Clock3 size={28} />

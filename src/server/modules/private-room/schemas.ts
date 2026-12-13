@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { dateOnly, instant, nonemptyPatch } from "@/server/core/validation";
-import { STATE_TAGS } from "@/shared/private-room/model";
+import { MAX_OCCURRENCE_COUNT, STATE_TAGS } from "@/shared/private-room/model";
 
 const allowedTags = new Set<string>(STATE_TAGS.map((t) => t.id));
 const pinFormat = z
@@ -14,9 +14,7 @@ const pinFormat = z
 export const unlockSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("setup"), pin: pinFormat }).strict(),
   z.object({ mode: z.literal("unlock"), pin: pinFormat }).strict(),
-  z
-    .object({ mode: z.literal("change"), currentPin: pinFormat, newPin: pinFormat })
-    .strict(),
+  z.object({ mode: z.literal("change"), currentPin: pinFormat, newPin: pinFormat }).strict(),
   z.object({ mode: z.literal("lock") }).strict(),
 ]);
 
@@ -34,6 +32,8 @@ export const entryCreateSchema = z
     loggedOn: dateOnly,
     entryKind: z.enum(["clean_day", "urge_resisted", "lapse"]),
     intensity: z.number().int().min(1).max(10).nullable().optional(),
+    occurrenceCount: z.number().int().min(1).max(MAX_OCCURRENCE_COUNT).optional(),
+    happenedMinute: z.number().int().min(0).max(1439).nullable().optional(),
     stateTags: z
       .array(z.string().refine((tag) => allowedTags.has(tag), "Unsupported state tag"))
       .max(8)
