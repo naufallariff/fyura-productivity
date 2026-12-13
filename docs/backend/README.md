@@ -1,5 +1,7 @@
 # Backend - Architecture, API, Data, and Operations
 
+Local AI clients: [Productivity MCP](../mcp.md) documents the stdio adapter, authenticated API reuse, supported operations and verification limits. No remote endpoint or extra database identity is introduced.
+
 ## Current checkpoint — 13 December 2026
 
 - The schema defines 23 application tables. The configured migration target has 13 Drizzle ledger entries through `0012`. That receipt uses read-only metadata and covers the configured target.
