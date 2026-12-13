@@ -7,6 +7,8 @@
 
 ## 1. Design Philosophy & Visual Language
 
+Data tables use one adaptive component across Job, Finance and Dashboard value reports: six initial rows, Compact/Comfortable, full width automatic column layout, container-based priority hiding with row disclosure, then labelled cards below 600px. Essential identity/amount/action columns remain visible; hidden-column filters stay available through Filter columns. Native filter dialogs restore focus on Escape. The Job Sheets panel reports linking, sync time and explicit conflicts without credential fields. Contract and browser evidence: [adaptive tables and Job Sheets](../job-sheets-and-adaptive-tables.md).
+
 Settings includes an authenticated AI agents tab with a credential-free local stdio setup guide, tool scope, account separation and verification checklist. The guide has no save action or credential fields; four tabs use two columns on narrow screens. Foundation retains its three appearance preview tabs. Connection status remains explicitly unverified by the UI. See [MCP contract](../mcp.md).
 
 Fyura is a personal productivity workspace built on **Apple-clean hierarchy** paired with **expressive spectrum color** and **liquid/frosted glass depth**.

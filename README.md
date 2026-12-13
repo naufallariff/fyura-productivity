@@ -100,6 +100,7 @@ All schema, constraint, grant, and policy changes use append-only Drizzle migrat
 
 ## Documentation
 
+- [Job Sheets Two-Way Sync & Adaptive Tables](docs/job-sheets-and-adaptive-tables.md)
 - [AI Agents: Setup, Permissions & Usage Guide](docs/agents-guide.md)
 - [Productivity MCP: Technical Contract & Verification](docs/mcp.md)
 - [Design System & Frontend Architecture](docs/frontend/DESIGN.md)

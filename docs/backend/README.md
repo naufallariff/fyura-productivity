@@ -6,7 +6,9 @@ For client configuration, private credentials, approval rules and troubleshootin
 
 ## Current checkpoint — 13 December 2026
 
-- The schema defines 23 application tables. The configured migration target has 13 Drizzle ledger entries through `0012`. That receipt uses read-only metadata and covers the configured target.
+- Job Tracker supports owner-scoped two-way Sheets reconciliation through `GET/PATCH/POST /api/v1/job-tracker/sheets`. Dedicated `jobSheets` Google consent grants write access; the existing Finance `sheets` feature remains read-only. Only the three configured Job sheet IDs are data targets. Baselines, cooldown and leases use forced-RLS `job_sheet_sync`. See [contract, operation and limits](../job-sheets-and-adaptive-tables.md).
+
+- The schema defines 24 application tables. The official runner applied append-only `0013_job_sheet_sync` and the authenticated runtime sync-status read returns 200. The earlier read-only metadata receipt covered 13 ledger entries through `0012`; it is not being relabelled as a fresh post-0013 metadata audit.
 - Dashboard combines owner-scoped module reads with browser-local routine checks. Saving presets, editing widgets, and syncing modules are explicit operations.
 - CI passed lint, TypeScript, 123 offline tests, and the production build. Fresh cross-owner CRUD/RLS and OAuth checks against the intended preview remain open.
 
@@ -163,7 +165,7 @@ Active module routes include `/api/v1/notes`, `/api/v1/note-categories`, `/api/v
 
 ## Database contract
 
-The original baseline introduced 15 tables. Migration `0006` added job statuses, and migrations `0008`–`0011` added Private Room, Finance, Google connections/cache, and Notes tables. The current Drizzle schema defines 23 tables. The full migration ledger is tracked in `drizzle/meta/_journal.json`.
+The original baseline introduced 15 tables. Migration `0006` added job statuses, migrations `0008`–`0011` added Private Room, Finance, Google connections/cache, and Notes tables, and `0013` added the Job Sheets sync state. The current Drizzle schema defines 24 tables. The full migration ledger is tracked in `drizzle/meta/_journal.json`.
 
 ### Tables and ownership
 

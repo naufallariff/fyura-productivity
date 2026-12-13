@@ -4,6 +4,8 @@
 
 ## 1. Product goals
 
+Job applications can reconcile with the three designated Job tabs in Google Sheets using separate write consent, owner-scoped database baselines, batched requests, explicit conflicts and controlled refresh without continuous polling. Tables adapt by available container width: six compact initial records, priority columns with details at medium widths, and labelled cards on mobile. See [the implementation contract and limitations](job-sheets-and-adaptive-tables.md).
+
 Fyura is an allowlisted personal workspace for managing routines, projects, applications, finances, and notes. It brings reports into one customizable dashboard and gives each module its own workspace for managing records. Use the account timezone for local reporting dates, label each report's scope and calculation, and show useful loading, empty, and unavailable states.
 
 ## 2. Dashboard

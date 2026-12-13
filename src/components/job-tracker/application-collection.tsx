@@ -27,6 +27,7 @@ export function ApplicationCollection({
   const columns: DataTableColumn<Application>[] = [
     {
       key: "company",
+      priority: 1,
       label: "Company / role",
       getValue: (a) => `${a.company} — ${a.role}`,
       render: (a) => (
@@ -88,6 +89,7 @@ export function ApplicationCollection({
     },
     {
       key: "salary",
+      priority: 2,
       label: "Salary",
       headerClassName: "job-table-secondary",
       cellClassName: () => "job-table-secondary",
@@ -104,6 +106,7 @@ export function ApplicationCollection({
     },
     {
       key: "followUpOn",
+      priority: 2,
       label: "Follow-up",
       cellClassName: () => "job-table-follow-up",
       getValue: (a) => a.followUpOn || "—",
@@ -127,6 +130,7 @@ export function ApplicationCollection({
     },
     {
       key: "actions",
+      priority: 1,
       label: "Actions",
       filterable: false,
       render: (a) => (
@@ -169,7 +173,8 @@ export function ApplicationCollection({
           columns={columns}
           rows={visible}
           getRowKey={(a) => a.id}
-          batchSize={5}
+          getRowLabel={(a) => `${a.company} · ${a.role}`}
+          batchSize={6}
         />
       ) : (
         <div className="job-board" role="region" aria-label="Application board" tabIndex={0}>

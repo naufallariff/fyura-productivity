@@ -22,6 +22,7 @@ import { Timeline } from "./timeline";
 import { StatusManager } from "./status-manager";
 import { useJobWorkspace, type JobsBootstrapPayload } from "./use-job-workspace";
 import { ApplicationCollection } from "./application-collection";
+import { JobSheetsConnection } from "./sheets-connection";
 import "./jobs.css";
 type Modal =
   { type: "create" } | { type: "statuses" } | { type: "detail" | "edit"; id: string } | null;
@@ -153,6 +154,7 @@ export function JobView({
           Add application
         </Button>
       </div>
+      <JobSheetsConnection onSynced={reload} />
       <div className="job-metrics">
         {[
           ["Applications", metrics.total, "Unarchived records"],

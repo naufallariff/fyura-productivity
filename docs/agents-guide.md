@@ -115,6 +115,8 @@ Sesi tidak diperbarui otomatis oleh adapter. Saat sesi habis, pemilik perlu logi
 
 ## Batas verifikasi saat ini
 
+Integrasi Google Sheets pada Job Tracker terpisah dari koneksi MCP stdio: aktifkan lewat panel Google Sheets di `/jobs`, lalu Link Job Sheets dan Sync now. OAuth Google memakai penyimpanan token terenkripsi existing; tidak membutuhkan Cookie header MCP pada UI. Perubahan lewat tool MCP/API masuk database dan ikut diperbandingkan pada sync berikutnya; agent tidak boleh menjanjikan penulisan Sheets langsung atau real-time. Lihat [panduan sync dan tabel adaptif](job-sheets-and-adaptive-tables.md) untuk cooldown, konflik, tiga tab yang diizinkan dan receipt terbaru. Bukti 140 tes di bawah adalah checkpoint MCP sebelumnya, bukan angka terbaru seluruh aplikasi.
+
 Checkpoint lokal 13 Desember 2026: 140 tes/36 file, typecheck, lint, dan build produksi terisolasi lulus. Lint memiliki tiga warning existing. Tes MCP mencakup child stdio nyata dengan kredensial sintetis dan respons HTTP sintetis; ini tidak membuktikan login akun nyata atau isolasi database dua akun. Browser memverifikasi Settings desktop dan 390 px tanpa input token.
 
 Koneksi client dengan sesi nyata, E2E PostgreSQL/NextAuth dua akun, dan beberapa pemeriksaan rilis masih terbuka. Audit batch sumber mencatat advisori existing pada jalur Sentry; belum ada audit baru pada batch dokumentasi ini. Bukti dan tindak lanjut berada di [progres](progres.md).

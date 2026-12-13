@@ -1,9 +1,6 @@
 import { handle, queryInput } from "@/server/http/handler";
 import { json } from "@/server/http/response";
-import {
-  getFinanceRecordsPage,
-  type FinanceLedgerKey,
-} from "@/server/modules/finance/service";
+import { getFinanceRecordsPage, type FinanceLedgerKey } from "@/server/modules/finance/service";
 
 export const runtime = "nodejs";
 
@@ -22,7 +19,7 @@ export async function GET(request: Request) {
       ? (q.ledger as FinanceLedgerKey)
       : "allRecords";
     const page = Math.max(1, Number.parseInt(q.page || "1", 10) || 1);
-    const pageSize = Math.max(10, Math.min(100, Number.parseInt(q.pageSize || "25", 10) || 25));
+    const pageSize = Math.max(6, Math.min(100, Number.parseInt(q.pageSize || "25", 10) || 25));
     const sortDir = q.sortDir === "asc" ? "asc" : "desc";
     const sortBy = q.sortBy || undefined;
 

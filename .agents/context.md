@@ -20,6 +20,8 @@ Global: `C:/knowledge/Obsidian-Vault/01-global/agent-context/bootstrap.md`. Work
 
 ## Verifikasi terakhir
 
+Batch terbaru: tabel adaptif enam baris dan sinkronisasi Job Sheets dua arah. Migrasi 0013 diterapkan; OAuth tulis disetujui owner dan live reconciliation cocok tanpa konflik. Detail/final receipt: `docs/job-sheets-and-adaptive-tables.md` dan `docs/progres.md`. Review lokal memakai origin konfigurasi localhost:3000 lewat forward loopback ke server3105; tidak ada push/deploy pada batch ini.
+
 Integrasi MCP lokal ada di workspace utama (`8cf5aec`), dengan Settings > AI agents (`0ec5f3b`) untuk panduan config stdio dan privasi. Sesudah restore frozen lockfile berizin: 140 tes, typecheck, lint dan build terisolasi lulus. Bukti dan batas dua akun ada di `docs/progres.md` serta `docs/mcp.md`; koneksi agent nyata belum terverifikasi.
 
 CI untuk `27cc930` lulus lint, typecheck, 123 tes di 34 file, dan build. Target migrasi terverifikasi sampai `0012`. Batas pengujian dan pekerjaan rilis ada di [progres](../docs/progres.md).

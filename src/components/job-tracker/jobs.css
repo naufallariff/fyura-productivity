@@ -3,6 +3,46 @@
   gap: 16px;
   min-width: 0;
 }
+.job-sheets-connection {
+  padding: 16px 20px;
+  background: var(--surface-soft);
+  border-radius: 16px;
+  min-width: 0;
+}
+.job-sheets-connection h3 {
+  font-size: 0.875rem;
+}
+.job-sheets-connection p {
+  margin: 6px 0;
+}
+.job-sync-conflicts {
+  margin-top: 12px;
+  font-size: 0.8125rem;
+}
+.job-sync-conflicts > summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.job-sync-conflicts ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.job-sync-conflicts li {
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--rim);
+}
+.job-sync-conflicts dl {
+  max-height: 18rem;
+  overflow: auto;
+}
+.job-sync-conflicts dd {
+  margin: 4px 0 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
 .job-workspace > .page-heading {
   margin-bottom: 0;
 }
@@ -210,7 +250,7 @@
 }
 .job-table {
   border-collapse: separate;
-  border-spacing: 0 8px;
+  border-spacing: 0;
   width: 100%;
   text-align: left;
   font-size: 0.875rem;
@@ -245,7 +285,7 @@
 }
 .job-open {
   display: grid;
-  gap: 6px;
+  gap: 2px;
   background: transparent;
   color: inherit;
   border: 0;
@@ -519,6 +559,48 @@
   margin-top: 2px;
   font-size: 0.72rem;
   color: var(--muted);
+}
+
+.ui-data-table[data-density="compact"] .job-open strong {
+  font-size: 0.85rem;
+}
+.ui-data-table[data-density="compact"] .job-open span {
+  font-size: 0.74rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ui-data-table[data-density="compact"] .job-row-submeta {
+  display: none;
+}
+.ui-data-table .job-open {
+  min-width: 0;
+}
+.ui-data-table .job-table td .button {
+  padding: 6px 8px;
+  min-height: 32px;
+  font-size: 0.74rem;
+  white-space: normal;
+}
+.ui-data-table .job-link {
+  padding: 0;
+  background: transparent;
+  gap: 2px;
+}
+.ui-data-table .job-link small {
+  display: none;
+}
+.ui-data-table .job-link strong {
+  font-size: 0.72rem;
+}
+@container adaptive-table (max-width: 599px) {
+  .job-table .job-table-secondary {
+    display: grid;
+  }
+  .ui-data-table .job-row-submeta {
+    display: block;
+  }
 }
 
 .job-overdue-tag {

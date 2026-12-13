@@ -1,6 +1,14 @@
-﻿# Fyura — Progres, Evaluasi & Rencana Lanjutan
+# Fyura — Progres, Evaluasi & Rencana Lanjutan
 
 **Checkpoint:** 13 Desember 2026 (branch `fix/ui-taste-and-charts`).
+
+## Adaptive tables dan Job Sheets dua arah
+
+- Root utama `C:/dev/apps/personal/fyura-productivity`, status awal bersih. Tabel Job/Finance mengisi panel, awal enam baris, Compact/Comfortable, Priority+ berdasarkan lebar kontainer, tombol `+` untuk field tersembunyi, dan kartu berlabel pada mobile. Monthly values serta tabel nilai Dashboard memakai komponen yang sama. Perbaikan mencakup phantom column akibat fixed layout/colspan, minimum pageSize Finance 10, cache server lama dan fokus filter Escape.
+- Job Tracker terhubung ke tiga tab Job melalui OAuth Sheets-write yang disetujui owner. Database menyimpan data aplikasi dan baseline per akun, bukan browser-local token. Metadata + satu batch read saat tidak berubah; preflight dan satu batch write hanya ketika diperlukan. Tidak ada polling terus-menerus atau write per baris. Sorting/search/view tidak memanggil Google. Konflik ditampilkan untuk dipilih, penghapusan tidak diteruskan otomatis; rename status tidak ditebak.
+- Migrasi append-only `0013_job_sheet_sync` sudah diterapkan melalui runner resmi. Status runtime berizin 200. Live linking membaca enam status master yang belum ada; sembilan aplikasi dan sembilan histori sudah sama. Empat beda urutan status disamakan ke master Sheets. Pengecekan by-ID berikutnya: 0 pull, 0 push, 0 konflik. Tidak membuat mutasi owner sebagai fixture, tidak menyentuh ledger Finance atau dropdown/format Sheets.
+- Bukti final: 168 tes/42 file, typecheck, lint 0 error/3 warning existing, Drizzle check dan build terisolasi 53 halaman PASS. Matriks 20 kasus Job/Finance (375/390/1280/1281/1440, light/dark) PASS: tidak overflow, kolom mengisi tabel, aksi tidak overlap, awal enam baris. View 1600px menampilkan delapan kolom Job. Disclosure dan assertion browser Escape/fokus PASS. Detail kontrak, command, batas race dan bukti ada di [job-sheets-and-adaptive-tables.md](job-sheets-and-adaptive-tables.md).
+- Untuk review lokal gunakan `http://localhost:3000/jobs`, sesuai origin login/callback; server existing 3105 dilayani forward loopback sementara pada 3000. UI menyediakan Open configured app saat dibuka pada origin alternatif. Tidak melemahkan pemeriksaan Origin atau auth. Real E2E dua akun/disposable DB tetap belum terverifikasi; outbound HTTP write diuji sintetis karena data nyata sudah sama. Tidak push/deploy. Codebase Memory MCP tidak tersedia.
 
 ## Panduan agent dan publikasi branch
 

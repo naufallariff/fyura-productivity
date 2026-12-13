@@ -4,7 +4,7 @@
 
 Fyura is a personal Next.js App Router, TypeScript, PostgreSQL, and Drizzle workspace. The active scope includes Foundation and Account, Dashboard, Weekly Scheduler, Daily Tracker, Project Tracker, Job Tracker, Personal Finance, Notes, Private Room, Gmail, and Calendar. See the PRD for scope and behavior. The current release branch is `fix/ui-taste-and-charts`.
 
-- **Latest verified receipts:** Local MCP/Settings checkpoint passed 140 offline tests, TypeScript, lint (three existing warnings), and an isolated production build. Earlier GitHub CI passed 123 tests. The configured migration target was verified through `0012`. See progress for browser evidence and remaining release checks.
+- **Latest verified receipts:** Adaptive tables and Job Sheets passed 168 offline tests in 42 files, TypeScript, lint (three existing warnings), and an isolated 53-page production build. Migration `0013` was applied through the official runner. Earlier GitHub CI passed 123 tests. Read Progress for live read/reconciliation evidence and remaining release checks.
 - **Open release checks:** authenticated Google OAuth and connected-module preview smoke, fresh two-user RLS/CRUD verification, and deployment configuration verification. Push and deploy only with owner authorization.
 
 Start new sessions by reading [docs/progres.md](docs/progres.md) and the owning docs below, then re-check `git status` and actual source.
@@ -13,6 +13,7 @@ Start new sessions by reading [docs/progres.md](docs/progres.md) and the owning 
 
 - Progress & handoff: [docs/progres.md](docs/progres.md)
 - AI agents setup & usage: [docs/agents-guide.md](docs/agents-guide.md); technical MCP contract: [docs/mcp.md](docs/mcp.md)
+- Job Sheets sync and adaptive tables: [docs/job-sheets-and-adaptive-tables.md](docs/job-sheets-and-adaptive-tables.md)
 - Product behavior & scope: [docs/product-requirement-document.md](docs/product-requirement-document.md)
 - Visual preferences & spec: [docs/product-persona.md](docs/product-persona.md) & [docs/frontend/DESIGN.md](docs/frontend/DESIGN.md)
 - Backend, API, schema & migrations: [docs/backend/README.md](docs/backend/README.md)
