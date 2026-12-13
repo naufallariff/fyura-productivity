@@ -2,6 +2,12 @@
 
 **Checkpoint:** 13 Desember 2026 (branch `fix/ui-taste-and-charts`).
 
+## Panduan agent dan publikasi branch
+
+- Owner meminta pembaruan dokumentasi, panduan agents, commit dan push branch aktif. Panduan pengguna tersedia di [agents-guide.md](agents-guide.md), dengan setup stdio, environment privat tanpa token, cakupan tool, rekomendasi approval, pemisahan akun, verifikasi, retry dan troubleshooting.
+- README, AGENTS, konteks dan handbook backend mengarahkan pembaca ke panduan. Contoh path MCP memakai workspace utama; bukti checkpoint lokal dibedakan dari CI dan batas pengujian akun nyata.
+- Batch ini hanya dokumentasi; pemeriksaan format, tautan relatif dan `git diff --check` dijalankan sebelum commit. Bukti 140 tes/typecheck/lint/build berasal dari checkpoint kode sebelumnya dan tidak diklaim sebagai pengujian ulang batch dokumentasi. Push diotorisasi; deployment tidak dilakukan. Receipt push diverifikasi terhadap HEAD remote setelah pengiriman.
+
 ## Settings AI agents — integrasi workspace utama
 
 - Commit sumber `9aa1bdd` dibawa melalui cherry-pick menjadi `8cf5aec` di root `C:/dev/apps/personal/fyura-productivity`, branch `fix/ui-taste-and-charts`, setelah status bersih. Branch/worktree sumber tidak dihapus.

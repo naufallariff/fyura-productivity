@@ -11,6 +11,8 @@ Tujuan: Fyura Workspace adalah ruang kerja personal modular untuk Dashboard, Pro
 
 ## Baca sesuai scope
 
+Panduan pengguna agent: [docs/agents-guide.md](../docs/agents-guide.md) untuk setup client, privasi, izin, verifikasi dan troubleshooting.
+
 Integrasi AI lokal: [docs/mcp.md](../docs/mcp.md) mencatat adapter MCP stdio Productivity, koneksi privat, kontrak dan batas E2E akun/database lokal.
 
 Indeks awal: `README.md`, `AGENTS.md`, dan `docs/progres.md`. PRD/SRS/design/ADR/roadmap/state tetap internal proyek.

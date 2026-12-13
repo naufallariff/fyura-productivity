@@ -1,6 +1,6 @@
 # Fyura Productivity MCP — local acceptance contract
 
-Status: implemented locally, 13 December 2026; real two-account database E2E blocked. Workspace starts at origin/main 92ecde1.
+Status: integrated in the main workspace, 13 December 2026; real two-account database E2E blocked. The source adapter started at origin/main 92ecde1; integration uses branch `fix/ui-taste-and-charts`. For setup and daily operation, read the [AI agents user guide](agents-guide.md).
 
 The local stdio process forwards only an allowlisted set of operations to the existing Fyura HTTP API. Its session credential comes from the process environment, never tool arguments or files. The API remains responsible for verified NextAuth identity, allowlist, origin/rate limits, service validation and per-owner RLS. No direct database access or auth bypass is added.
 
@@ -10,7 +10,7 @@ Acceptance slices, before implementation:
 2. Given explicit UUID targets, create/update cards, move cards using the existing transactional move endpoint, create/update recurring slots and applications/status changes use existing schemas/services. Names are search terms only; mutations require IDs and never guess ambiguous names. A timezone mismatch fails before writing. Overlaps warn but may save, matching the UI, including Sunday overnight overlap.
 3. Given a mutation request ID, repeated concurrent requests with identical input share one attempt; reuse with different input fails. Network uncertainty is retained for that process and never automatically retried. Retry after restart is explicitly unsupported; reconcile reads before a new mutation ID.
 
-Tests: MCP SDK client against linked transport and synthetic HTTP boundary; local stdio subprocess smoke; targeted then full offline tests, typecheck, lint and build at final checkpoint. Real NextAuth/PostgreSQL two-account E2E requires an authorized isolated application fixture; synthetic boundary evidence cannot replace it. No owner fixtures or secret files may be used. No UI changes: browser/a11y N/A. No production load test: local adapter only; no performance claim.
+Tests: MCP SDK client against linked transport and synthetic HTTP boundary; local stdio subprocess smoke; targeted then full offline tests, typecheck, lint and build at final checkpoint. Real NextAuth/PostgreSQL two-account E2E requires an authorized isolated application fixture; synthetic boundary evidence cannot replace it. No owner fixtures or secret files may be used. The original adapter batch had no UI; the subsequent Settings batch adds static content tests and browser evidence in `docs/progres.md`. No production load test: local adapter only; no performance claim.
 
 ## Settings acceptance contract (13 December 2026)
 
@@ -30,12 +30,12 @@ For a local stdio client, use the absolute Node executable, project working dire
     "fyura-productivity": {
       "command": "C:/dev/tools/node/node.exe",
       "env": {
-        "TSX_TSCONFIG_PATH": "C:/dev/worktrees/fyura-productivity/fyura-mcp/tsconfig.json"
+        "TSX_TSCONFIG_PATH": "C:/dev/apps/personal/fyura-productivity/tsconfig.json"
       },
       "args": [
         "--import",
-        "file:///C:/dev/worktrees/fyura-productivity/fyura-mcp/node_modules/tsx/dist/loader.mjs",
-        "C:/dev/worktrees/fyura-productivity/fyura-mcp/src/server/mcp/stdio.ts"
+        "file:///C:/dev/apps/personal/fyura-productivity/node_modules/tsx/dist/loader.mjs",
+        "C:/dev/apps/personal/fyura-productivity/src/server/mcp/stdio.ts"
       ]
     }
   }
@@ -73,4 +73,4 @@ The official SDK client initializes a real stdio child; linked transports exerci
 
 Real two-account PostgreSQL/NextAuth E2E is BLOCKED. No postgres/initdb/pg_ctl/psql/docker/podman executable was found in PATH, PostgreSQL/Docker Windows service was absent, and no local 5432 listener was found. The opt-in database fixture suite needs runtime/migration connections to an already migrated isolated DB. No system tooling was installed or external accounts created. Next: provision an authorized disposable PostgreSQL instance, apply append-only migrations through the project migration command with test-only environment injection, then run real two-owner fixtures and MCP against that isolated app. OAuth browser session issuance remains unverified.
 
-Browser/a11y/load N/A: no UI or deployed listener changes, no performance claim. No schema/migration changes, owner fixture writes, or secret persistence. No push, deploy or PR.
+Original adapter batch: browser/a11y/load N/A because it changed no UI or deployed listener and made no performance claim. Settings browser checks are recorded separately in `docs/progres.md`. No schema/migration changes, owner fixture writes, or secret persistence. The owner has authorized pushing the integration branch; this does not authorize deployment or prove production readiness.
