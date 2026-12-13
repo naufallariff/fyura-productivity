@@ -2,6 +2,14 @@
 
 **Checkpoint:** 13 Desember 2026 (branch `fix/ui-taste-and-charts`).
 
+## Settings AI agents — integrasi workspace utama
+
+- Commit sumber `9aa1bdd` dibawa melalui cherry-pick menjadi `8cf5aec` di root `C:/dev/apps/personal/fyura-productivity`, branch `fix/ui-taste-and-charts`, setelah status bersih. Branch/worktree sumber tidak dihapus.
+- Settings menyediakan tab AI agents: template config stdio tanpa token, environment privat, cakupan tool, rekomendasi konfirmasi write, pemisahan akun/proses, disconnect, verifikasi dan error handling. Tidak menyimpan preferensi koneksi atau kredensial. Foundation tetap tiga tab. Remote HTTP/direct connect belum didukung adapter.
+- Kontrak di `docs/mcp.md`; `tests/agent-settings.test.tsx`: dua assertion RED pada stub kosong, kemudian dua GREEN. Targeted lint PASS. Regresi tanpa MCP: `node node_modules/vitest/vitest.mjs run --exclude tests/mcp.test.ts` PASS, 35 file/125 tes. Full lint PASS, 0 error/3 warning existing.
+- Browser Orca pada server existing localhost:3105: tab AI agents terbuka, lima panel, nol input kredensial, save-bar tidak tampil. Viewport 390x844: body 375px, tabs dua kolom 173px; desktop 1366x900: body 1351px. Tidak overflow halaman. Keyboard Home dari AI agents kembali ke Appearance. Screenshot mobile diperiksa. Tidak mengubah preferensi akun atau memakai owner data sebagai fixture.
+- Gate tertahan: SDK MCP belum ada di node_modules workspace utama, sehingga typecheck gagal module-not-found SDK dan full MCP/build belum diverifikasi ulang. Izin restore frozen lockfile diminta sesuai skill atomic-delivery; tidak menginstal otomatis. E2E PostgreSQL dua akun masih belum terbukti; data owner, kredensial dan `.env.local` tidak diakses. Load N/A untuk panduan statis tanpa endpoint baru. Codebase Memory MCP tidak tersedia. Tidak push/deploy.
+
 ## MCP Productivity lokal — 13 Desember 2026
 
 Worktree `fyura-mcp` dari `origin/main` `92ecde1`. Kontrak/panduan: [mcp.md](mcp.md). Batch discovery/read kemudian mutation/retry memakai SDK resmi 1.32.2 (diperbarui dari 1.26.0 sesudah audit); discovery kontrak menyajikan schema input dan timezone akun. API existing menangani NextAuth/allowlist/origin/rate limit, validasi domain dan owner RLS. Tanpa bypass, migrasi, akses data owner atau pembacaan `.env.local`.

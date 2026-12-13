@@ -18,5 +18,7 @@ Global: `C:/knowledge/Obsidian-Vault/01-global/agent-context/bootstrap.md`. Work
 
 ## Verifikasi terakhir
 
+Integrasi MCP lokal ada di workspace utama (`8cf5aec`), dengan Settings > AI agents untuk panduan config stdio dan privasi. Status verifikasi lokal/SDK restore dan batas dua akun ada di `docs/progres.md` serta `docs/mcp.md`; koneksi agent nyata belum terverifikasi.
+
 CI untuk `27cc930` lulus lint, typecheck, 123 tes di 34 file, dan build. Target migrasi terverifikasi sampai `0012`. Batas pengujian dan pekerjaan rilis ada di [progres](../docs/progres.md).
 Larangan push tanpa izin dan migrasi Drizzle append-only tetap berlaku.

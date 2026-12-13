@@ -12,6 +12,12 @@ Acceptance slices, before implementation:
 
 Tests: MCP SDK client against linked transport and synthetic HTTP boundary; local stdio subprocess smoke; targeted then full offline tests, typecheck, lint and build at final checkpoint. Real NextAuth/PostgreSQL two-account E2E requires an authorized isolated application fixture; synthetic boundary evidence cannot replace it. No owner fixtures or secret files may be used. No UI changes: browser/a11y N/A. No production load test: local adapter only; no performance claim.
 
+## Settings acceptance contract (13 December 2026)
+
+Given a signed-in user, Settings > AI agents provides a credential-free stdio client template, exact supported tools, recommended approval rules, per-user process separation and a verification checklist. No credential input, session extraction, persistence, connection probe or account data request is introduced. The guide states Not verified until the user verifies in their client; it cannot assert a live connection. Public Foundation keeps its existing three preview tabs. Tests render the guide to check privacy boundaries and actionable verification; existing MCP tests cover authenticated transport behavior. Browser verification is separate from static rendering. No schema/auth changes or new network endpoint.
+
+Settings does not save connection preferences: installation paths and trusted origin are configured in the local client. The example omits the session variable intentionally; it must be supplied by private process environment inheritance or client-specific secret injection. No server-enforced read-only mode exists; approval rules belong to the client. Disconnect by stopping the process and removing its private environment; this does not revoke the account session. Direct remote client integration is unsupported because the adapter exposes only stdio, without an HTTP endpoint or MCP OAuth credential lifecycle. Adding a remote transport is separate work.
+
 ## Connection and usage
 
 Restore with `pnpm install --frozen-lockfile` (authorized for this batch). Start the existing Fyura app separately with its normal approved configuration. MCP does not start the app, load environment files, provision accounts or connect directly to PostgreSQL.
