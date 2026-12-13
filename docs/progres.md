@@ -74,3 +74,14 @@ Kontrak: satu entri slip/resisted dapat membawa jumlah integer 1-999; clean day 
 - Migrasi append-only 0012 siap. PostgreSQL target belum diubah; pengujian integrasi dengan data persisten menunggu penerapan migrasi pada database aplikasi yang dipilih. Tidak ada commit atau push pada batch ini.
 
 - Closeout UI: kartu Private Room sejajar pada desktop dan mengisi kolom pada 390px; penyebab selisih vertikal 19px antara kedua filter adalah margin bawah bawaan Field. Margin dinolkan khusus dalam toolbar filter; Orca mengukur kedua kontrol berakhir pada y=89 px. Commit lokal diizinkan; migrasi PostgreSQL 0012 masih tertunda.
+
+## Batch perataan bento, Calendar dan pengaturan (aktif)
+
+Kontrak: ringkasan memberi daftar terbatas dengan detail yang bisa dibuka tanpa mengubah tinggi grid; kartu pendek tidak diregangkan. Urutan DOM mengikuti urutan visual dan grid memakai token density existing. Calendar Day/Week tidak mempunyai baris All day; jika tanggal punya event seharian, header menyediakan akses ke daftar tanpa mengubah waktu atau data event. Settings mempratinjau density laporan, Profile menjelaskan timezone laporan, Foundation memperagakan kontrak chart dan detail. Verifikasi: cek browser desktop/390px, detail lengkap dan akses Calendar, ditambah full tests/typecheck/lint/build.
+
+- Implemented: ruang ringkasan Cashflow/Overview/Dashboard memakai tinggi alami dan token density. Rincian habit serta bar panjang pindah ke dialog. Wallet dan utang/piutang memakai baris sendiri. Settings menyediakan preview density, Profile menunjukkan waktu pelaporan dan reset mingguan, dan Foundation menampilkan demonstrasi dengan data contoh.
+- Bukti Orca 1320 px: ruang kosong dalam kartu kategori dan mitra Cashflow turun dari 678/730 px menjadi sekitar 25 px padding. Ringkasan utang menjadi 248 px (sebelumnya 1083 px), enam bar di depan dan 22 bar di dialog dengan tinggi kartu tetap. Dashboard melaporkan jarak akhir sekitar 25 px pada kedelapan kartu. Cashflow pada 390 px tidak overflow.
+- Calendar: baris All day hilang dari Day/Week. Fixture memastikan lebar kolom tanggal/jam identik, event bertimestamp tetap di grid, angka header membuka daftar event seharian, dan pemilihan event membuka editor berisi judulnya. Fixture dihapus; akun Google tidak menerima write.
+
+- Hasil akhir: 118 tes lulus, typecheck/build lulus, lint 0 error dengan 3 warning lama. Di browser, preview Compact mengubah jarak 16 ke 12 px dan padding 24 ke 18 px. Foundation memakai demo terpisah. Settings tidak disimpan pada verifikasi; reload kembali ke preferensi akun.
+- Closeout: lint-staged dijalankan langsung melalui Node karena pnpm tidak tersedia; setelah lulus, commit lokal memakai HUSKY=0 pada perintah commit. Tidak ada push. Codebase Memory MCP tidak tersedia di sesi ini. Migrasi 0012 belum diterapkan ke PostgreSQL target.

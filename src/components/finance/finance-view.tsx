@@ -502,12 +502,32 @@ export function FinanceView({
                 />
               </Panel>
 
-              {/* Row 3: 4 + 5 + 3 Wallets + Monthly Cashflow Trend + Allocation Donut */}
+              <Panel
+                tone="neutral"
+                title="Monthly Inflow vs Outflow"
+                subtitle="Operating cash flow rhythm and monthly net savings."
+                className="bento-span-8"
+              >
+                <CashflowTrendChart points={analytics.monthlyTrend} />
+              </Panel>
+
+              <Panel
+                tone="neutral"
+                title="Economic Allocation"
+                subtitle="4-Quadrant spending vs capital split."
+                className="bento-span-4"
+              >
+                <DonutChart
+                  slices={economicSlices}
+                  centerLabel="Allocated"
+                  centerValue={formatIdrCompact(allocTotal)}
+                />
+              </Panel>
               <Panel
                 tone="neutral"
                 title="Wallets & Savings Balances"
                 subtitle="Calculated from All Records. Click any wallet to filter."
-                className="bento-span-4"
+                className="bento-span-12"
               >
                 <div className="finance-wallet-list">
                   {analytics.wallets.map((w) => (
@@ -527,28 +547,6 @@ export function FinanceView({
                     </button>
                   ))}
                 </div>
-              </Panel>
-
-              <Panel
-                tone="neutral"
-                title="Monthly Inflow vs Outflow"
-                subtitle="Operating cash flow rhythm and monthly net savings."
-                className="bento-span-5"
-              >
-                <CashflowTrendChart points={analytics.monthlyTrend} />
-              </Panel>
-
-              <Panel
-                tone="neutral"
-                title="Economic Allocation"
-                subtitle="4-Quadrant spending vs capital split."
-                className="bento-span-3"
-              >
-                <DonutChart
-                  slices={economicSlices}
-                  centerLabel="Allocated"
-                  centerValue={formatIdrCompact(allocTotal)}
-                />
               </Panel>
             </div>
           )}
@@ -833,49 +831,39 @@ export function FinanceView({
                 tone="neutral"
                 title="Top Spending Categories"
                 subtitle="Highest expense categories for the selected timeframe & wallet."
-                className="bento-span-4"
+                className="bento-span-6"
               >
-                <div className="finance-bars">
-                  {analytics.topCategories.length ? (
-                    analytics.topCategories.map((c) => {
-                      const maxCat = Math.max(1, analytics.topCategories[0]!.amount);
-                      return (
-                        <div key={c.name} className="finance-bar-row">
-                          <div className="finance-bar-meta">
-                            <span>{c.name}</span>
-                            <strong>{formatIdrFull(c.amount)}</strong>
-                          </div>
-                          <div className="finance-bar-track">
-                            <div
-                              className="finance-bar-fill"
-                              style={{ width: `${Math.min(100, (c.amount / maxCat) * 100)}%` }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <p className="field-hint">No spending categories in selected slice.</p>
-                  )}
-                </div>
+                {analytics.topCategories.length ? (
+                  <ReportBars
+                    label="Spending categories"
+                    previewLimit={6}
+                    format={formatIdrFull}
+                    rows={analytics.topCategories.map((category) => ({
+                      label: category.name,
+                      value: category.amount,
+                      color: "var(--aqua)",
+                    }))}
+                  />
+                ) : (
+                  <p className="field-hint">No spending categories in selected slice.</p>
+                )}
               </Panel>
 
               <Panel
                 tone="neutral"
                 title="Top Merchants & Counterparties"
                 subtitle="Net inflow minus outflow for major counterparties."
-                className="bento-span-4"
+                className="bento-span-6"
               >
                 {analytics.topCounterparties.length ? (
                   <ReportBars
                     label="Net cash flow by counterparty"
+                    previewLimit={6}
                     format={formatIdrFull}
-                    rows={analytics.topCounterparties
-                      .slice(0, 6)
-                      .map(({ name, inflow, outflow }) => ({
-                        label: name,
-                        value: inflow - outflow,
-                      }))}
+                    rows={analytics.topCounterparties.map(({ name, inflow, outflow }) => ({
+                      label: name,
+                      value: inflow - outflow,
+                    }))}
                   />
                 ) : (
                   <p className="field-hint">No counterparty flows in selected slice.</p>
@@ -886,11 +874,12 @@ export function FinanceView({
                 tone="ink"
                 title="Receivables & Payables by Counterparty"
                 subtitle="Open lend/borrow balances tracked across all dates."
-                className="bento-span-4"
+                className="bento-span-12 finance-debt-summary"
               >
                 {analytics.ifrs.debtCounterparties.length ? (
                   <ReportBars
                     label="Open balances by counterparty"
+                    previewLimit={6}
                     format={formatIdrFull}
                     rows={analytics.ifrs.debtCounterparties.map(({ counterparty, netBalance }) => ({
                       label: counterparty,

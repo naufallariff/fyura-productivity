@@ -38,3 +38,10 @@
   height: 100%;
   border-radius: inherit;
 }
+.report-detail-trigger {
+  justify-self: start;
+  width: fit-content;
+}
+.report-detail-trigger + .dialog .report-bars {
+  padding-block: 4px;
+}

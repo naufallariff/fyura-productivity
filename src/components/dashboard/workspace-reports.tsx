@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import { Panel } from "@/components/ui/panel";
+import { ReportDetails } from "@/components/ui/report-details";
 import { ReportBars } from "@/components/ui/report-bars";
 import { getFinanceBootstrapClient } from "@/client/finance";
 import { getWeeklyBootstrap } from "@/client/weekly-scheduler";
@@ -235,17 +236,6 @@ export function WorkspaceReports({
                 </div>
               ))}
             </div>
-            {!!routine.habits.length && (
-              <ReportBars
-                label="Most scheduled habits this week"
-                scale={100}
-                format={(value) => value + "%"}
-                rows={routine.habits.slice(0, 5).map((habit) => ({
-                  label: habit.title + " (" + habit.checked + "/" + habit.planned + ")",
-                  value: Math.round((100 * habit.checked) / habit.planned),
-                }))}
-              />
-            )}
           </>
         ) : (
           <p role="status">
@@ -259,6 +249,19 @@ export function WorkspaceReports({
         <div className="report-links">
           <ReportLink href="/daily-tracker">Check agenda</ReportLink>
           <ReportLink href="/weekly-scheduler">Edit routine</ReportLink>
+          {!!routine && routine.habits.length > 0 && (
+            <ReportDetails label="Habit breakdown" title="This week's schedule checks">
+              <ReportBars
+                label="Scheduled habits"
+                scale={100}
+                format={(value) => value + "%"}
+                rows={routine.habits.map((habit) => ({
+                  label: habit.title + " (" + habit.checked + "/" + habit.planned + ")",
+                  value: Math.round((100 * habit.checked) / habit.planned),
+                }))}
+              />
+            </ReportDetails>
+          )}
         </div>
       </Panel>
       <Panel
@@ -269,6 +272,7 @@ export function WorkspaceReports({
         {summary?.categories.length ? (
           <ReportBars
             label="Activity by category"
+            previewLimit={4}
             scale={summary.recordedMinutes}
             rows={summary.categories.map((item) => ({
               label: categoryMap.get(item.categoryId)?.name ?? item.categoryId,
@@ -315,6 +319,7 @@ export function WorkspaceReports({
         {sleep?.sessions.length ? (
           <ReportBars
             label="Recorded sleep intervals"
+            previewLimit={4}
             rows={sleep.sessions.map((session) => ({
               label:
                 localDate(new Date(session.startedAt), timezone).slice(5) +
@@ -358,6 +363,7 @@ export function WorkspaceReports({
         {pipeline?.stages.length ? (
           <ReportBars
             label="Applications by stage"
+            previewLimit={4}
             rows={pipeline.stages.map((stage) => ({ label: stage.status, value: stage.total }))}
             format={String}
           />

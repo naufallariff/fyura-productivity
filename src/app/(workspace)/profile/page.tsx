@@ -6,6 +6,7 @@ export default async function ProfilePage() {
   const account = await requireAccount();
   return (
     <ProfileView
+      referenceTime={new Date().toISOString()}
       profile={{
         name: account.profile.name,
         email: account.profile.email,

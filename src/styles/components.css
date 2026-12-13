@@ -627,8 +627,8 @@ kbd {
 .foundation-bento {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 16px;
-  align-items: stretch;
+  gap: var(--grid-gap);
+  align-items: start;
 }
 .foundation-span-3 {
   grid-column: span 3;
@@ -1147,4 +1147,34 @@ kbd {
   to {
     opacity: 1;
   }
+}
+.profile-report-facts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.profile-report-facts > div {
+  display: grid;
+  gap: 3px;
+}
+.profile-report-facts dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.profile-report-facts dd {
+  margin: 0;
+  font-weight: 650;
+}
+.profile-control-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.foundation-span-full {
+  grid-column: 1 / -1;
+}
+.settings-grid,
+.profile-grid {
+  align-items: start;
 }

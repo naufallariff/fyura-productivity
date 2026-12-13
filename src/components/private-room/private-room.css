@@ -74,8 +74,8 @@
 .private-stage-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: stretch;
+  gap: var(--grid-gap);
+  align-items: start;
 }
 
 .private-brain-panel {
@@ -383,8 +383,8 @@
 .habit-report-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 16px;
-  align-items: stretch;
+  gap: var(--grid-gap);
+  align-items: start;
 }
 .habit-report-grid > * {
   grid-column: span 4;

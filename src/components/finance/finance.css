@@ -77,8 +77,8 @@
 .finance-bento-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 16px;
-  align-items: stretch;
+  gap: var(--grid-gap);
+  align-items: start;
 }
 
 .bento-span-3 {
@@ -734,8 +734,20 @@
 }
 
 @media (min-width: 721px) and (max-width: 1120px) {
-  .finance-bento-grid--cashflow > :last-child,
   .finance-bento-grid--portfolio > :last-child {
     grid-column: 1 / -1;
   }
+}
+
+.finance-wallet-list,
+.finance-debt-summary > .report-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: var(--grid-gap);
+}
+.finance-wallet-list {
+  max-height: none;
+}
+.finance-debt-summary > .report-detail-trigger {
+  margin-top: 12px;
 }

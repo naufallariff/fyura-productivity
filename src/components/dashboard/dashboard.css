@@ -845,7 +845,8 @@
 .workspace-reports {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--grid-gap);
+  align-items: start;
 }
 .workspace-reports > * {
   grid-column: span 3;
