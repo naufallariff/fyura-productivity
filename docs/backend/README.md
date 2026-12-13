@@ -115,7 +115,7 @@ Foreign-parent fields (`projectId`, `taskId`, `applicationId`) cannot be reassig
 
 Job optional field names: `workArrangement`, `location`, `listingUrl`, `descriptionArchiveUrl`, `cvVersion`, `expectedSalary`, `appliedOn`, `followUpOn`, `recruiterName`, `recruiterContact`, `notes`, `postMortem`, `archivedAt`. Status vocabulary remains user-supplied bounded text. Salary is text to preserve source representation. Timeline event kinds accepted from callers are `APPLICATION_SUBMITTED`, `FOLLOW_UP`, and `NOTE`. Update application `status` to create a transactional `STATUS_CHANGED` event. Event PATCH edits notes/occurredAt; kind, application and status snapshots remain immutable. Event deletion removes that timeline record without rewriting the application's current status.
 
-Supported widget keys: `tracked-time`, `time-allocation`, `project-progress`, `job-pipeline`. Configuration is a strict object with optional `days` (1–366). Width is 1–12, height 1–100; placement must fit the 12-column grid. No financial/deferred-module widget is accepted.
+Supported widget keys: `finance-cashflow`, `portfolio`, `focus-share`, `daily-routine`, `time-allocation`, `night-sleep`, `tracked-time`, `project-progress`, `job-pipeline`, and `notes`. Configuration is strict and accepts optional `days` (1–366), `months` (1–12), `title` (80 chars), `rowLimit` (3–12), `chart`, and `metric`. The write service rejects a chart or measure incompatible with its report source. Width is 1–12, height 1–100, and placement must fit the 12-column grid. The existing owner-scoped `dashboard_widgets` table stores configuration and layout; widgets read their existing module endpoints.
 
 ### Other endpoints
 
@@ -186,7 +186,7 @@ Events refer to one application and contain occurrence time, kind, optional prev
 
 ### Dashboard
 
-Widget placement uses a 12-column grid with positive dimensions. Configuration is a JSON object; each supported widget must validate its own configuration at the server boundary. Widget metrics are queried from source module tables. Multiple named dashboards, financial widgets, and generic analytics storage are outside this baseline.
+Widget placement uses a 12-column grid with positive dimensions. Configuration is a JSON object; each supported widget validates its configuration at the server boundary. Metrics come from source module endpoints. Multiple named dashboards and generic analytics storage remain outside this scope.
 
 ### Security and migrations
 
@@ -297,4 +297,4 @@ Verification: 24 offline tests (21 Job + 3 existing backend rules), typecheck an
 
 ### Private Room event counts (13 Desember 2026)
 
-Unlock, bootstrap, create, edit, and delete retain the existing session and Private Room passcode boundary, transaction-local owner context, and repository owner filter. POST/PATCH entries accept optional integer occurrenceCount (1-999) and optional nullable happenedMinute (0-1439 local minutes on loggedOn). Clean day is a daily marker. Migration 0012 adds defaults and bounds to the existing table, preserving old rows as one event with no explicit local time. Metadata validation passed; applying this migration to the target PostgreSQL remains a separate prerequisite for persistent operation.
+Unlock, bootstrap, create, edit, and delete retain the existing session and Private Room passcode boundary, transaction-local owner context, and repository owner filter. POST/PATCH entries accept optional integer occurrenceCount (1-999) and optional nullable happenedMinute (0-1439 local minutes on loggedOn). Clean day is a daily marker. Migration 0012 adds defaults and bounds to the existing table, preserving old rows as one event with no explicit local time. With owner authorization, the project migration script applied it on 13 December 2026. A read-only receipt verified 13 ledger entries, `occurrence_count` non-null with default `1`, and nullable `happened_minute`. No account entries were queried for this verification.

@@ -79,6 +79,9 @@ All background ambient glows (`--ambient-a/b/c`), edge orbits, and Weekly Schedu
 
 ## Report bento layout (13 December 2026)
 
+- Dashboard now uses one canvas for predefined and custom widget configurations. A blank canvas shows a starter preview, and users can save the starter set or add just the missing starter reports. The editor separates source, compatible measures and charts, exact calculations, preview and placement. Desktop pointer drag or resize snaps to matching grid tracks. Editing row, column, width and height provides the same result without dragging. Tablet and mobile reflow preserve the order of saved coordinates.
+- Editor research: [Google Sheets chart setup](https://support.google.com/docs/answer/63824?hl=en), [Grafana panel editor](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/panel-editor-overview/), and [Grafana custom dashboard layout](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/create-dashboard/).
+
 - Keep reading order in the DOM and place cards in the same order on the grid. Start cards at the top of the row and let each card use its content height. Use the saved density tokens for card padding and grid gap. Small screens stack cards.
 - Keep the first screen readable. Use a few ranked rows at the same scale as the complete data, and open the full list in a dialog so adjacent cards stay put. Place longer groups that benefit from horizontal scanning, such as wallet balances and debts, on their own grid row.
 - The Calendar Day/Week time grid begins directly under the date header. A header count on dates with all-day events opens their list. Event editing and the Month and Schedule views keep the original event type.

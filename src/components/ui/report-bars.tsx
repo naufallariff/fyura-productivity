@@ -9,7 +9,7 @@ export function ReportBars({
   scale,
   previewLimit,
 }: {
-  rows: readonly { label: string; value: number; color?: string }[];
+  rows: readonly { label: string; value: number; color?: string; hint?: string }[];
   format: (value: number) => ReactNode;
   label: string;
   scale?: number;
@@ -20,13 +20,16 @@ export function ReportBars({
   function renderList(visibleRows: typeof rows) {
     return (
       <ul className="report-bars" aria-label={label}>
-        {visibleRows.map(({ label, value, color }, index) => {
+        {visibleRows.map(({ label, value, color, hint }, index) => {
           const width = (Math.abs(value) / largest) * (signed ? 50 : 100);
           return (
             <li key={label + ":" + index}>
               <div className="report-bar-caption">
                 <span>{label}</span>
-                <strong>{format(value)}</strong>
+                <strong>
+                  {format(value)}
+                  {hint ? " ? " + hint : ""}
+                </strong>
               </div>
               <div className="report-bar-track" data-signed={signed} aria-hidden="true">
                 <span

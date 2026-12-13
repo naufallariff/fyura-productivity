@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   useCallback,
@@ -20,37 +20,59 @@ import {
   updateDashboardWidget,
   type DashboardBootstrapPayload,
 } from "@/client/dashboard";
+import { useDashboardSources } from "@/client/dashboard-sources";
 import { localDate, type TimeSummary } from "@/shared/daily-tracker/model";
 import {
   DEFAULT_DASHBOARD_LAYOUT,
   WIDGET_CATALOG,
   clampDays,
+  defaultWidgetsToAdd,
   snapMovedWidget,
   snapResizedWidget,
   sortWidgets,
   widgetDateRange,
+  widgetsOverlap,
   type DashboardWidget,
   type DashboardWidgetInput,
   type ResizeEdge,
+  type WidgetKey,
 } from "@/shared/dashboard/model";
-import { WorkspaceReports } from "./workspace-reports";
+import { buildWidgetReport } from "@/shared/dashboard/report-data";
 import { WidgetCard } from "./widget-card";
 import { WidgetDrawer } from "./widget-drawer";
 import "./dashboard.css";
 
-type DrawerState = { type: "create" } | { type: "edit"; widget: DashboardWidget } | null;
-
-interface CanvasInteraction {
-  id: string;
+type Placement = Pick<DashboardWidget, "gridX" | "gridY" | "width" | "height">;
+type Drag = {
+  widget: DashboardWidget;
   mode: "move" | "resize";
   edge?: ResizeEdge;
+  pointer: number;
   startX: number;
   startY: number;
-  origin: { gridX: number; gridY: number; width: number; height: number };
-  preview: { gridX: number; gridY: number; width: number; height: number };
+  colStep: number;
+  rowStep: number;
+};
+const BOOTSTRAP = ["dashboard", "bootstrap"] as const;
+const EMPTY: DashboardWidget[] = [];
+const STARTER: DashboardWidget[] = DEFAULT_DASHBOARD_LAYOUT.map((spec) => ({
+  ...spec,
+  id: "preview-" + spec.widgetKey,
+  config: spec.config ?? {},
+}));
+
+function samePlacement(a: Placement, b: Placement) {
+  return a.gridX === b.gridX && a.gridY === b.gridY && a.width === b.width && a.height === b.height;
 }
 
-const EMPTY_WIDGETS: DashboardWidget[] = [];
+function pointerPlacement(drag: Drag, event: PointerEvent) {
+  const cols = Math.round((event.clientX - drag.startX) / drag.colStep);
+  const rows = Math.round((event.clientY - drag.startY) / drag.rowStep);
+  const meta = WIDGET_CATALOG[drag.widget.widgetKey];
+  return drag.mode === "move"
+    ? snapMovedWidget(drag.widget, cols, rows)
+    : snapResizedWidget(drag.widget, cols, rows, meta.minWidth, meta.minHeight, drag.edge);
+}
 
 export function DashboardView({
   timezone,
@@ -62,450 +84,384 @@ export function DashboardView({
   initialData?: DashboardBootstrapPayload;
 }) {
   const queryClient = useQueryClient();
-  const dashboardQuery = useQuery({
-    queryKey: ["dashboard", "bootstrap"],
+  const dashboard = useQuery({
+    queryKey: BOOTSTRAP,
     queryFn: ({ signal }) => getDashboardBootstrap(signal),
     initialData,
   });
-
-  const data = dashboardQuery.data;
-  const widgets = data?.widgets ?? EMPTY_WIDGETS;
-  const overview = data?.overview ?? null;
-  const categories = data?.categories ?? [];
-  const jobStatuses = data?.jobStatuses ?? [];
-
-  const [extraDays, setExtraDays] = useState<number[]>([]);
-  const [mutationError, setMutationError] = useState("");
-  const [drawer, setDrawer] = useState<DrawerState>(null);
-  const [actionError, setActionError] = useState("");
+  const data = dashboard.data;
+  const widgets = data?.widgets ?? EMPTY;
+  const isStarter = widgets.length === 0;
+  const visible = isStarter ? STARTER : widgets;
+  const today = data?.overview.today ?? localDate(new Date(), timezone);
+  const [drawer, setDrawer] = useState<{ widget?: DashboardWidget } | null>(null);
+  const [preview, setPreview] = useState<{ key: WidgetKey; days?: number }>();
   const [busy, setBusy] = useState(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [interaction, setInteraction] = useState<CanvasInteraction | null>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-  const widgetsRef = useRef(widgets);
+  const [actionError, setActionError] = useState("");
+  const [canvasError, setCanvasError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState<string>();
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [dragPreview, setDragPreview] = useState<Placement>();
+  const grid = useRef<HTMLDivElement>(null);
   const mutationLock = useRef(false);
 
-  useEffect(() => {
-    widgetsRef.current = widgets;
-  }, [widgets]);
-
-  const reload = useCallback(() => {
-    setMutationError("");
-    void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-  }, [queryClient]);
-
-  const loading = dashboardQuery.isLoading && !data;
-  const error =
-    mutationError ||
-    (dashboardQuery.isError
-      ? dashboardQuery.error instanceof Error
-        ? dashboardQuery.error.message
-        : "Could not load dashboard."
-      : "");
-  const today = overview?.today ?? localDate(new Date(), timezone);
+  const keys = [
+    ...new Set([
+      ...visible.map((widget) => widget.widgetKey),
+      ...(drawer
+        ? [preview?.key ?? drawer.widget?.widgetKey ?? ("finance-cashflow" as const)]
+        : []),
+    ]),
+  ];
+  const { source, messages } = useDashboardSources(
+    {
+      timezone,
+      today,
+      overview: data?.overview ?? null,
+      categories: data?.categories ?? [],
+      jobStatuses: data?.jobStatuses ?? [],
+    },
+    userId,
+    keys,
+  );
 
   const missingDays = [
     ...new Set([
-      7,
-      ...extraDays,
-      ...widgets
-        .filter((w) => WIDGET_CATALOG[w.widgetKey].supportsDays)
-        .map((w) => clampDays(w.config.days, WIDGET_CATALOG[w.widgetKey].defaultDays)),
+      ...visible
+        .filter((widget) => WIDGET_CATALOG[widget.widgetKey].supportsDays)
+        .map((widget) => clampDays(widget.config.days)),
+      ...(drawer && preview?.days ? [preview.days] : []),
     ]),
   ]
     .filter((days) => !data?.summaries[days])
     .sort((a, b) => a - b);
-
-  const extraSummaryQueries = useQueries({
+  const extraSummaries = useQueries({
     queries: missingDays.map((days) => {
       const range = widgetDateRange(today, days, timezone);
       return {
         queryKey: ["dashboard", "time-summary", today, timezone, days],
         queryFn: ({ signal }) => getTimeSummary({ from: range.from, until: range.until }, signal),
-        enabled: Boolean(data),
+        enabled: !!data,
       };
     }),
   });
-
-  const summaries: Record<number, TimeSummary> = { ...(data?.summaries ?? {}) };
+  const summaries: Record<number, TimeSummary> = { ...data?.summaries };
   missingDays.forEach((days, index) => {
-    const result = extraSummaryQueries[index]?.data;
+    const result = extraSummaries[index]?.data;
     if (result) summaries[days] = result;
   });
-  const summaryLoading = (loading || extraSummaryQueries.some((q) => q.isLoading)) && !error;
+  const summaryLoading = dashboard.isLoading || extraSummaries.some((query) => query.isLoading);
 
-  const commitPlacement = useCallback(
-    async (id: string, next: { gridX: number; gridY: number; width: number; height: number }) => {
-      const previous = queryClient.getQueryData<DashboardBootstrapPayload>([
-        "dashboard",
-        "bootstrap",
-      ]);
-      queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
-        current
-          ? {
-              ...current,
-              widgets: sortWidgets(
-                current.widgets.map((item) => (item.id === id ? { ...item, ...next } : item)),
-              ),
-            }
-          : current,
+  const updateWidgets = useCallback(
+    (update: (widgets: DashboardWidget[]) => DashboardWidget[]) => {
+      queryClient.setQueryData<DashboardBootstrapPayload>(BOOTSTRAP, (data) =>
+        data ? { ...data, widgets: sortWidgets(update(data.widgets)) } : data,
       );
-      setMutationError("");
-      try {
-        const updated = await updateDashboardWidget(id, next);
-        queryClient.setQueryData<DashboardBootstrapPayload>(
-          ["dashboard", "bootstrap"],
-          (current) =>
-            current
-              ? {
-                  ...current,
-                  widgets: sortWidgets(
-                    current.widgets.map((item) => (item.id === updated.id ? updated : item)),
-                  ),
-                }
-              : current,
-        );
-      } catch (err) {
-        if (previous) queryClient.setQueryData(["dashboard", "bootstrap"], previous);
-        setMutationError(err instanceof Error ? err.message : "Could not save widget layout.");
-      }
     },
     [queryClient],
   );
 
-  const interactionId = interaction?.id;
-  const interactionMode = interaction?.mode;
-  const interactionEdge = interaction?.edge;
-  const interactionStartX = interaction?.startX ?? 0;
-  const interactionStartY = interaction?.startY ?? 0;
-  const interactionOrigin = interaction?.origin;
+  const storeWidget = useCallback(
+    (widget: DashboardWidget) => {
+      updateWidgets((items) => [...items.filter((item) => item.id !== widget.id), widget]);
+    },
+    [updateWidgets],
+  );
+
+  const place = useCallback(
+    async (widget: DashboardWidget, next: Placement) => {
+      if (samePlacement(widget, next) || mutationLock.current) return;
+      if (widgets.some((other) => other.id !== widget.id && widgetsOverlap(other, next))) {
+        setCanvasError("That space is occupied. Move to a free area or use the position controls.");
+        return;
+      }
+      mutationLock.current = true;
+      setBusy(true);
+      setCanvasError("");
+      storeWidget({ ...widget, ...next });
+      try {
+        storeWidget(await updateDashboardWidget(widget.id, next));
+      } catch (cause) {
+        storeWidget(widget);
+        setCanvasError(cause instanceof Error ? cause.message : "Could not save position.");
+      } finally {
+        mutationLock.current = false;
+        setBusy(false);
+      }
+    },
+    [storeWidget, widgets],
+  );
 
   useEffect(() => {
-    if (!interactionId || !interactionMode || !interactionOrigin) return;
+    if (!drag) return;
     let frame = 0;
-    let latestX = interactionStartX;
-    let latestY = interactionStartY;
-
-    function updatePreview() {
-      frame = 0;
-      const grid = gridRef.current;
-      if (!grid || !interactionOrigin) return;
-      const rect = grid.getBoundingClientRect();
-      const colStep = (rect.width + 16) / 12;
-      const rowStep = 172;
-      const deltaCols = Math.round((latestX - interactionStartX) / colStep);
-      const deltaRows = Math.round((latestY - interactionStartY) / rowStep);
-      const widget = widgetsRef.current.find((w) => w.id === interactionId);
-      const meta = widget ? WIDGET_CATALOG[widget.widgetKey] : undefined;
-      const preview =
-        interactionMode === "move"
-          ? snapMovedWidget(interactionOrigin, deltaCols, deltaRows)
-          : snapResizedWidget(
-              interactionOrigin,
-              deltaCols,
-              deltaRows,
-              meta?.minWidth ?? 3,
-              meta?.minHeight ?? 1,
-              interactionEdge ?? "se",
-            );
-      setInteraction((current) => {
-        if (!current) return null;
-        if (
-          current.preview.gridX === preview.gridX &&
-          current.preview.gridY === preview.gridY &&
-          current.preview.width === preview.width &&
-          current.preview.height === preview.height
-        ) {
-          return current;
-        }
-        return { ...current, preview };
-      });
+    function onMove(event: PointerEvent) {
+      if (event.pointerId !== drag!.pointer) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setDragPreview(pointerPlacement(drag!, event)));
     }
-
-    function onPointerMove(event: PointerEvent) {
-      latestX = event.clientX;
-      latestY = event.clientY;
-      if (!frame) frame = requestAnimationFrame(updatePreview);
+    function clear() {
+      cancelAnimationFrame(frame);
+      setDrag(null);
+      setDragPreview(undefined);
     }
-
-    function onPointerUp() {
-      if (frame) cancelAnimationFrame(frame);
-      setInteraction((current) => {
-        if (!current) return null;
-        const changed =
-          current.preview.gridX !== current.origin.gridX ||
-          current.preview.gridY !== current.origin.gridY ||
-          current.preview.width !== current.origin.width ||
-          current.preview.height !== current.origin.height;
-        if (changed) {
-          void commitPlacement(current.id, current.preview);
-        }
-        return null;
-      });
+    function onUp(event: PointerEvent) {
+      if (event.pointerId !== drag!.pointer) return;
+      const next = pointerPlacement(drag!, event);
+      clear();
+      void place(drag!.widget, next);
     }
-
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp, { once: true });
+    function onCancel(event: PointerEvent) {
+      if (event.pointerId === drag!.pointer) clear();
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") clear();
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("blur", clear);
+    window.addEventListener("keydown", onKey);
     return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      window.removeEventListener("blur", clear);
+      window.removeEventListener("keydown", onKey);
     };
-  }, [
-    interactionId,
-    interactionMode,
-    interactionEdge,
-    interactionStartX,
-    interactionStartY,
-    interactionOrigin,
-    commitPlacement,
-  ]);
+  }, [drag, place]);
 
-  function startCanvasInteraction(
+  function startDrag(
     widget: DashboardWidget,
-    mode: "move" | "resize",
+    mode: Drag["mode"],
     event: ReactPointerEvent<HTMLElement>,
     edge?: ResizeEdge,
   ) {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const element = grid.current;
+    if (
+      !element ||
+      isStarter ||
+      busy ||
+      mutationLock.current ||
+      drag ||
+      event.button !== 0 ||
+      !matchMedia("(min-width: 1100px) and (pointer: fine)").matches
+    )
+      return;
+    const style = getComputedStyle(element);
+    const row = Number.parseFloat(style.gridAutoRows) || 156;
     event.preventDefault();
-    const origin = {
-      gridX: widget.gridX,
-      gridY: widget.gridY,
-      width: widget.width,
-      height: widget.height,
-    };
-    setInteraction({
-      id: widget.id,
+    setDrag({
+      widget,
       mode,
       edge,
+      pointer: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      origin,
-      preview: origin,
+      colStep:
+        (element.getBoundingClientRect().width + (Number.parseFloat(style.columnGap) || 0)) / 12,
+      rowStep: row + (Number.parseFloat(style.rowGap) || 0),
     });
+    setCanvasError("");
   }
 
-  function closeDrawer() {
-    if (busy) return;
-    setDrawer(null);
+  function openDrawer(widget?: DashboardWidget) {
     setActionError("");
+    setPreview(undefined);
+    setDrawer({ widget });
   }
 
-  async function handleSaveWidget(input: DashboardWidgetInput) {
+  const previewReport = useCallback((key: WidgetKey, days: number | undefined) => {
+    setPreview({ key, days });
+  }, []);
+
+  async function save(input: DashboardWidgetInput) {
     if (mutationLock.current) return;
     mutationLock.current = true;
     setBusy(true);
     setActionError("");
     try {
-      if (drawer?.type === "edit") {
-        const updated = await updateDashboardWidget(drawer.widget.id, {
-          gridX: input.gridX,
-          gridY: input.gridY,
-          width: input.width,
-          height: input.height,
-          ...(input.config ? { config: input.config } : {}),
-        });
-        queryClient.setQueryData<DashboardBootstrapPayload>(
-          ["dashboard", "bootstrap"],
-          (current) =>
-            current
-              ? {
-                  ...current,
-                  widgets: sortWidgets(
-                    current.widgets.map((item) => (item.id === updated.id ? updated : item)),
-                  ),
-                }
-              : current,
-        );
-      } else {
-        const created = await createDashboardWidget(input);
-        queryClient.setQueryData<DashboardBootstrapPayload>(
-          ["dashboard", "bootstrap"],
-          (current) =>
-            current ? { ...current, widgets: sortWidgets([...current.widgets, created]) } : current,
-        );
-      }
+      const saved = drawer?.widget
+        ? await updateDashboardWidget(drawer.widget.id, input)
+        : await createDashboardWidget(input);
+      storeWidget(saved);
       setDrawer(null);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not save widget.");
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Could not save widget.");
     } finally {
       mutationLock.current = false;
       setBusy(false);
     }
   }
 
-  async function handleInitializeLayout() {
-    if (mutationLock.current || widgets.length > 0) return;
+  const missingStarter = defaultWidgetsToAdd(widgets);
+  async function addStarter() {
+    if (mutationLock.current || !missingStarter.length) return;
     mutationLock.current = true;
     setBusy(true);
-    setMutationError("");
+    setCanvasError("");
     try {
-      const created = await Promise.all(
-        DEFAULT_DASHBOARD_LAYOUT.map((spec) => createDashboardWidget(spec)),
+      for (const widget of missingStarter) storeWidget(await createDashboardWidget(widget));
+    } catch (cause) {
+      setCanvasError(
+        cause instanceof Error ? cause.message : "Could not finish adding starter widgets.",
       );
-      queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
-        current ? { ...current, widgets: sortWidgets(created) } : current,
-      );
-    } catch (err) {
-      setMutationError(err instanceof Error ? err.message : "Could not initialize bento layout.");
-      reload();
+      void queryClient.invalidateQueries({ queryKey: BOOTSTRAP });
     } finally {
       mutationLock.current = false;
       setBusy(false);
     }
   }
 
-  async function handleDeleteWidget(id: string) {
+  async function remove(id: string) {
     if (mutationLock.current) return;
     mutationLock.current = true;
-    const previous = queryClient.getQueryData<DashboardBootstrapPayload>([
-      "dashboard",
-      "bootstrap",
-    ]);
-    queryClient.setQueryData<DashboardBootstrapPayload>(["dashboard", "bootstrap"], (current) =>
-      current ? { ...current, widgets: current.widgets.filter((item) => item.id !== id) } : current,
-    );
-    setConfirmDeleteId(null);
-    setMutationError("");
+    setBusy(true);
+    setCanvasError("");
     try {
       await deleteDashboardWidget(id);
-    } catch (err) {
-      if (previous) queryClient.setQueryData(["dashboard", "bootstrap"], previous);
-      setMutationError(err instanceof Error ? err.message : "Could not remove widget.");
+      updateWidgets((items) => items.filter((widget) => widget.id !== id));
+      setConfirmDelete(undefined);
+    } catch (cause) {
+      setCanvasError(cause instanceof Error ? cause.message : "Could not remove widget.");
     } finally {
       mutationLock.current = false;
+      setBusy(false);
     }
   }
 
-  const weekSummary = summaries[7];
+  const error = canvasError || (dashboard.isError ? "Could not load dashboard." : "");
   return (
     <div className="dashboard-workspace">
       <PageHeading
         eyebrow="Workspace"
         title="Dashboard"
-        description="Personal finances, routines, focus, notes and job applications."
+        description="Build a canvas with your workspace reports."
       />
-
-      <div className="dashboard-hero-actions">
-        <IconButton label="Refresh dashboard" onClick={reload} disabled={loading || busy}>
-          <RefreshCw size={17} />
-        </IconButton>
-        <Button
-          variant="primary"
-          onClick={() => {
-            setActionError("");
-            setDrawer({ type: "create" });
-          }}
-          disabled={busy}
-        >
-          <Plus size={16} aria-hidden="true" />
-          Add widget
-        </Button>
-      </div>
-
-      <WorkspaceReports
-        summary={weekSummary}
-        today={today}
-        timezone={timezone}
-        userId={userId}
-        categories={categories}
-        overview={overview}
-        statuses={jobStatuses}
-        error={dashboardQuery.isError || extraSummaryQueries.some((query) => query.isError)}
-      />
-
-      {error && (
-        <div className="dashboard-banner" role="alert">
-          <span>{error}</span>
-          <Button variant="secondary" onClick={reload} disabled={busy}>
-            Retry
+      <div className="dashboard-canvas-toolbar">
+        <div>
+          <h2>{isStarter ? "Starter layout" : "Your canvas"}</h2>
+          <p>
+            {isStarter
+              ? "Save the starter set or add a widget to start from scratch."
+              : "Drag a handle to move. Use the edges to resize or open a widget's position controls."}
+          </p>
+        </div>
+        <div className="dashboard-hero-actions">
+          <IconButton
+            label="Refresh dashboard"
+            onClick={() => {
+              setCanvasError("");
+              void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+              if (keys.some((key) => key === "finance-cashflow" || key === "portfolio"))
+                void queryClient.invalidateQueries({ queryKey: ["finance", "bootstrap"] });
+              if (keys.includes("notes"))
+                void queryClient.invalidateQueries({ queryKey: ["notes", "bootstrap"] });
+              if (keys.includes("daily-routine"))
+                void queryClient.invalidateQueries({ queryKey: ["weekly-scheduler", "bootstrap"] });
+            }}
+            disabled={!data || busy}
+          >
+            <RefreshCw size={17} />
+          </IconButton>
+          {!!missingStarter.length && (
+            <Button variant="secondary" disabled={!data || busy} onClick={() => void addStarter()}>
+              {isStarter ? "Save starter layout" : "Add missing starter widgets"}
+            </Button>
+          )}
+          <Button variant="primary" onClick={() => openDrawer()} disabled={!data || busy}>
+            <Plus size={16} aria-hidden="true" /> Add widget
           </Button>
         </div>
+      </div>
+      {error && (
+        <p className="dashboard-banner" role="alert">
+          {error}
+        </p>
       )}
-
-      {loading ? (
-        <Panel tone="neutral" className="dashboard-empty">
-          <p>Loading your bento canvas...</p>
-        </Panel>
-      ) : widgets.length === 0 ? (
-        <Panel tone="neutral" className="dashboard-empty">
-          <h2>Your bento canvas is ready</h2>
-          <p>Add your own widgets or initialize the default layout.</p>
-          <div className="dashboard-empty-actions">
-            <Button variant="primary" onClick={() => void handleInitializeLayout()} disabled={busy}>
-              {busy ? "Initializing..." : "Initialize bento layout"}
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setActionError("");
-                setDrawer({ type: "create" });
-              }}
-              disabled={busy}
-            >
-              Open widget builder
-            </Button>
-          </div>
+      {!data ? (
+        <Panel className="dashboard-empty">
+          <p role="status">
+            {dashboard.isLoading ? "Loading your canvas…" : "Dashboard unavailable."}
+          </p>
         </Panel>
       ) : (
-        <div className={`dashboard-canvas-wrap ${interaction ? "is-arranging" : ""}`}>
-          <div className="dashboard-canvas-guides" aria-hidden="true">
-            {Array.from({ length: 12 }, (_, index) => (
-              <div key={index} className="dashboard-canvas-guide-col" />
-            ))}
-          </div>
-          <div ref={gridRef} className="dashboard-grid">
-            {widgets.map((widget) => {
-              const displayWidget =
-                interaction?.id === widget.id ? { ...widget, ...interaction.preview } : widget;
-              const meta = WIDGET_CATALOG[widget.widgetKey];
-              const days = clampDays(widget.config.days, meta.defaultDays);
-              return (
-                <WidgetCard
-                  key={widget.id}
-                  widget={displayWidget}
-                  overview={overview}
-                  categories={categories}
-                  jobStatuses={jobStatuses}
-                  timeSummary={meta.supportsDays ? summaries[days] : undefined}
-                  summaryLoading={summaryLoading}
-                  interacting={interaction?.id === widget.id}
-                  confirmingDelete={confirmDeleteId === widget.id}
-                  busy={busy}
-                  onStartMove={(e) => startCanvasInteraction(widget, "move", e)}
-                  onStartResize={(edge, e) => startCanvasInteraction(widget, "resize", e, edge)}
-                  onEdit={() => {
-                    setActionError("");
-                    setDrawer({ type: "edit", widget });
-                  }}
-                  onRequestDelete={() => setConfirmDeleteId(widget.id)}
-                  onConfirmDelete={() => void handleDeleteWidget(widget.id)}
-                  onCancelDelete={() => setConfirmDeleteId(null)}
-                />
-              );
-            })}
-          </div>
-        </div>
+        <section
+          className="dashboard-grid"
+          aria-label="Dashboard canvas"
+          ref={grid}
+          data-arranging={!!drag}
+        >
+          {drag &&
+            dragPreview &&
+            widgets.some(
+              (widget) => widget.id !== drag.widget.id && widgetsOverlap(widget, dragPreview),
+            ) && (
+              <div
+                className="widget-drop-blocked"
+                aria-hidden="true"
+                style={{
+                  gridColumn: `${dragPreview.gridX + 1} / span ${dragPreview.width}`,
+                  gridRow: `${dragPreview.gridY + 1} / span ${dragPreview.height}`,
+                }}
+              />
+            )}
+          {visible.map((widget) => {
+            const moving = drag?.widget.id === widget.id && dragPreview;
+            const blocked =
+              !!moving &&
+              widgets.some((item) => item.id !== widget.id && widgetsOverlap(item, moving));
+            const shown = moving && !blocked ? { ...widget, ...moving } : widget;
+            const days = clampDays(widget.config.days);
+            const report = buildWidgetReport(
+              widget.widgetKey,
+              widget.config,
+              source,
+              summaries[days],
+            );
+            return (
+              <WidgetCard
+                key={widget.id}
+                widget={shown}
+                report={report}
+                reportMessage={
+                  messages[widget.widgetKey] ??
+                  (summaryLoading ? "Loading report…" : "Report unavailable.")
+                }
+                editable={!isStarter}
+                interacting={!!moving}
+                blocked={blocked}
+                busy={busy}
+                confirmingDelete={confirmDelete === widget.id}
+                onStartMove={(event) => startDrag(widget, "move", event)}
+                onStartResize={(edge, event) => startDrag(widget, "resize", event, edge)}
+                onEdit={() => openDrawer(widget)}
+                onRequestDelete={() => setConfirmDelete(widget.id)}
+                onConfirmDelete={() => void remove(widget.id)}
+                onCancelDelete={() => setConfirmDelete(undefined)}
+              />
+            );
+          })}
+        </section>
       )}
-
-      <WidgetDrawer
-        key={drawer ? (drawer.type === "edit" ? drawer.widget.id : "create") : "closed"}
-        open={drawer !== null}
-        mode={drawer?.type === "edit" ? "edit" : "create"}
-        initial={drawer?.type === "edit" ? drawer.widget : undefined}
-        existingWidgets={widgets}
-        overview={overview}
-        categories={categories}
-        jobStatuses={jobStatuses}
-        summaries={summaries}
-        summaryLoading={summaryLoading}
-        busy={busy}
-        error={actionError}
-        onRequestDays={(d) => setExtraDays((prev) => (prev.includes(d) ? prev : [...prev, d]))}
-        onSubmit={handleSaveWidget}
-        onClose={closeDrawer}
-      />
+      {drawer && (
+        <WidgetDrawer
+          key={drawer.widget?.id ?? "create"}
+          open
+          initial={drawer.widget}
+          source={source}
+          existingWidgets={widgets}
+          messages={messages}
+          summaries={summaries}
+          summaryLoading={summaryLoading}
+          busy={busy}
+          error={actionError}
+          onPreview={previewReport}
+          onSubmit={save}
+          onClose={() => setDrawer(null)}
+        />
+      )}
     </div>
   );
 }

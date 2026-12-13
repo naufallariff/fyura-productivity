@@ -122,14 +122,20 @@ export function DonutChart({
   );
 }
 
-export function CashflowTrendChart({ points }: { points: MonthlyCashflowPoint[] }) {
+export function CashflowTrendChart({
+  points,
+  maxPoints = 6,
+}: {
+  points: MonthlyCashflowPoint[];
+  maxPoints?: number;
+}) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
   if (!points.length) {
     return <p className="field-hint">No monthly cashflow records match the current filter.</p>;
   }
 
-  const visiblePoints = points.slice(-6);
+  const visiblePoints = points.slice(-maxPoints);
   const maxVal = Math.max(1, ...visiblePoints.flatMap((p) => [p.inflow, p.outflow]));
   const activePoint =
     visiblePoints.find((p) => p.key === hoveredKey) ?? visiblePoints[visiblePoints.length - 1]!;
@@ -149,7 +155,7 @@ export function CashflowTrendChart({ points }: { points: MonthlyCashflowPoint[] 
         </span>
       </div>
 
-      <div className="finance-trend-chart">
+      <div className="finance-trend-chart" data-long={visiblePoints.length > 6}>
         <div className="finance-trend-yaxis" aria-hidden="true">
           <span>{formatIdrCompact(maxVal)}</span>
           <span>{formatIdrCompact(Math.round(maxVal / 2))}</span>

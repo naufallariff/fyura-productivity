@@ -7,10 +7,11 @@ function dailyStorageKey(userId: string, timezone: string) {
   return `fyura:daily:v1:${userId}:${timezone}`;
 }
 
-export function useAgendaChecks(userId: string, timezone: string) {
+export function useAgendaChecks(userId: string, timezone: string, enabled = true) {
   const key = dailyStorageKey(userId, timezone);
   const [snapshot, setSnapshot] = useState<{ key: string; state: WeekState | null }>();
   useEffect(() => {
+    if (!enabled) return;
     function refresh() {
       try {
         const next = readWeekState(localStorage.getItem(key), new Date(), timezone);
@@ -29,7 +30,7 @@ export function useAgendaChecks(userId: string, timezone: string) {
       window.removeEventListener("focus", refresh);
       window.removeEventListener("storage", refresh);
     };
-  }, [key, timezone]);
+  }, [enabled, key, timezone]);
 
   return snapshot?.key === key ? snapshot.state : undefined;
 }

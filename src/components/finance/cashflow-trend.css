@@ -155,3 +155,9 @@
     padding-bottom: 21px;
   }
 }
+.finance-trend-chart[data-long="true"] {
+  overflow-x: auto;
+}
+.finance-trend-chart[data-long="true"] .finance-trend-bars {
+  min-width: 520px;
+}

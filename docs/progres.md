@@ -85,3 +85,13 @@ Kontrak: ringkasan memberi daftar terbatas dengan detail yang bisa dibuka tanpa 
 
 - Hasil akhir: 118 tes lulus, typecheck/build lulus, lint 0 error dengan 3 warning lama. Di browser, preview Compact mengubah jarak 16 ke 12 px dan padding 24 ke 18 px. Foundation memakai demo terpisah. Settings tidak disimpan pada verifikasi; reload kembali ke preferensi akun.
 - Closeout: lint-staged dijalankan langsung melalui Node karena pnpm tidak tersedia; setelah lulus, commit lokal memakai HUSKY=0 pada perintah commit. Tidak ada push. Codebase Memory MCP tidak tersedia di sesi ini. Migrasi 0012 belum diterapkan ke PostgreSQL target.
+
+## Dashboard canvas dan Widget Builder (aktif)
+
+Kontrak: setiap laporan Workspace yang tampil sebelumnya tersedia sebagai sumber Widget Builder. Pemilik bisa memilih judul, bentuk chart yang sah, window yang didukung, batas baris preview, ukuran dan posisi. Starter layout mencakup semua laporan dan tidak menimpa layout lama. Sumber data tetap read-only melalui endpoint modul existing, metadata menjelaskan tujuan serta hitungan, dan konfigurasi disimpan melalui RLS existing. Draf render default tidak menulis database sampai pengguna menyimpan. Desktop drag dan resize memakai grid stabil; popover konfigurasi memberi pengaturan tanpa drag. Layar sempit menata ulang kartu mengikuti urutan koordinat tersimpan.
+
+- Migrasi Private Room 0012 dijalankan lewat `npm.cmd run db:migrate` (skrip Drizzle proyek, pnpm absen). Read-back PostgreSQL read-only: 13 migrasi tercatat, `occurrence_count` NOT NULL dengan default 1, `happened_minute` nullable. Tidak ada row pengguna yang dibaca untuk verifikasi.
+- Canvas tunggal tersedia untuk 10 sumber. Widget Builder menyimpan chart, judul, pilihan pengukuran yang didukung, periode, batas preview, posisi dan ukuran. Layout starter bisa disimpan dengan tindakan eksplisit; tombol add missing mempertahankan widget lama. Finance melabeli periode arus kas dan neraca snapshot dengan terpisah. Tidak ada perubahan skema Dashboard.
+- Browser fixture mengonfirmasi sepuluh sumber, pilihan tabel fokus dengan rumus, judul dan posisi yang tetap setelah reload, resize 5x2 ke 6x3, penolakan menimpa widget, serta layout 390px tanpa overflow. Fixture dihapus. Dashboard sesi nyata berhasil dibuka read-only tanpa mengubah layout pengguna.
+
+- Gate akhir: 121 tes lulus, typecheck dan production build lulus, lint 0 error dengan 3 warning bawaan. Hook pre-commit ekuivalen dijalankan melalui lint-staged lokal karena pnpm tidak tersedia. Codebase Memory MCP tidak tersedia di sesi ini.
