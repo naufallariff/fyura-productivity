@@ -1,7 +1,8 @@
-export type GoogleFeatureKey = "sheets" | "calendar" | "gmail";
+export type GoogleFeatureKey = "sheets" | "jobSheets" | "calendar" | "gmail";
 
 export const GOOGLE_FEATURE_SCOPES: Record<GoogleFeatureKey, string[]> = {
   sheets: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
+  jobSheets: ["https://www.googleapis.com/auth/spreadsheets"],
   calendar: ["https://www.googleapis.com/auth/calendar"],
   gmail: [
     "https://www.googleapis.com/auth/gmail.modify",
@@ -9,10 +10,7 @@ export const GOOGLE_FEATURE_SCOPES: Record<GoogleFeatureKey, string[]> = {
   ],
 };
 
-export const GOOGLE_BASE_SCOPES = [
-  "openid",
-  "https://www.googleapis.com/auth/userinfo.email",
-];
+export const GOOGLE_BASE_SCOPES = ["openid", "https://www.googleapis.com/auth/userinfo.email"];
 
 export function resolveGoogleScopes(features: GoogleFeatureKey[]): string[] {
   const set = new Set<string>(GOOGLE_BASE_SCOPES);

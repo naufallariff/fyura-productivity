@@ -1,4 +1,5 @@
 import { Panel } from "@/components/ui/panel";
+import { AgentPairing } from "./agent-pairing";
 
 const clientConfig = JSON.stringify(
   {
@@ -13,6 +14,7 @@ const clientConfig = JSON.stringify(
         env: {
           TSX_TSCONFIG_PATH: "C:/dev/apps/personal/fyura-productivity/tsconfig.json",
           FYURA_MCP_ORIGIN: "http://localhost:3000",
+          FYURA_MCP_PROFILE: "codex-orca",
         },
       },
     },
@@ -24,6 +26,7 @@ const clientConfig = JSON.stringify(
 export function AgentSettings() {
   return (
     <div className="settings-grid">
+      <AgentPairing />
       <Panel title="Connect an AI agent" subtitle="Local MCP · stdio" className="full-span">
         <p>
           <strong>Not verified.</strong> This guide does not inspect your client or test its
@@ -37,10 +40,11 @@ export function AgentSettings() {
             restored.
           </li>
           <li>
-            Provide FYURA_MCP_SESSION_COOKIE through your client’s private process environment,
-            using its supported secret storage or private launcher. It must contain the signed-in
-            account’s Cookie header, including all chunks. Do not paste it into Settings, chat,
-            config files or logs.
+            Run the local mcp:pair command for this origin and client profile, then approve the
+            matching fingerprint in this signed-in browser. The agent credential is protected by
+            Windows DPAPI. Legacy FYURA_MCP_SESSION_COOKIE injection is optional compatibility only;
+            do not extract a browser cookie or paste credentials into Settings, chat, config or
+            logs.
           </li>
           <li>
             Restart the MCP process after changing its environment, then follow the verification
@@ -83,9 +87,9 @@ export function AgentSettings() {
           searching.
         </p>
         <p>
-          These are client approval recommendations, not server-enforced permission scopes. The
-          account session grants the adapter its supported read/write operations. There is no
-          read-only credential or per-tool scope switch.
+          Paired credentials have server-enforced read-only or read-plus-seven-write scopes. Client
+          confirmation remains required before writes; enabling a tool cannot elevate a read-only
+          credential. Legacy session mode retains its existing account permissions.
         </p>
         <p className="panel-note">
           Finance, Notes, Private Room, Gmail, Calendar, actual activity logging and delete
@@ -94,7 +98,7 @@ export function AgentSettings() {
       </Panel>
       <Panel
         title="Keep accounts separate"
-        subtitle="Identity comes from the authenticated session."
+        subtitle="Identity is bound to the account that approved pairing."
       >
         <p>
           Run a separate client profile and MCP process for each user, with a private environment
@@ -102,15 +106,14 @@ export function AgentSettings() {
           passing a user ID.
         </p>
         <p>
-          The existing API verifies the session and account allowlist; repositories enforce owner
-          access through RLS. This guide does not prove database isolation. Real two-account
-          verification is still pending.
+          Browser approval verifies session, Origin and allowlist. The dedicated agent API checks
+          the hashed credential owner and scope on every call; repositories retain RLS. Real
+          two-account PostgreSQL verification is still pending.
         </p>
         <p>
-          Sessions expire. Sign in again and replace the credential privately, then restart the
-          process. Automatic renewal and a dedicated MCP revoke control are unavailable. Stop the
-          process and remove its environment value to disconnect; removing local configuration alone
-          does not revoke the account session.
+          Paired credentials expire after seven days without automatic renewal. Revoke an agent or
+          all access above; signing out revokes all paired access. Pair again when needed. Removing
+          local configuration alone does not revoke server access.
         </p>
       </Panel>
       <Panel title="Verify in your client" subtitle="Begin with discovery and reads.">
@@ -130,9 +133,9 @@ export function AgentSettings() {
           </li>
         </ol>
         <p>
-          Missing credential: startup fails. 401: replace an expired session privately. 403: check
-          account access. Connection failure: check app origin, paths and running app. Keep
-          diagnostic output free of credentials.
+          Missing credential: startup fails. 401: pair again after expiry or revoke. 403: check
+          account access and granted scopes. Connection failure: check app origin, paths and running
+          app. Keep diagnostic output free of credentials.
         </p>
         <p>
           After a timeout or uncertain write, reconcile reads before a new request ID. Retry

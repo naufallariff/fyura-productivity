@@ -1,4 +1,5 @@
 "use client";
+import { DataTable } from "@/components/ui/data-table";
 
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -778,33 +779,41 @@ export function FinanceView({
                 {analytics.monthlyTrend.length > 0 && (
                   <details className="finance-monthly-values">
                     <summary>Exact monthly values</summary>
-                    <div
-                      className="finance-monthly-scroll"
-                      tabIndex={0}
-                      role="region"
-                      aria-label="Monthly cash flow values"
-                    >
-                      <table className="ui-table">
-                        <thead>
-                          <tr>
-                            <th scope="col">Month</th>
-                            <th scope="col">Inflow</th>
-                            <th scope="col">Outflow</th>
-                            <th scope="col">Net</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {analytics.monthlyTrend.map((point) => (
-                            <tr key={point.key}>
-                              <th scope="row">{point.label}</th>
-                              <td>{formatIdrFull(point.inflow)}</td>
-                              <td>{formatIdrFull(point.outflow)}</td>
-                              <td>{formatIdrFull(point.net)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <DataTable
+                      ariaLabel="Monthly cash flow values"
+                      rows={analytics.monthlyTrend}
+                      getRowKey={(point) => point.key}
+                      columns={[
+                        {
+                          key: "month",
+                          label: "Month",
+                          priority: 1,
+                          filterable: false,
+                          render: (point) => point.label,
+                        },
+                        {
+                          key: "inflow",
+                          label: "Inflow",
+                          priority: 2,
+                          filterable: false,
+                          render: (point) => formatIdrFull(point.inflow),
+                        },
+                        {
+                          key: "outflow",
+                          label: "Outflow",
+                          priority: 2,
+                          filterable: false,
+                          render: (point) => formatIdrFull(point.outflow),
+                        },
+                        {
+                          key: "net",
+                          label: "Net",
+                          priority: 1,
+                          filterable: false,
+                          render: (point) => formatIdrFull(point.net),
+                        },
+                      ]}
+                    />
                   </details>
                 )}
               </Panel>

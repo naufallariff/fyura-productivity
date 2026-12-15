@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "mcp": "tsx src/server/mcp/stdio.ts",
+    "mcp:pair": "tsx src/server/mcp/pair.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

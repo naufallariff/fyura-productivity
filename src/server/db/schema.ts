@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { JobSyncConflict } from "@/shared/job-tracker/sheets";
 import {
   boolean,
   check,
@@ -27,6 +28,46 @@ const owner = () =>
   uuid("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" });
+
+export const agentGrants = pgTable(
+  "agent_grants",
+  {
+    id: id(),
+    userId: owner(),
+    tokenHash: text("token_hash").notNull(),
+    name: text("name").notNull(),
+    canWrite: boolean("can_write").notNull().default(false),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex("agent_grants_hash_uq").on(t.tokenHash),
+    index("agent_grants_owner_idx").on(t.userId),
+    check("agent_grants_hash_chk", sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`),
+    check("agent_grants_name_chk", sql`char_length(${t.name}) between 1 and 80`),
+  ],
+);
+export const agentPairings = pgTable(
+  "agent_pairings",
+  {
+    id: id(),
+    userId: owner(),
+    codeHash: text("code_hash").notNull(),
+    challenge: text("challenge").notNull(),
+    callback: text("callback").notNull(),
+    name: text("name").notNull(),
+    canWrite: boolean("can_write").notNull().default(false),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex("agent_pairings_hash_uq").on(t.codeHash),
+    index("agent_pairings_owner_idx").on(t.userId),
+    check("agent_pairings_hash_chk", sql`${t.codeHash} ~ '^[0-9a-f]{64}$'`),
+    check("agent_pairings_proof_chk", sql`${t.challenge} ~ '^[A-Za-z0-9_-]{43}$'`),
+  ],
+);
 
 export const users = pgTable(
   "users",
@@ -426,6 +467,29 @@ export const jobApplicationEvents = pgTable(
 );
 
 // One dashboard per user in v1; widget rows store layout, never duplicated KPI totals.
+
+export const jobSheetSync = pgTable(
+  "job_sheet_sync",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    spreadsheetId: text("spreadsheet_id").notNull(),
+    enabled: boolean("enabled").notNull().default(false),
+    baseline: jsonb("baseline").$type<Record<string, string>>().notNull().default({}),
+    conflicts: jsonb("conflicts").$type<JobSyncConflict[]>().notNull().default([]),
+    lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    leaseToken: uuid("lease_token"),
+    leaseUntil: timestamp("lease_until", { withTimezone: true }),
+    ...timestamps(),
+  },
+  (table) => [
+    uniqueIndex("job_sheet_sync_workbook_uq").on(table.spreadsheetId),
+    check("job_sheet_sync_baseline_chk", sql`jsonb_typeof(${table.baseline}) = 'object'`),
+    check("job_sheet_sync_conflicts_chk", sql`jsonb_typeof(${table.conflicts}) = 'array'`),
+  ],
+);
 
 export const dashboardWidgets = pgTable(
   "dashboard_widgets",

@@ -2,6 +2,7 @@
 
 import { ReportBars } from "@/components/ui/report-bars";
 import { ReportDetails } from "@/components/ui/report-details";
+import { DataTable } from "@/components/ui/data-table";
 import { DonutChart } from "./widget-charts";
 import { CashflowTrendChart, formatIdrFull } from "@/components/finance/finance-bento-charts";
 import { formatMinutes, type WidgetChart } from "@/shared/dashboard/model";
@@ -23,25 +24,33 @@ function ValuesTable({
   label: string;
 }) {
   return (
-    <table className="widget-values-table" aria-label={label}>
-      <thead>
-        <tr>
-          <th scope="col">Label</th>
-          <th scope="col">Value</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row, index) => (
-          <tr key={row.label + ":" + index}>
-            <th scope="row">
+    <DataTable
+      ariaLabel={label}
+      rows={rows.map((row, index) => ({ ...row, index }))}
+      getRowKey={(row) => String(row.index)}
+      showControls={false}
+      columns={[
+        {
+          key: "label",
+          label: "Label",
+          priority: 1,
+          filterable: false,
+          render: (row) => (
+            <>
               {row.label}
               {row.hint && <small>{row.hint}</small>}
-            </th>
-            <td>{formatValue(row.value, unit)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+            </>
+          ),
+        },
+        {
+          key: "value",
+          label: "Value",
+          priority: 1,
+          filterable: false,
+          render: (row) => formatValue(row.value, unit),
+        },
+      ]}
+    />
   );
 }
 

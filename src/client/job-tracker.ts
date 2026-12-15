@@ -42,8 +42,16 @@ export function writeJob<T>(
   return requestJson<T>(`/api/v1/${resource}${id ? `/${id}` : ""}`, {
     method,
     ...(input === undefined ? {} : { body: JSON.stringify(input) }),
+  }).then((result) => {
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("fyura-jobs-changed"));
+    return result;
   });
 }
 export function jobCommand<T>(path: string, input: unknown) {
-  return requestJson<T>(`/api/v1/${path}`, { method: "POST", body: JSON.stringify(input) });
+  return requestJson<T>(`/api/v1/${path}`, { method: "POST", body: JSON.stringify(input) }).then(
+    (result) => {
+      if (typeof window !== "undefined") window.dispatchEvent(new Event("fyura-jobs-changed"));
+      return result;
+    },
+  );
 }

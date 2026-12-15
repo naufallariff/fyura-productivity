@@ -3,10 +3,7 @@
 import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
-import {
-  getFinanceRecordsClient,
-  type FinanceLedgerKey,
-} from "@/client/finance";
+import { getFinanceRecordsClient, type FinanceLedgerKey } from "@/client/finance";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Panel } from "@/components/ui/panel";
@@ -16,6 +13,23 @@ interface ColumnSpec {
   key: string;
   label: string;
   kind?: "text" | "idr" | "number";
+}
+export function financeColumnPriority(key: string): 1 | 2 | 3 {
+  if (
+    [
+      "date",
+      "timestamp",
+      "label",
+      "flow",
+      "netSettlement",
+      "ticker",
+      "productName",
+      "currency",
+    ].includes(key)
+  )
+    return 1;
+  if (["month", "strategy", "notes", "counterparty"].includes(key)) return 3;
+  return 2;
 }
 
 const LEDGER_TABS: { key: FinanceLedgerKey; label: string; columns: ColumnSpec[] }[] = [
@@ -94,7 +108,7 @@ const LEDGER_TABS: { key: FinanceLedgerKey; label: string; columns: ColumnSpec[]
   },
 ];
 
-const DEFAULT_BATCH_SIZE = 10;
+const DEFAULT_BATCH_SIZE = 6;
 
 export function FinanceLedgerTable() {
   const [ledger, setLedger] = useState<FinanceLedgerKey>("allRecords");
@@ -105,7 +119,16 @@ export function FinanceLedgerTable() {
   const activeSpec = LEDGER_TABS.find((t) => t.key === ledger) ?? LEDGER_TABS[0]!;
 
   const recordsQuery = useInfiniteQuery({
-    queryKey: ["finance", "records", ledger, sortBy, sortDir, filters],
+    queryKey: [
+      "finance",
+      "records",
+      "adaptive-v1",
+      ledger,
+      DEFAULT_BATCH_SIZE,
+      sortBy,
+      sortDir,
+      filters,
+    ],
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
       getFinanceRecordsClient(
@@ -129,6 +152,7 @@ export function FinanceLedgerTable() {
     (col) => ({
       key: col.key,
       label: col.label,
+      priority: financeColumnPriority(col.key),
       kind: col.kind,
       cellClassName: (row) => {
         if (col.kind !== "idr") return undefined;
@@ -222,6 +246,7 @@ export function FinanceLedgerTable() {
         columns={tableColumns}
         rows={rows as Record<string, unknown>[]}
         getRowKey={(row) => String(row.id ?? Math.random())}
+        getRowLabel={(row) => String(row.date ?? row.timestamp ?? row.id)}
         batchSize={DEFAULT_BATCH_SIZE}
         hasMore={Boolean(hasNextPage)}
         loading={recordsQuery.isLoading}

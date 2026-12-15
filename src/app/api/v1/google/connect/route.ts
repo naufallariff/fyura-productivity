@@ -5,7 +5,7 @@ import type { GoogleFeatureKey } from "@/server/modules/google/scopes";
 
 export const runtime = "nodejs";
 
-const ALLOWED_FEATURES = new Set<GoogleFeatureKey>(["sheets", "calendar", "gmail"]);
+const ALLOWED_FEATURES = new Set<GoogleFeatureKey>(["sheets", "jobSheets", "calendar", "gmail"]);
 
 export async function GET(request: Request) {
   return handle(request, async (userId) => {

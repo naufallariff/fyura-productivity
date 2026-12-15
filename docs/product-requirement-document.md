@@ -4,6 +4,8 @@
 
 ## 1. Product goals
 
+Job applications can reconcile with the three designated Job tabs in Google Sheets using separate write consent, owner-scoped database baselines, batched requests, explicit conflicts and controlled refresh without continuous polling. Tables adapt by available container width: six compact initial records, priority columns with details at medium widths, and labelled cards on mobile. See [the implementation contract and limitations](job-sheets-and-adaptive-tables.md).
+
 Fyura is an allowlisted personal workspace for managing routines, projects, applications, finances, and notes. It brings reports into one customizable dashboard and gives each module its own workspace for managing records. Use the account timezone for local reporting dates, label each report's scope and calculation, and show useful loading, empty, and unavailable states.
 
 ## 2. Dashboard
@@ -53,6 +55,12 @@ Fyura is an allowlisted personal workspace for managing routines, projects, appl
 - GitHub CI passed lint, TypeScript, 123 offline tests, and the production build for the Dashboard default update. The 11-card layout and its save interaction were verified in the browser with synthetic data, including one-column reflow at 390 px.
 - The configured application database has 13 Drizzle migrations through `0012`. That receipt covers the verified migration target. Check each deployment environment separately.
 - Release verification still needs an authenticated preview smoke test of Google OAuth and connected modules and a fresh cross-owner CRUD/RLS check against the intended test deployment.
+
+## Local-only agent enrollment (14 December 2026; not released)
+
+Settings > AI agents must support owner-authenticated PKCE/loopback approval, explicit read-only/read+seven-existing-write selection, per-agent/all revocation and seven-day expiry. Tokens never appear in Settings/config/logs; the local client protects its own origin/profile credential with Windows DPAPI. Logout revokes paired access when enabled. Existing browser session/allowlist/Origin and repository RLS boundaries remain; the dedicated agent RPC rejects unsupported resources, tenant override and writes from read-only grants. Native production clients remain read-only until a separate release/approval decision.
+
+Migration 0014 is pending and AGENT_PAIRING_ENABLED defaults off. Local synthetic identity/domain fixtures plus actual native Codex/AGY stdio/DPAPI smoke are implementation evidence, not production login or PostgreSQL RLS evidence. No production data/migration/deploy occurred. Free-tier constraints, request budgets, release checks and rollback are specified in [Agent auth](agent-auth.md); no Google call per MCP domain operation, no keepalive/polling service, no billing/API enablement, and no guarantee of unused account quota.
 
 ## 5. References
 

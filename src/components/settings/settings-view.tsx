@@ -37,9 +37,15 @@ const tabs = [
   { key: "agents", label: "AI agents", icon: ShieldCheck },
 ] as const;
 
-export function SettingsView({ studio = false }: { studio?: boolean }) {
+export function SettingsView({
+  studio = false,
+  agentPair = false,
+}: {
+  studio?: boolean;
+  agentPair?: boolean;
+}) {
   const { preferences: value, preview, save, reset, saving, error, isPreview } = useAppearance();
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(agentPair && !studio ? 3 : 0);
   const [saved, setSaved] = useState(false);
   const id = useId();
   const visibleTabs = studio ? tabs.slice(0, 3) : tabs;

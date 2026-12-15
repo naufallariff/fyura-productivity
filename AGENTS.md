@@ -1,10 +1,30 @@
 # Fyura Workspace — Agent Guide
 
+## Canonical checkout and MCP routing (14 December 2026)
+
+Work on `C:/dev/apps/personal/fyura-productivity`, branch observed `fix/ui-taste-and-charts` at `ceae89e`; re-check Git before editing. The linked checkout `C:/dev/worktrees/fyura-productivity/productivity-mcp` is a preserved older baseline (`feat/productivity-mcp`, `92ecde1`) and does not contain the adapter. Do not move/copy code or remove that worktree to reconnect MCP. Use absolute launcher/source paths from the main root.
+
+The deployed target is `https://fyura-productivity.vercel.app`; GitHub PR #14 merged MCP/Settings into remote `main` (`48613e5`), with a successful Vercel status. This does not independently prove which SHA the production alias currently serves. The local `ceae89e` Job Sheets/table change was not in that PR. See [MCP connection status](docs/mcp.md#native-client-configuration-14-december-2026) and [Indonesian usage prompts](docs/agents-guide.md#prompt-bahasa-indonesia-dan-schema-operasi).
+
+Native Codex/AGY initially expose only `fyura_describe` and `fyura_read`; configuration is not proof of authentication or a passed read. Writes remain disabled in those adapters. Never read/extract session cookies, store them in config, or bypass existing API authentication/origin/RLS. Follow the evidence and auth blocker in the MCP guide before claiming a connection.
+
+## Canonical checkout and MCP routing (14 December 2026)
+
+Work on `C:/dev/apps/personal/fyura-productivity`, branch observed `fix/ui-taste-and-charts` at `ceae89e`; re-check Git before editing. The linked checkout `C:/dev/worktrees/fyura-productivity/productivity-mcp` is a preserved older baseline (`feat/productivity-mcp`, `92ecde1`) and does not contain the adapter. Do not move/copy code or remove that worktree to reconnect MCP. Use absolute launcher/source paths from the main root.
+
+The deployed target is `https://fyura-productivity.vercel.app`; GitHub PR #14 merged MCP/Settings into remote `main` (`48613e5`), with a successful Vercel status. This does not independently prove which SHA the production alias currently serves. The local `ceae89e` Job Sheets/table change was not in that PR. See [MCP connection status](docs/mcp.md#native-client-configuration-14-december-2026) and [Indonesian usage prompts](docs/agents-guide.md#prompt-bahasa-indonesia-dan-schema-operasi).
+
+Native Codex/AGY initially expose only `fyura_describe` and `fyura_read`; configuration is not proof of authentication or a passed read. Writes remain disabled in those adapters. Never read/extract session cookies, store them in config, or bypass existing API authentication/origin/RLS. Follow the evidence and auth blocker in the MCP guide before claiming a connection.
+
 ## Project state & checkpoint (13 December 2026)
+
+New local-only agent auth (14 December): [pairing contract, security and free-tier budget](docs/agent-auth.md). Browser PKCE/loopback enrollment issues seven-day user-bound read-only/read+seven-write credentials, protected by Windows DPAPI per origin/client. Existing browser session/Origin checks stay strict. Migration `0014` is generated, NOT applied; `AGENT_PAIRING_ENABLED=0` by default. Native Codex and AGY each passed one real stdio describe + synthetic write via scoped local overrides; that is not real PostgreSQL RLS, authenticated production access or release approval. Preserve the existing six documentation edits and `ceae89e`; no commit/push/deploy in this batch.
+
+New local-only agent auth (14 December): [pairing contract, security and free-tier budget](docs/agent-auth.md). Browser PKCE/loopback enrollment issues seven-day user-bound read-only/read+seven-write credentials, protected by Windows DPAPI per origin/client. Existing browser session/Origin checks stay strict. Migration `0014` is generated, NOT applied; `AGENT_PAIRING_ENABLED=0` by default. Native Codex and AGY each passed one real stdio describe + synthetic write via scoped local overrides; that is not real PostgreSQL RLS, authenticated production access or release approval. Preserve the existing six documentation edits and `ceae89e`; no commit/push/deploy in this batch.
 
 Fyura is a personal Next.js App Router, TypeScript, PostgreSQL, and Drizzle workspace. The active scope includes Foundation and Account, Dashboard, Weekly Scheduler, Daily Tracker, Project Tracker, Job Tracker, Personal Finance, Notes, Private Room, Gmail, and Calendar. See the PRD for scope and behavior. The current release branch is `fix/ui-taste-and-charts`.
 
-- **Latest verified receipts:** Local MCP/Settings checkpoint passed 140 offline tests, TypeScript, lint (three existing warnings), and an isolated production build. Earlier GitHub CI passed 123 tests. The configured migration target was verified through `0012`. See progress for browser evidence and remaining release checks.
+- **Latest verified receipts:** Adaptive tables and Job Sheets passed 168 offline tests in 42 files, TypeScript, lint (three existing warnings), and an isolated 53-page production build. Migration `0013` was applied through the official runner. Earlier GitHub CI passed 123 tests. Read Progress for live read/reconciliation evidence and remaining release checks.
 - **Open release checks:** authenticated Google OAuth and connected-module preview smoke, fresh two-user RLS/CRUD verification, and deployment configuration verification. Push and deploy only with owner authorization.
 
 Start new sessions by reading [docs/progres.md](docs/progres.md) and the owning docs below, then re-check `git status` and actual source.
@@ -13,6 +33,7 @@ Start new sessions by reading [docs/progres.md](docs/progres.md) and the owning 
 
 - Progress & handoff: [docs/progres.md](docs/progres.md)
 - AI agents setup & usage: [docs/agents-guide.md](docs/agents-guide.md); technical MCP contract: [docs/mcp.md](docs/mcp.md)
+- Job Sheets sync and adaptive tables: [docs/job-sheets-and-adaptive-tables.md](docs/job-sheets-and-adaptive-tables.md)
 - Product behavior & scope: [docs/product-requirement-document.md](docs/product-requirement-document.md)
 - Visual preferences & spec: [docs/product-persona.md](docs/product-persona.md) & [docs/frontend/DESIGN.md](docs/frontend/DESIGN.md)
 - Backend, API, schema & migrations: [docs/backend/README.md](docs/backend/README.md)
