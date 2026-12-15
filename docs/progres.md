@@ -2,6 +2,22 @@
 
 **Checkpoint:** 13 Desember 2026 (branch `fix/ui-taste-and-charts`).
 
+## Panduan agent dan publikasi branch
+
+- Owner meminta pembaruan dokumentasi, panduan agents, commit dan push branch aktif. Panduan pengguna tersedia di [agents-guide.md](agents-guide.md), dengan setup stdio, environment privat tanpa token, cakupan tool, rekomendasi approval, pemisahan akun, verifikasi, retry dan troubleshooting.
+- README, AGENTS, konteks dan handbook backend mengarahkan pembaca ke panduan. Contoh path MCP memakai workspace utama; bukti checkpoint lokal dibedakan dari CI dan batas pengujian akun nyata.
+- Batch ini hanya dokumentasi; pemeriksaan format, tautan relatif dan `git diff --check` dijalankan sebelum commit. Bukti 140 tes/typecheck/lint/build berasal dari checkpoint kode sebelumnya dan tidak diklaim sebagai pengujian ulang batch dokumentasi. Push diotorisasi; deployment tidak dilakukan. Receipt push diverifikasi terhadap HEAD remote setelah pengiriman.
+
+## Settings AI agents — integrasi workspace utama
+
+- Commit sumber `9aa1bdd` dibawa melalui cherry-pick menjadi `8cf5aec` di root `C:/dev/apps/personal/fyura-productivity`, branch `fix/ui-taste-and-charts`, setelah status bersih. Branch/worktree sumber tidak dihapus.
+- Settings menyediakan tab AI agents: template config stdio tanpa token, environment privat, cakupan tool, rekomendasi konfirmasi write, pemisahan akun/proses, disconnect, verifikasi dan error handling. Tidak menyimpan preferensi koneksi atau kredensial. Foundation tetap tiga tab. Remote HTTP/direct connect belum didukung adapter.
+- Kontrak di `docs/mcp.md`; `tests/agent-settings.test.tsx`: dua assertion RED pada stub kosong, kemudian dua GREEN. Targeted lint PASS. Regresi tanpa MCP: `node node_modules/vitest/vitest.mjs run --exclude tests/mcp.test.ts` PASS, 35 file/125 tes. Full lint PASS, 0 error/3 warning existing.
+- Browser Orca pada server existing localhost:3105: tab AI agents terbuka, lima panel, nol input kredensial, save-bar tidak tampil. Viewport 390x844: body 375px, tabs dua kolom 173px; desktop 1366x900: body 1351px. Tidak overflow halaman. Keyboard Home dari AI agents kembali ke Appearance. Screenshot mobile diperiksa. Tidak mengubah preferensi akun atau memakai owner data sebagai fixture.
+- Checkpoint sesudah izin eksplisit owner: `npx.cmd --yes pnpm@12.18.0 install --frozen-lockfile` PASS (64 paket dari cache, SDK 1.32.2); package.json dan lockfile tidak berubah. `node node_modules/vitest/vitest.mjs run` PASS 140 tes/36 file termasuk 15 tes MCP dan child stdio; `node node_modules/typescript/bin/tsc --noEmit` PASS; `node node_modules/eslint/bin/eslint.js .` PASS, 0 error/3 warning existing.
+- Build `node node_modules/next/dist/bin/next build` PASS, 52 halaman, pada salinan `git archive 0ec5f3b` di chat-scratch dengan placeholder publik CI dan dependency frozen/offline. Percobaan awal dengan junction node_modules ditolak Turbopack karena dependency di luar root; restore offline dalam root build mengatasi masalah tanpa mengubah source/config. Salinan build tidak membawa file environment privat; server development utama tidak diganggu.
+- E2E PostgreSQL dua akun serta koneksi client dengan sesi nyata tetap belum terbukti; data owner, kredensial dan `.env.local` tidak diakses. Audit dependency batch sumber mencatat advisori Sentry existing yang belum diselesaikan; restore ini tidak mengubah versi atau menjalankan audit ulang. Load N/A untuk panduan statis tanpa endpoint baru. Codebase Memory MCP tidak tersedia. Tidak push/deploy.
+
 ## MCP Productivity lokal — 13 Desember 2026
 
 Worktree `fyura-mcp` dari `origin/main` `92ecde1`. Kontrak/panduan: [mcp.md](mcp.md). Batch discovery/read kemudian mutation/retry memakai SDK resmi 1.32.2 (diperbarui dari 1.26.0 sesudah audit); discovery kontrak menyajikan schema input dan timezone akun. API existing menangani NextAuth/allowlist/origin/rate limit, validasi domain dan owner RLS. Tanpa bypass, migrasi, akses data owner atau pembacaan `.env.local`.

@@ -228,6 +228,9 @@
     font-size: 0.74rem;
     white-space: normal;
   }
+  .settings-tabs--agents {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .tabs button svg {
     display: none;
   }

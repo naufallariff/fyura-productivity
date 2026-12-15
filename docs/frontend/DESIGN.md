@@ -7,6 +7,8 @@
 
 ## 1. Design Philosophy & Visual Language
 
+Settings includes an authenticated AI agents tab with a credential-free local stdio setup guide, tool scope, account separation and verification checklist. The guide has no save action or credential fields; four tabs use two columns on narrow screens. Foundation retains its three appearance preview tabs. Connection status remains explicitly unverified by the UI. See [MCP contract](../mcp.md).
+
 Fyura is a personal productivity workspace built on **Apple-clean hierarchy** paired with **expressive spectrum color** and **liquid/frosted glass depth**.
 
 - **65–80% Calm Neutral / Frosted Workspace:** Content, tables, calendars, and forms live on high-legibility neutral glass surfaces so data leads.

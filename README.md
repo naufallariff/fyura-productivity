@@ -100,6 +100,8 @@ All schema, constraint, grant, and policy changes use append-only Drizzle migrat
 
 ## Documentation
 
+- [AI Agents: Setup, Permissions & Usage Guide](docs/agents-guide.md)
+- [Productivity MCP: Technical Contract & Verification](docs/mcp.md)
 - [Design System & Frontend Architecture](docs/frontend/DESIGN.md)
 - [Backend Handbook (API, Schema & Operations)](docs/backend/README.md)
 - [Product Requirements (PRD)](docs/product-requirement-document.md)

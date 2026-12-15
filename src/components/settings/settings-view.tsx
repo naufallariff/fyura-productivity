@@ -28,11 +28,13 @@ import { Button } from "@/components/ui/button";
 import { ShortcutList } from "@/components/shell/shell";
 import { ReportLayoutPreview } from "@/components/foundation/report-layout-preview";
 import { IdentityPreview } from "@/components/foundation/identity-preview";
+import { AgentSettings } from "@/components/settings/agent-settings";
 
 const tabs = [
   { key: "appearance", label: "Appearance", icon: Palette },
   { key: "comfort", label: "Comfort & access", icon: SlidersHorizontal },
   { key: "shortcuts", label: "Shortcuts", icon: Keyboard },
+  { key: "agents", label: "AI agents", icon: ShieldCheck },
 ] as const;
 
 export function SettingsView({ studio = false }: { studio?: boolean }) {
@@ -40,6 +42,7 @@ export function SettingsView({ studio = false }: { studio?: boolean }) {
   const [tab, setTab] = useState(0);
   const [saved, setSaved] = useState(false);
   const id = useId();
+  const visibleTabs = studio ? tabs.slice(0, 3) : tabs;
   function change(patch: Partial<Appearance>) {
     setSaved(false);
     preview(patch);
@@ -83,8 +86,12 @@ export function SettingsView({ studio = false }: { studio?: boolean }) {
         </Panel>
       )}
       <ModuleAmbientBar caption="Tuned to how you read and work." />
-      <div role="tablist" aria-label="Settings sections" className="tabs">
-        {tabs.map((item, index) => (
+      <div
+        role="tablist"
+        aria-label="Settings sections"
+        className={studio ? "tabs" : "tabs settings-tabs--agents"}
+      >
+        {visibleTabs.map((item, index) => (
           <button
             key={item.key}
             id={`${id}-tab-${index}`}
@@ -95,10 +102,11 @@ export function SettingsView({ studio = false }: { studio?: boolean }) {
             onClick={() => setTab(index)}
             onKeyDown={(event) => {
               let next = index;
-              if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-              else if (event.key === "ArrowLeft") next = (index + tabs.length - 1) % tabs.length;
+              if (event.key === "ArrowRight") next = (index + 1) % visibleTabs.length;
+              else if (event.key === "ArrowLeft")
+                next = (index + visibleTabs.length - 1) % visibleTabs.length;
               else if (event.key === "Home") next = 0;
-              else if (event.key === "End") next = tabs.length - 1;
+              else if (event.key === "End") next = visibleTabs.length - 1;
               else return;
               event.preventDefault();
               setTab(next);
@@ -115,6 +123,7 @@ export function SettingsView({ studio = false }: { studio?: boolean }) {
       <div role="tabpanel" id={`${id}-panel-${tab}`} aria-labelledby={`${id}-tab-${tab}`}>
         <fieldset className="settings-fieldset" disabled={saving}>
           <legend className="sr-only">Workspace settings</legend>
+          {tab === 3 && !studio && <AgentSettings />}
           {tab === 0 && (
             <div className="settings-grid">
               <Panel
@@ -354,38 +363,40 @@ export function SettingsView({ studio = false }: { studio?: boolean }) {
           )}
         </fieldset>
       </div>
-      <div className="save-bar">
-        <p
-          className={`save-message ${error ? "is-error" : saved ? "is-success" : ""}`}
-          role="status"
-          aria-live="polite"
-        >
-          {error ||
-            (saved
-              ? isPreview
-                ? "Preview saved on this browser."
-                : "Your preferences are saved."
-              : isPreview
-                ? "Preview changes here. Your account is unchanged."
-                : "Changes preview instantly. Save to keep them.")}
-        </p>
-        <div className="save-actions">
-          <Button
-            variant="ghost"
-            onClick={() => {
-              reset();
-              setSaved(false);
-            }}
-            disabled={saving}
+      {tab !== 3 && (
+        <div className="save-bar">
+          <p
+            className={`save-message ${error ? "is-error" : saved ? "is-success" : ""}`}
+            role="status"
+            aria-live="polite"
           >
-            Reset
-          </Button>
-          <Button onClick={() => void commit()} disabled={saving}>
-            {saving ? "Saving…" : isPreview ? "Keep preview" : "Save changes"}
-            {!saving && <Check size={15} />}
-          </Button>
+            {error ||
+              (saved
+                ? isPreview
+                  ? "Preview saved on this browser."
+                  : "Your preferences are saved."
+                : isPreview
+                  ? "Preview changes here. Your account is unchanged."
+                  : "Changes preview instantly. Save to keep them.")}
+          </p>
+          <div className="save-actions">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                reset();
+                setSaved(false);
+              }}
+              disabled={saving}
+            >
+              Reset
+            </Button>
+            <Button onClick={() => void commit()} disabled={saving}>
+              {saving ? "Saving…" : isPreview ? "Keep preview" : "Save changes"}
+              {!saving && <Check size={15} />}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }
