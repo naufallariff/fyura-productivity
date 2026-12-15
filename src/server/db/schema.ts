@@ -29,6 +29,46 @@ const owner = () =>
     .notNull()
     .references(() => users.id, { onDelete: "cascade" });
 
+export const agentGrants = pgTable(
+  "agent_grants",
+  {
+    id: id(),
+    userId: owner(),
+    tokenHash: text("token_hash").notNull(),
+    name: text("name").notNull(),
+    canWrite: boolean("can_write").notNull().default(false),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex("agent_grants_hash_uq").on(t.tokenHash),
+    index("agent_grants_owner_idx").on(t.userId),
+    check("agent_grants_hash_chk", sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`),
+    check("agent_grants_name_chk", sql`char_length(${t.name}) between 1 and 80`),
+  ],
+);
+export const agentPairings = pgTable(
+  "agent_pairings",
+  {
+    id: id(),
+    userId: owner(),
+    codeHash: text("code_hash").notNull(),
+    challenge: text("challenge").notNull(),
+    callback: text("callback").notNull(),
+    name: text("name").notNull(),
+    canWrite: boolean("can_write").notNull().default(false),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex("agent_pairings_hash_uq").on(t.codeHash),
+    index("agent_pairings_owner_idx").on(t.userId),
+    check("agent_pairings_hash_chk", sql`${t.codeHash} ~ '^[0-9a-f]{64}$'`),
+    check("agent_pairings_proof_chk", sql`${t.challenge} ~ '^[A-Za-z0-9_-]{43}$'`),
+  ],
+);
+
 export const users = pgTable(
   "users",
   {

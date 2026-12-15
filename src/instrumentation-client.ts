@@ -11,6 +11,15 @@ Sentry.init({
       delete event.request.cookies;
       delete event.request.headers;
       delete event.request.query_string;
+      delete event.request.data;
+      if (event.request.url) {
+        try {
+          const url = new URL(event.request.url);
+          event.request.url = url.origin + url.pathname;
+        } catch {
+          delete event.request.url;
+        }
+      }
     }
     if (event.user) {
       event.user = { id: event.user.id };

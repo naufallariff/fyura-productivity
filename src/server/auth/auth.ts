@@ -5,6 +5,7 @@ import { env } from "@/server/config/env";
 import { upsertUserByEmail } from "@/server/db/users";
 import { isAllowedEmail } from "./allowlist";
 import { logEvent } from "@/server/observability/logger";
+import { agentStore } from "@/server/modules/agents/repository";
 
 // Auth.js uses AUTH_URL to establish its canonical, trusted origin in production.
 // APP_URL is already validated; no secret file or request Host is used as a fallback.
@@ -46,6 +47,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       clientSecret: env.AUTH_GOOGLE_SECRET,
     }),
   ],
+  events: {
+    async signOut(message) {
+      if (
+        env.AGENT_PAIRING_ENABLED &&
+        "token" in message &&
+        typeof message.token?.uid === "string"
+      ) {
+        await agentStore.revokeAll(message.token.uid, new Date());
+      }
+    },
+  },
   callbacks: {
     // Gate 1: only verified Google accounts on the allowlist may sign in.
     async signIn({ profile }) {

@@ -103,6 +103,12 @@ All schema, constraint, grant, and policy changes use append-only Drizzle migrat
 - [Job Sheets Two-Way Sync & Adaptive Tables](docs/job-sheets-and-adaptive-tables.md)
 - [AI Agents: Setup, Permissions & Usage Guide](docs/agents-guide.md)
 - [Productivity MCP: Technical Contract & Verification](docs/mcp.md)
+- [Agent Pairing: Local Auth Contract, Free-tier Budget & Release Plan](docs/agent-auth.md)
+
+Latest local agent-auth checkpoint (14 December 2026): 195 offline tests in 53 files, TypeScript, lint (three existing warnings), migration metadata and isolated 58-page build passed. Native Codex and AGY each performed one describe and one write on synthetic local fixtures with actual DPAPI/stdio; production access and real PostgreSQL RLS remain unverified. Migration 0014 is unapplied and pairing defaults disabled.
+
+MCP canonical source is in `C:/dev/apps/personal/fyura-productivity/src/server/mcp/`; the preserved `productivity-mcp` worktree is an older checkout without that adapter. Native Codex/AGY have a read-only tool allowlist and target the production HTTPS origin, but successful authenticated reads are not yet verified. See the current [connection status](docs/mcp.md#native-client-configuration-14-december-2026) and [Indonesian prompts and operation schemas](docs/agents-guide.md#prompt-bahasa-indonesia-dan-schema-operasi). These native restrictions do not add a server-issued read-only credential.
+
 - [Design System & Frontend Architecture](docs/frontend/DESIGN.md)
 - [Backend Handbook (API, Schema & Operations)](docs/backend/README.md)
 - [Product Requirements (PRD)](docs/product-requirement-document.md)

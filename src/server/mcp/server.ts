@@ -5,6 +5,7 @@ import { applicationsCreate, applicationsPatch } from "../modules/job-tracker/sc
 import { scheduleItemsCreate, scheduleItemsPatch } from "../modules/weekly-scheduler/schemas";
 import { validateScheduleItem } from "../modules/weekly-scheduler/rules";
 import { findOverlaps, type ScheduleEntry } from "@/shared/weekly-scheduler/model";
+import { readBoundedJson, RPC_RESPONSE_BYTES } from "./bounded-json";
 
 const resources = z.enum([
   "projects",
@@ -33,7 +34,8 @@ type Row = Record<string, unknown>;
 
 export function createProductivityServer(config: {
   origin: string;
-  session: string;
+  session?: string;
+  agentToken?: string;
   fetch?: typeof fetch;
 }) {
   const url = new URL(config.origin);
@@ -47,22 +49,37 @@ export function createProductivityServer(config: {
       url.protocol === "https:" ||
       (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
     ) ||
-    !config.session ||
-    /[\r\n]/.test(config.session)
+    (!config.session && !config.agentToken) ||
+    (!!config.session && !!config.agentToken) ||
+    /[\r\n]/.test(config.session ?? "") ||
+    (!!config.agentToken && !/^fya_[A-Za-z0-9_-]{43}$/.test(config.agentToken))
   )
     throw new Error("Invalid MCP configuration");
   const origin = url.origin;
   const fetcher = config.fetch ?? fetch;
   const server = new McpServer({ name: "fyura-productivity", version: "0.1.0" });
-  async function api(path: string, method = "GET", body?: unknown) {
+  async function api<T = Row>(path: string, method = "GET", body?: unknown): Promise<T> {
     try {
-      const response = await fetcher(`${origin}/api/v1/${path}`, {
-        method,
-        redirect: "error",
-        signal: AbortSignal.timeout(15000),
-        headers: { cookie: config.session, origin, "content-type": "application/json" },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      });
+      const response = await fetcher(
+        `${origin}${config.agentToken ? "/api/agent/rpc" : `/api/v1/${path}`}`,
+        {
+          method: config.agentToken ? "POST" : method,
+          redirect: "error",
+          signal: AbortSignal.timeout(15000),
+          headers: {
+            ...(config.agentToken
+              ? { authorization: `Bearer ${config.agentToken}` }
+              : { cookie: config.session! }),
+            origin,
+            "content-type": "application/json",
+          },
+          ...(config.agentToken
+            ? { body: JSON.stringify({ path, method, ...(body === undefined ? {} : { body }) }) }
+            : body === undefined
+              ? {}
+              : { body: JSON.stringify(body) }),
+        },
+      );
       if (!response.ok)
         fail(
           (
@@ -76,10 +93,10 @@ export function createProductivityServer(config: {
             } as Record<number, string>
           )[response.status] ?? "SERVICE_UNAVAILABLE",
         );
-      return (await response.json()).data;
+      return (await readBoundedJson<{ data: T }>(response, RPC_RESPONSE_BYTES)).data;
     } catch (error) {
       if (error instanceof SafeError) throw error;
-      fail("REQUEST_UNCERTAIN: reconcile reads before a new mutation request ID");
+      return fail("REQUEST_UNCERTAIN: reconcile reads before a new mutation request ID");
     }
   }
   const link = (resource: Resource, row: Row) => ({ ...row, uiUrl: `${origin}${pages[resource]}` });
@@ -125,7 +142,9 @@ export function createProductivityServer(config: {
         Object.entries(query).forEach(([k, v]) => {
           if (v !== undefined) params.set(k, String(v));
         });
-        const page = await api(`${resource}?${params}`);
+        const page = await api<{ items: Row[]; nextCursor: string | null }>(
+          `${resource}?${params}`,
+        );
         const items = (page.items as Row[]).filter(
           (row) =>
             !search ||
@@ -271,8 +290,12 @@ export function createProductivityServer(config: {
             const entries: ScheduleEntry[] = [];
             let cursor: string | null = null;
             do {
-              if (entries.length >= 10000) fail("SCHEDULE_TOO_LARGE: conflict preview unavailable");
-              const page = await api(
+              if (entries.length >= 1000)
+                fail("SCHEDULE_TOO_LARGE: conflict preview exceeds the 1000-slot request budget");
+              const page: { items: ScheduleEntry[]; nextCursor: string | null } = await api<{
+                items: ScheduleEntry[];
+                nextCursor: string | null;
+              }>(
                 `weekly-schedule?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
               );
               entries.push(...page.items);

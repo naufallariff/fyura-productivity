@@ -316,6 +316,12 @@ Verification: 24 offline tests (21 Job + 3 existing backend rules), typecheck an
 - `src/server/auth/auth.ts` configures rolling `updateAge: 86400` on the 30-day JWT session and explicit `httpOnly`/`sameSite: "lax"`/`secure` cookie flags.
 - Verification: 71 offline tests across 19 files, `tsc --noEmit`, `eslint .`, and `next build` (`pnpm build`, 21 routes) all passed. Anonymous `GET /dashboard` redirected to `/login` on `localhost:3000`. Live authenticated CRUD/RLS, OAuth round-trip, and Vercel preview verification remain open.
 
+### Agent auth: pending migration 0014 (14 December 2026)
+
+The local schema now defines 26 tables, adding owner-scoped agent_grants and agent_pairings; migration 0014 was generated but was NOT applied to any database. It adds forced RLS, narrow app_runtime grants, hashed-verifier lookup and atomic one-use PKCE redemption functions with fixed search_path and explicit EXECUTE grants. The migration owner must be the reviewed privileged function owner capable of resolving pre-owner hashes under forced RLS; app_runtime never receives a general table bypass. Validate this on a disposable database before release.
+
+The new /api/agent/rpc boundary authenticates an uncached expiring/revocable credential, checks the account allowlist and server-side scope, then invokes existing owner-aware services. Existing /api/v1 session/Origin checks are unchanged. Pair approval/revoke use those browser checks. AGENT_PAIRING_ENABLED=0 disables enrollment/RPC and leaves ordinary logout unchanged; when enabled, logout revokes grants and pending codes. Hash-only audit metadata is bounded per owner; no per-read audit inserts or cron cleanup. See [contract, budgets and rollback](../agent-auth.md).
+
 ### Private Room event counts (13 Desember 2026)
 
 Unlock, bootstrap, create, edit, and delete retain the existing session and Private Room passcode boundary, transaction-local owner context, and repository owner filter. POST/PATCH entries accept optional integer occurrenceCount (1-999) and optional nullable happenedMinute (0-1439 local minutes on loggedOn). Clean day is a daily marker. Migration 0012 adds defaults and bounds to the existing table, preserving old rows as one event with no explicit local time. With owner authorization, the project migration script applied it on 13 December 2026. A read-only receipt verified 13 ledger entries, `occurrence_count` non-null with default `1`, and nullable `happened_minute`. No account entries were queried for this verification.

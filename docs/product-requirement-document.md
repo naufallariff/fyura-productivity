@@ -56,6 +56,12 @@ Fyura is an allowlisted personal workspace for managing routines, projects, appl
 - The configured application database has 13 Drizzle migrations through `0012`. That receipt covers the verified migration target. Check each deployment environment separately.
 - Release verification still needs an authenticated preview smoke test of Google OAuth and connected modules and a fresh cross-owner CRUD/RLS check against the intended test deployment.
 
+## Local-only agent enrollment (14 December 2026; not released)
+
+Settings > AI agents must support owner-authenticated PKCE/loopback approval, explicit read-only/read+seven-existing-write selection, per-agent/all revocation and seven-day expiry. Tokens never appear in Settings/config/logs; the local client protects its own origin/profile credential with Windows DPAPI. Logout revokes paired access when enabled. Existing browser session/allowlist/Origin and repository RLS boundaries remain; the dedicated agent RPC rejects unsupported resources, tenant override and writes from read-only grants. Native production clients remain read-only until a separate release/approval decision.
+
+Migration 0014 is pending and AGENT_PAIRING_ENABLED defaults off. Local synthetic identity/domain fixtures plus actual native Codex/AGY stdio/DPAPI smoke are implementation evidence, not production login or PostgreSQL RLS evidence. No production data/migration/deploy occurred. Free-tier constraints, request budgets, release checks and rollback are specified in [Agent auth](agent-auth.md); no Google call per MCP domain operation, no keepalive/polling service, no billing/API enablement, and no guarantee of unused account quota.
+
 ## 5. References
 
 - [Progress and release evidence](progres.md)

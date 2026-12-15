@@ -1,7 +1,7 @@
 const REDACTED = "[REDACTED]";
 
 // Keys that must never reach logs or error reports.
-const SENSITIVE_KEY = /token|secret|password|cookie|authorization|pin|email|^code$/i;
+const SENSITIVE_KEY = /token|secret|password|cookie|authorization|verifier|pin|email|^code$/i;
 
 const MAX_DEPTH = 5;
 
