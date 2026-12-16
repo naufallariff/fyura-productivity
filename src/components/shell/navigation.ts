@@ -10,9 +10,6 @@ import {
   Mail,
   StickyNote,
   Wallet,
-  TrendingUp,
-  ArrowLeftRight,
-  Table2,
   Settings2,
   UserRound,
   Shapes,
@@ -63,31 +60,10 @@ export const productivityPages: NavItem[] = [
 export const financePages: NavItem[] = [
   {
     href: "/finance",
-    label: "Executive overview",
-    shortLabel: "Overview",
+    label: "Personal finance",
+    shortLabel: "Finance",
     icon: Wallet,
     tone: "aqua",
-  },
-  {
-    href: "/finance/portfolio",
-    label: "Portfolio & markets",
-    shortLabel: "Portfolio",
-    icon: TrendingUp,
-    tone: "blue",
-  },
-  {
-    href: "/finance/cashflow",
-    label: "Cashflow & debt",
-    shortLabel: "Cashflow",
-    icon: ArrowLeftRight,
-    tone: "orange",
-  },
-  {
-    href: "/finance/explorer",
-    label: "Ledger explorer",
-    shortLabel: "Ledger",
-    icon: Table2,
-    tone: "violet",
   },
 ];
 
@@ -120,10 +96,11 @@ export const accountPages: NavItem[] = [
 ];
 
 export const mobileBottomPages: NavItem[] = [
-  { href: "/home", label: "Home", icon: LayoutGrid },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/daily-tracker", label: "Today", icon: CalendarDays },
+  { href: "/home", label: "Home", icon: LayoutGrid },
   { href: "/finance", label: "Finance", icon: Wallet },
+  { href: "/notes", label: "Notes", icon: StickyNote },
 ];
 
 export const quickLauncherPages: NavItem[] = [

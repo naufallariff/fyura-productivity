@@ -8,6 +8,7 @@ import { normalizeAppearance } from "@/shared/appearance/schema";
 import { AppearanceProvider } from "@/client/appearance/provider";
 import { QueryProvider } from "@/client/query-provider";
 import { WorkspaceBackground } from "@/components/foundation/background";
+import { PwaController } from "@/components/pwa/pwa-controller";
 import "@/styles/tokens.css";
 import "@/styles/base.css";
 import "@/styles/layouts/shell.css";
@@ -30,6 +31,14 @@ export const metadata: Metadata = {
   description:
     "A clearer space for your everyday. A personal workspace for your days, projects, and next steps.",
   robots: { index: false, follow: false },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Fyura",
+  },
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 export const viewport: Viewport = {
   width: "device-width",
@@ -81,6 +90,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <QueryProvider>
           <AppearanceProvider initial={initial} canPersist={!!account}>
             <WorkspaceBackground />
+            <PwaController />
             {children}
           </AppearanceProvider>
         </QueryProvider>

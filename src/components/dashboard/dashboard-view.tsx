@@ -12,6 +12,7 @@ import { Plus, RefreshCw } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
 import { Button, IconButton } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
+import { BentoOverview } from "./bento-overview";
 import { getTimeSummary } from "@/client/daily-tracker";
 import {
   createDashboardWidget,
@@ -95,6 +96,7 @@ export function DashboardView({
   const isStarter = widgets.length === 0;
   const visible = isStarter ? STARTER : widgets;
   const today = data?.overview.today ?? localDate(new Date(), timezone);
+  const [mode, setMode] = useState<"overview" | "custom">("overview");
   const [drawer, setDrawer] = useState<{ widget?: DashboardWidget } | null>(null);
   const [preview, setPreview] = useState<{ key: WidgetKey; days?: number }>();
   const [busy, setBusy] = useState(false);
@@ -348,6 +350,24 @@ export function DashboardView({
           />
         </div>
         <div className="dashboard-hero-actions">
+          <div className="bento-v2-segmented" role="tablist" aria-label="Dashboard mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "overview"}
+              onClick={() => setMode("overview")}
+            >
+              Overview
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "custom"}
+              onClick={() => setMode("custom")}
+            >
+              Custom grid
+            </button>
+          </div>
           <IconButton
             label="Refresh dashboard"
             onClick={() => {
@@ -364,7 +384,7 @@ export function DashboardView({
           >
             <RefreshCw size={17} />
           </IconButton>
-          {!!missingStarter.length && (
+          {mode === "custom" && !!missingStarter.length && (
             <Button variant="secondary" disabled={!data || busy} onClick={() => void addStarter()}>
               {isStarter
                 ? "Use default dashboard"
@@ -387,6 +407,13 @@ export function DashboardView({
             {dashboard.isLoading ? "Loading your canvas…" : "Dashboard unavailable."}
           </p>
         </Panel>
+      ) : mode === "overview" ? (
+        <BentoOverview
+          overview={data.overview}
+          time={summaries[7]}
+          categories={data.categories}
+          source={source}
+        />
       ) : (
         <section
           className="dashboard-grid"

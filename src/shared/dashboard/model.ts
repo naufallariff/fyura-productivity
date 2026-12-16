@@ -208,8 +208,8 @@ export const WIDGET_CATALOG: Record<WidgetKey, WidgetMeta> = {
     "Daily Tracker · actual time blocks",
     "Compare focus, other activity, and overlapping time entries.",
     "Unique time is the union of actual activity blocks. Overlap is recorded minutes minus unique minutes. Night Sleep is excluded.",
-    ["bars", "donut", "table", "stat"],
-    [6, 2],
+    ["donut", "bars", "table", "stat"],
+    [4, 3],
     { supportsDays: true },
   ),
   "project-progress": report(
@@ -230,8 +230,8 @@ export const WIDGET_CATALOG: Record<WidgetKey, WidgetMeta> = {
     "Job Tracker · current applications",
     "See active applications by stage and follow-ups due.",
     "Counts use current application stages without archived records. Due follow-ups use the current local date.",
-    ["bars", "donut", "table", "stat"],
-    [6, 2],
+    ["donut", "bars", "table", "stat"],
+    [6, 3],
     { supportsDays: false },
   ),
   notes: report(
@@ -282,25 +282,25 @@ function starterWidget(
 }
 
 export const DEFAULT_DASHBOARD_LAYOUT: DashboardWidgetInput[] = [
-  starterWidget("finance-cashflow", [0, 0, 8, 3], { title: "Monthly cash flow" }),
-  starterWidget("portfolio", [8, 0, 4, 3]),
-  starterWidget("focus-share", [0, 3, 4, 2]),
-  starterWidget("tracked-time", [4, 3, 4, 2]),
-  starterWidget("daily-routine", [8, 3, 4, 2], {
+  starterWidget("focus-share", [0, 0, 3, 1], { title: "Focus" }),
+  starterWidget("tracked-time", [3, 0, 3, 1], { title: "Tracked time" }),
+  starterWidget("project-progress", [6, 0, 3, 1], { title: "Projects" }),
+  starterWidget("notes", [9, 0, 3, 1], { title: "Notes" }),
+  starterWidget("finance-cashflow", [0, 1, 8, 2], { title: "Monthly cash flow" }),
+  starterWidget("portfolio", [8, 1, 4, 2], { title: "Portfolio" }),
+  starterWidget("time-allocation", [0, 3, 4, 2], { title: "Time allocation", rowLimit: 4 }),
+  starterWidget("night-sleep", [4, 3, 4, 2], { title: "Night Sleep", rowLimit: 6 }),
+  starterWidget("job-pipeline", [8, 3, 4, 2], { title: "Job pipeline", rowLimit: 4 }),
+  starterWidget("daily-routine", [0, 5, 6, 2], {
     title: "Daily routine",
     metric: "weekdays",
     chart: "line",
   }),
-  starterWidget("time-allocation", [0, 5, 6, 3], { rowLimit: 5 }),
-  starterWidget("night-sleep", [6, 5, 6, 3], { rowLimit: 5 }),
-  starterWidget("daily-routine", [0, 8, 6, 2], {
+  starterWidget("daily-routine", [6, 5, 6, 2], {
     title: "Habit tracking",
     metric: "habits",
-    rowLimit: 3,
+    rowLimit: 4,
   }),
-  starterWidget("job-pipeline", [6, 8, 6, 2], { rowLimit: 3 }),
-  starterWidget("project-progress", [0, 10, 6, 2]),
-  starterWidget("notes", [6, 10, 6, 2]),
 ];
 
 export function starterWidgetKey({ widgetKey, config }: DashboardWidgetInput) {

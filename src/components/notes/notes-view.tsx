@@ -1,26 +1,23 @@
 "use client";
 
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   ArchiveRestore,
+  ArrowLeft,
   Eye,
   FolderPlus,
   Network,
-  PenLine,
   Pin,
   Plus,
   Trash2,
+  X,
 } from "lucide-react";
 import { buildNotesGraph, extractWikiLinks } from "@/shared/notes/markdown";
 import { NotesGraphView } from "./notes-graph";
-import {
-  MarkdownPreview,
-  MarkdownToolbar,
-  SLASH_COMMANDS,
-  type SlashCommandItem,
-} from "./notes-markdown";
+import { MarkdownToolbar, SLASH_COMMANDS, type SlashCommandItem } from "./notes-markdown";
+import { NotesRichEditor, type NotesRichEditorHandle } from "./notes-rich-editor";
 import { PageHeading } from "@/components/foundation/page-heading";
 import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
@@ -41,6 +38,40 @@ import "@/styles/modules/notes.css";
 
 const CATEGORY_COLORS = ["#06d6c6", "#b7f34d", "#7c5cff", "#ec4899", "#f59e0b", "#38bdf8"];
 
+const STICKY_TINTS = [
+  { id: "default", label: "Auto (Category)", color: "" },
+  { id: "amber", label: "Warm Yellow", color: "#f59e0b" },
+  { id: "mint", label: "Mint", color: "#16e0bd" },
+  { id: "indigo", label: "Indigo", color: "#6366f1" },
+  { id: "rose", label: "Rose", color: "#ec4899" },
+  { id: "lime", label: "Lime", color: "#b7f34d" },
+] as const;
+
+const DRAWER_WIDTH_SESSION_KEY = "fyura_notes_drawer_width";
+const NOTE_TINTS_STORAGE_KEY = "fyura_notes_tints_v1";
+const NOTE_TINTS_EVENT = "fyura-notes-tints-change";
+
+function subscribeNoteTints(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener(NOTE_TINTS_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener(NOTE_TINTS_EVENT, onStoreChange);
+  };
+}
+
+function getNoteTintsRaw(): string {
+  try {
+    return localStorage.getItem(NOTE_TINTS_STORAGE_KEY) ?? "{}";
+  } catch {
+    return "{}";
+  }
+}
+
+function getEmptyTintsRaw(): string {
+  return "{}";
+}
+
 export function NotesView({ timezone }: { timezone: string }) {
   const queryClient = useQueryClient();
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -54,13 +85,91 @@ export function NotesView({ timezone }: { timezone: string }) {
 
   const [draftTitle, setDraftTitle] = useState<string | null>(null);
   const [draftContent, setDraftContent] = useState<string | null>(null);
-  const [editorMode, setEditorMode] = useState<"write" | "preview">("write");
+  const [editorMode, setEditorMode] = useState<"write" | "preview">("preview");
   const [editorOpen, setEditorOpen] = useState(false);
+  const [drawerWidth, setDrawerWidth] = useState<number | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const saved = sessionStorage.getItem(DRAWER_WIDTH_SESSION_KEY);
+      if (!saved) return null;
+      const parsed = Number(saved);
+      return Number.isFinite(parsed) && parsed >= 360 && parsed <= 1100 ? parsed : null;
+    } catch {
+      return null;
+    }
+  });
+  const [isResizing, setIsResizing] = useState(false);
+  const noteTintsRaw = useSyncExternalStore(subscribeNoteTints, getNoteTintsRaw, getEmptyTintsRaw);
+  const noteTints = useMemo(() => {
+    try {
+      const parsed = JSON.parse(noteTintsRaw) as Record<string, string>;
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }, [noteTintsRaw]);
   const [viewMode, setViewMode] = useState<"notes" | "graph">("notes");
   const [slashQuery, setSlashQuery] = useState<string | null>(null);
   const [wikiQuery, setWikiQuery] = useState<string | null>(null);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const richEditorRef = useRef<NotesRichEditorHandle | null>(null);
+
+  function setNoteTint(noteId: string, color: string) {
+    const next = { ...noteTints };
+    if (!color) delete next[noteId];
+    else next[noteId] = color;
+    try {
+      localStorage.setItem(NOTE_TINTS_STORAGE_KEY, JSON.stringify(next));
+      window.dispatchEvent(new Event(NOTE_TINTS_EVENT));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function startDrawerResize(e: React.PointerEvent<HTMLDivElement>) {
+    if (window.innerWidth < 768) return;
+    e.preventDefault();
+    setIsResizing(true);
+    const maxWidth = Math.min(960, Math.round(window.innerWidth * 0.85));
+    const minWidth = 360;
+
+    const onMove = (moveEvent: PointerEvent) => {
+      const nextWidth = Math.max(
+        minWidth,
+        Math.min(maxWidth, Math.round(window.innerWidth - moveEvent.clientX - 12)),
+      );
+      setDrawerWidth(nextWidth);
+    };
+
+    const onUp = (upEvent: PointerEvent) => {
+      const finalWidth = Math.max(
+        minWidth,
+        Math.min(maxWidth, Math.round(window.innerWidth - upEvent.clientX - 12)),
+      );
+      setDrawerWidth(finalWidth);
+      setIsResizing(false);
+      try {
+        sessionStorage.setItem(DRAWER_WIDTH_SESSION_KEY, String(finalWidth));
+      } catch {
+        // Ignore storage errors
+      }
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+
+  function resetDrawerWidth() {
+    setDrawerWidth(null);
+    try {
+      sessionStorage.removeItem(DRAWER_WIDTH_SESSION_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   const bootstrapQuery = useQuery({
     queryKey: ["notes", "bootstrap"],
@@ -92,10 +201,23 @@ export function NotesView({ timezone }: { timezone: string }) {
   const activeNote: NoteItem | null =
     visibleNotes.find((n) => n.id === activeId) ?? visibleNotes[0] ?? null;
 
+  const activeContentText = activeNote ? (draftContent ?? activeNote.content) : "";
+  const activeStats = useMemo(() => {
+    const trimmed = activeContentText.trim();
+    const chars = activeContentText.length;
+    const words = trimmed ? trimmed.split(/\s+/).length : 0;
+    const readMinutes = words === 0 ? 0 : Math.max(1, Math.ceil(words / 200));
+    return { chars, words, readMinutes };
+  }, [activeContentText]);
+
   function insertMarkdown(prefix: string, suffix = "", placeholder = "") {
     if (!activeNote) return;
-    const el = textareaRef.current;
+    if (editorMode === "preview") {
+      richEditorRef.current?.applyToolbar(prefix, suffix, placeholder);
+      return;
+    }
     const current = draftContent ?? activeNote.content;
+    const el = textareaRef.current;
     const start = el?.selectionStart ?? current.length;
     const end = el?.selectionEnd ?? current.length;
     const selected = current.slice(start, end) || placeholder;
@@ -170,6 +292,7 @@ export function NotesView({ timezone }: { timezone: string }) {
     setDraftContent(null);
     setSlashQuery(null);
     setWikiQuery(null);
+    setEditorMode("preview");
     setEditorOpen(true);
   }
 
@@ -340,7 +463,7 @@ export function NotesView({ timezone }: { timezone: string }) {
             onClick={() => setViewMode((v) => (v === "graph" ? "notes" : "graph"))}
           >
             <Network size={16} aria-hidden="true" />
-            {viewMode === "graph" ? "Back to editor" : "Graph view"}
+            {viewMode === "graph" ? "Back to board" : "Graph view"}
           </Button>
           <Button variant="secondary" onClick={() => setCatModalOpen(true)}>
             <FolderPlus size={16} aria-hidden="true" />
@@ -418,7 +541,6 @@ export function NotesView({ timezone }: { timezone: string }) {
               const target = allNotes.find((n) => n.id === id);
               if (target) {
                 selectNote(target);
-                setViewMode("notes");
               }
             }}
           />
@@ -431,26 +553,31 @@ export function NotesView({ timezone }: { timezone: string }) {
             <p className="field-hint">No notes here yet. Click New note to start writing.</p>
           ) : (
             <div className="notes-sticky-grid">
-              {visibleNotes.map((note) => {
+              {visibleNotes.map((note, idx) => {
                 const cat = note.categoryId ? categoryMap.get(note.categoryId) : null;
+                const customTint = noteTints[note.id];
+                const effectiveTint = customTint || cat?.color || "";
                 const linkCount = extractWikiLinks(note.content).length;
+                const tiltDeg = idx % 2 === 0 ? "-0.7deg" : "0.7deg";
                 return (
                   <button
                     key={note.id}
                     type="button"
                     className={`notes-sticky-card ${activeNote?.id === note.id && editorOpen ? "is-active" : ""}`}
                     style={
-                      cat
-                        ? ({
-                            ["--sticky-tint" as string]: cat.color,
-                          } as React.CSSProperties)
-                        : undefined
+                      {
+                        ["--sticky-tilt" as string]: tiltDeg,
+                        ...(effectiveTint ? { ["--sticky-tint" as string]: effectiveTint } : {}),
+                      } as React.CSSProperties
                     }
                     onClick={() => selectNote(note)}
                   >
+                    <span className="notes-sticky-tape" aria-hidden="true" />
                     <div className="notes-card-head">
                       <strong>{note.title || "Untitled note"}</strong>
-                      {note.pinned && <Pin size={14} aria-hidden="true" />}
+                      {note.pinned && (
+                        <Pin size={14} className="notes-pin-icon" aria-hidden="true" />
+                      )}
                     </div>
                     <p className="notes-sticky-snippet">{note.content || "Empty sticky note…"}</p>
                     <div className="notes-card-meta">
@@ -470,6 +597,7 @@ export function NotesView({ timezone }: { timezone: string }) {
                         }).format(new Date(note.updatedAt))}
                       </span>
                     </div>
+                    <span className="notes-corner-peel" aria-hidden="true" />
                   </button>
                 );
               })}
@@ -478,55 +606,141 @@ export function NotesView({ timezone }: { timezone: string }) {
         </Panel>
       )}
 
-      <Dialog
-        open={editorOpen && Boolean(activeNote)}
-        onClose={() => {
-          setEditorOpen(false);
-          setSlashQuery(null);
-          setWikiQuery(null);
-        }}
-        title={activeNote?.title || "Edit note"}
-        className="notes-editor-dialog"
-      >
-        {activeNote && (
-          <div className="notes-modal-editor">
-            <div className="notes-editor-toolbar">
-              <div style={{ minWidth: 170 }}>
-                <Select
-                  id="note-category-select"
-                  value={activeNote.categoryId ?? ""}
-                  options={[
-                    { value: "", label: "Uncategorized" },
-                    ...categories.map((c) => ({ value: c.id, label: c.name })),
-                  ]}
-                  onValueChange={(val) => commitPatch(activeNote.id, { categoryId: val || null })}
+      {editorOpen && activeNote && (
+        <>
+          <div
+            className="notes-peek-backdrop"
+            aria-hidden="true"
+            onClick={() => {
+              setEditorOpen(false);
+              setSlashQuery(null);
+              setWikiQuery(null);
+            }}
+          />
+          <aside
+            className={`notes-peek-drawer ${isResizing ? "is-resizing" : ""}`}
+            style={
+              drawerWidth
+                ? ({ ["--peek-width" as string]: `${drawerWidth}px` } as React.CSSProperties)
+                : undefined
+            }
+            role="dialog"
+            aria-modal="false"
+            aria-label={activeNote.title || "Note editor"}
+          >
+            <div
+              className="notes-peek-resizer"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize note panel (double-click to reset)"
+              title="Drag to resize · Double-click to reset"
+              onPointerDown={startDrawerResize}
+              onDoubleClick={resetDrawerWidth}
+            />
+            <div className="notes-peek-header">
+              <div className="notes-peek-title-wrap">
+                <button
+                  type="button"
+                  className="notes-mobile-back"
+                  onClick={() => {
+                    setEditorOpen(false);
+                    setSlashQuery(null);
+                    setWikiQuery(null);
+                  }}
+                >
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  <span>Notes</span>
+                </button>
+                <span
+                  className="notes-cat-dot"
+                  style={{
+                    background:
+                      (activeNote.categoryId && categoryMap.get(activeNote.categoryId)?.color) ||
+                      "var(--lime)",
+                  }}
                 />
+                <span className="notes-peek-header-title">
+                  {draftTitle ?? (activeNote.title || "Untitled note")}
+                </span>
+              </div>
+              <IconButton
+                label="Close note"
+                onClick={() => {
+                  setEditorOpen(false);
+                  setSlashQuery(null);
+                  setWikiQuery(null);
+                }}
+              >
+                <X size={16} />
+              </IconButton>
+            </div>
+
+            <div className="notes-peek-controls">
+              <div className="notes-peek-cat-and-tint">
+                <div style={{ minWidth: 148 }}>
+                  <Select
+                    id="note-category-select"
+                    value={activeNote.categoryId ?? ""}
+                    options={[
+                      { value: "", label: "Uncategorized" },
+                      ...categories.map((c) => ({ value: c.id, label: c.name })),
+                    ]}
+                    onValueChange={(val) => commitPatch(activeNote.id, { categoryId: val || null })}
+                  />
+                </div>
+                <div className="notes-tint-swatches" role="group" aria-label="Sticky note color">
+                  {STICKY_TINTS.map((tint) => {
+                    const currentTint = noteTints[activeNote.id] ?? "";
+                    const isSelected = currentTint === tint.color;
+                    return (
+                      <button
+                        key={tint.id}
+                        type="button"
+                        title={tint.label}
+                        aria-label={tint.label}
+                        aria-pressed={isSelected}
+                        className={`notes-tint-swatch ${isSelected ? "is-selected" : ""}`}
+                        style={
+                          tint.color
+                            ? { background: tint.color }
+                            : { background: "var(--surface-soft)" }
+                        }
+                        onClick={() => setNoteTint(activeNote.id, tint.color)}
+                      />
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="notes-actions-group">
-                <div className="notes-mode-switch" role="group" aria-label="Editor mode">
-                  <button
-                    type="button"
-                    className={editorMode === "write" ? "is-active" : ""}
-                    onClick={() => setEditorMode("write")}
-                  >
-                    <PenLine size={14} />
-                    <span>Write</span>
-                  </button>
+                <div className="notes-mode-switch" role="group" aria-label="Editor format">
                   <button
                     type="button"
                     className={editorMode === "preview" ? "is-active" : ""}
                     onClick={() => setEditorMode("preview")}
+                    title="Visual editor (Preview)"
+                    aria-label="Visual editor"
                   >
-                    <Eye size={14} />
-                    <span>Preview</span>
+                    <Eye size={14} aria-hidden="true" />
+                  </button>
+                  <span className="notes-mode-slash" aria-hidden="true">
+                    /
+                  </span>
+                  <button
+                    type="button"
+                    className={editorMode === "write" ? "is-active" : ""}
+                    onClick={() => setEditorMode("write")}
+                    title="Markdown source (MD)"
+                    aria-label="Markdown source"
+                  >
+                    <span>MD</span>
                   </button>
                 </div>
                 <IconButton
                   label={activeNote.pinned ? "Unpin note" : "Pin note"}
                   onClick={() => commitPatch(activeNote.id, { pinned: !activeNote.pinned })}
                 >
-                  <Pin size={16} fill={activeNote.pinned ? "currentColor" : "none"} />
+                  <Pin size={15} fill={activeNote.pinned ? "currentColor" : "none"} />
                 </IconButton>
                 <IconButton
                   label={activeNote.archivedAt ? "Restore from archive" : "Archive note"}
@@ -535,7 +749,7 @@ export function NotesView({ timezone }: { timezone: string }) {
                     setEditorOpen(false);
                   }}
                 >
-                  {activeNote.archivedAt ? <ArchiveRestore size={16} /> : <Archive size={16} />}
+                  {activeNote.archivedAt ? <ArchiveRestore size={15} /> : <Archive size={15} />}
                 </IconButton>
                 <IconButton
                   label="Delete note"
@@ -544,31 +758,32 @@ export function NotesView({ timezone }: { timezone: string }) {
                     setEditorOpen(false);
                   }}
                 >
-                  <Trash2 size={16} />
+                  <Trash2 size={15} />
                 </IconButton>
               </div>
             </div>
 
-            <input
-              type="text"
-              className="notes-editor-title"
-              placeholder="Note title…"
-              value={draftTitle ?? activeNote.title}
-              onChange={(e) => {
-                const nextTitle = e.target.value;
-                setDraftTitle(nextTitle);
-                scheduleTextSave(activeNote.id, nextTitle, draftContent ?? activeNote.content);
-              }}
-            />
+            <div className="notes-peek-body">
+              <input
+                type="text"
+                className="notes-editor-title"
+                placeholder="Note title…"
+                value={draftTitle ?? activeNote.title}
+                onChange={(e) => {
+                  const nextTitle = e.target.value;
+                  setDraftTitle(nextTitle);
+                  scheduleTextSave(activeNote.id, nextTitle, draftContent ?? activeNote.content);
+                }}
+              />
 
-            {editorMode === "write" ? (
-              <>
-                <MarkdownToolbar onInsert={insertMarkdown} />
+              <MarkdownToolbar onInsert={insertMarkdown} />
+
+              {editorMode === "write" ? (
                 <div className="notes-textarea-wrap">
                   <textarea
                     ref={textareaRef}
                     className="notes-editor-body"
-                    placeholder="Write Markdown (## Heading, - [ ] Task), type / for Notion commands, or [[ to link notes…"
+                    placeholder="Write Markdown (## Heading, - [ ] Task), type / for commands, or [[ to link notes…"
                     value={draftContent ?? activeNote.content}
                     onChange={(e) => {
                       const nextContent = e.target.value;
@@ -632,34 +847,54 @@ export function NotesView({ timezone }: { timezone: string }) {
                     </div>
                   )}
                 </div>
-              </>
-            ) : (
-              <div className="notes-preview-pane">
-                <MarkdownPreview
-                  content={draftContent ?? activeNote.content}
-                  onNavigateWikiLink={handleNavigateWikiLink}
-                />
-              </div>
-            )}
+              ) : (
+                <div className="notes-preview-pane is-editable">
+                  <NotesRichEditor
+                    ref={richEditorRef}
+                    content={draftContent ?? activeNote.content}
+                    activeNoteId={activeNote.id}
+                    allNotes={allNotes}
+                    onNavigateWikiLink={handleNavigateWikiLink}
+                    onChange={(nextContent) => {
+                      setDraftContent(nextContent);
+                      scheduleTextSave(activeNote.id, draftTitle ?? activeNote.title, nextContent);
+                    }}
+                  />
+                </div>
+              )}
+            </div>
 
-            {(notesGraph.backlinksById[activeNote.id]?.length ?? 0) > 0 && (
+            <div className="notes-peek-footer">
               <div className="notes-backlinks">
                 <span className="field-hint">Backlinks:</span>
-                {notesGraph.backlinksById[activeNote.id]!.map((src) => (
-                  <button
-                    key={src.id}
-                    type="button"
-                    className="notes-wikilink"
-                    onClick={() => selectNote(src)}
-                  >
-                    {src.title || "Untitled note"}
-                  </button>
-                ))}
+                {(notesGraph.backlinksById[activeNote.id]?.length ?? 0) > 0 ? (
+                  notesGraph.backlinksById[activeNote.id]!.map((src) => (
+                    <button
+                      key={src.id}
+                      type="button"
+                      className="notes-wikilink"
+                      onClick={() => selectNote(src)}
+                    >
+                      {src.title || "Untitled note"}
+                    </button>
+                  ))
+                ) : (
+                  <span className="field-hint">None</span>
+                )}
               </div>
-            )}
-          </div>
-        )}
-      </Dialog>
+              <div className="notes-peek-footer-right">
+                <span className="notes-word-stats">
+                  {activeStats.words} {activeStats.words === 1 ? "word" : "words"} ·{" "}
+                  {activeStats.chars} {activeStats.chars === 1 ? "char" : "chars"} ·{" "}
+                  {activeStats.readMinutes === 0
+                    ? "0 min read"
+                    : `~${activeStats.readMinutes} min read`}
+                </span>
+              </div>
+            </div>
+          </aside>
+        </>
+      )}
 
       <Dialog
         open={catModalOpen}

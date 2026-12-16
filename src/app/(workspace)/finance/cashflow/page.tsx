@@ -1,10 +1,5 @@
-import type { Metadata } from "next";
-import { requireAccount } from "@/server/auth/account";
-import { FinanceView } from "@/components/finance/finance-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Cashflow & Debt · Finance" };
-
-export default async function FinanceCashflowPage() {
-  const { profile } = await requireAccount();
-  return <FinanceView timezone={profile.timezone} initialTab="cashflow" hideTabs />;
+export default function FinanceCashflowRedirect() {
+  redirect("/finance");
 }

@@ -16,16 +16,17 @@ export function MobileBottomBar() {
     <nav className="mobile-bottom-bar glass" aria-label="Mobile quick navigation">
       {mobileBottomPages.map((item) => {
         const active = isTabActive(pathname, item.href);
+        const isHome = item.href === "/home";
         const Icon = item.icon;
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={`mobile-bottom-tab ${active ? "is-active" : ""}`}
+            className={`mobile-bottom-tab ${isHome ? "is-home" : ""} ${active ? "is-active" : ""}`}
             aria-current={active ? "page" : undefined}
           >
             <span className="mobile-bottom-tab__icon" aria-hidden="true">
-              <Icon size={20} strokeWidth={active ? 2.2 : 1.8} />
+              <Icon size={isHome ? 22 : 19} strokeWidth={active || isHome ? 2.2 : 1.8} />
             </span>
             <span className="mobile-bottom-tab__label">{item.label}</span>
           </Link>

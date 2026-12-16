@@ -1,6 +1,16 @@
 # Fyura — Progres, Evaluasi & Rencana Lanjutan
 
-**Checkpoint:** 16 Desember 2026, perbaikan diagnostik & validasi tulis Job Sheets (PR #17 & PR #18 sudah merged di `origin/main` @ `448362d`).
+**Checkpoint:** 16 Desember 2026 (`feat/ui-visual-mobile-overhaul`). Overhaul UI visual, kontrol kustom bebas bawaan browser, ergonomi mobile satu jari, dan dukungan PWA penuh.
+
+## UI Visual, Mobile & PWA Overhaul (16 Desember 2026)
+
+- **Dashboard & Produktivitas:** Dashboard Bento terstruktur, Daily Tracker dengan timeline 15 menit & mobile scroll handling, Weekly Scheduler grid 7 kolom + sticky pocket notes, Project Tracker Kanban pola Trello (drag-and-drop halus + inbox & quick-add), dan Job Tracker 2-arah Google Sheets.
+- **Personal Finance Unified Hub (`/finance`):** Dikonsolidasikan menjadi satu halaman terpadu (rute lama `/finance/*` tetap redirect). Filter bar horizontal di bawah header utama, kartu Wallets visual-first dengan bar likuiditas & gridline, grafik Top Inflows vs Outflows 2 kolom, pencarian Receivables/Payables multi-field, Growth Simulator dengan input angka bebas tersinkronisasi slider, serta tabel transaksi virtual.
+- **Notes (`/notes`):** Papan sticky notes taktil dengan pilihan warna per catatan (`localStorage`), Knowledge Graph interaktif, dan Notion-style right-side peek drawer yang bisa di-resize (`sessionStorage`, reset saat browser ditutup) pada desktop serta layar penuh di mobile. Mode default `Preview` (Visual Rich-Text Editor dengan auto-convert `#`, `-`, `- [ ]`, `/`, `[[`, dan toolbar) serta toggle ringkas `Eye / MD`, plus statistik kata, karakter, dan estimasi waktu baca.
+- **Private Room (`/private-room`):** 4 kartu KPI visual (Radial Arc Brain Clarity, 7-Bead Streak Ribbon, 10×10 Waffle Dot-Matrix, Rolling Sparkline), `Brain3D` dengan progres warna obsidian-ke-aqua berbasis `clarityPercent` & `regionHealth`, 4-Axis Radar Chart, form input cepat, chart Lollipop/Trend (`7d`/`14d`/`30d`), Heatmap/Emotion Polar Rose, dan riwayat visual 5 kolom.
+- **Google Workspace (`/email` & `/calendar`):** Switcher **Email | Calendar** terpadu. Perbaikan root cause gambar email Gmail (`cid:` inline attachment resolution di `gmail-service.ts`, scoped CSP `img-src` & `style-src` untuk `/email` di `src/proxy.ts`, `<meta name="referrer" content="no-referrer">`, dekode entitas HTML snippet), serta optimistic `markRead` tanpa refetch ulang daftar email. Calendar dilengkapi panel _Today's Focus_.
+- **Kontrol Kustom, Mobile 5-Tab & PWA:** Menghapus seluruh scrollbar bawaan browser secara global (`base.css`), mengganti seluruh checkbox dengan desain kustom (`controls.css`), mengganti seluruh `type="date"`, `type="time"`, `type="datetime-local"`, dan `<datalist>` dengan kontrol kustom, memperbarui bottom bar mobile menjadi 5 modul dengan **Home** terbesar di tengah, serta menambahkan PWA lengkap (`manifest.ts`, `public/sw.js`, `PwaController`, ikon PNG, dan panel _Install & App Updates_ di Settings).
+- **Bukti verifikasi akhir:** `node node_modules/vitest/vitest.mjs run` → **56 file, 209 tes PASS**; `tsc --noEmit` → **0 error**; `eslint` → **0 error**; PostCSS seluruh CSS yang diubah → **OK**.
 
 ## Job Sheets write diagnostics & validasi grid (16 Desember 2026)
 

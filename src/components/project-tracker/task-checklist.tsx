@@ -1,7 +1,8 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
+import { CheckSquare, Pencil, Trash2 } from "lucide-react";
+import { Button, IconButton } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { writeProjectResource } from "@/client/project-tracker";
 import type { ProjectTask, ChecklistItem } from "@/shared/project-tracker/model";
 import type { EnqueueOptimistic } from "./use-project-workspace";
@@ -19,6 +20,7 @@ export function TaskChecklist({
 }) {
   const [title, setTitle] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
+  const [hideChecked, setHideChecked] = useState(false);
   const [error, setError] = useState("");
 
   function submit(event: FormEvent) {
@@ -80,17 +82,41 @@ export function TaskChecklist({
     ).catch((failure: Error) => setError(failure.message));
   }
 
+  const doneCount = items.filter((item) => item.isDone).length;
+  const pct = items.length > 0 ? Math.round((doneCount / items.length) * 100) : 0;
+  const displayedItems = hideChecked ? items.filter((item) => !item.isDone) : items;
+
   return (
     <section className="project-detail-section">
-      <h3>
-        Checklist{" "}
-        <span>
-          {items.filter((item) => item.isDone).length}/{items.length}
-        </span>
-      </h3>
-      {items.map((item) => (
+      <div className="project-checklist-head">
+        <h3>
+          <CheckSquare size={15} aria-hidden="true" />
+          Checklist{" "}
+          <span>
+            {doneCount}/{items.length}
+          </span>
+        </h3>
+        {doneCount > 0 && (
+          <Button
+            variant="ghost"
+            className="project-checklist-toggle"
+            onClick={() => setHideChecked((v) => !v)}
+          >
+            {hideChecked ? `Show checked (${doneCount})` : "Hide checked"}
+          </Button>
+        )}
+      </div>
+      {items.length > 0 && (
+        <div className="project-checklist-progress">
+          <span>{pct}%</span>
+          <div className="project-checklist-track" aria-hidden="true">
+            <i className={pct === 100 ? "is-complete" : ""} style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+      )}
+      {displayedItems.map((item) => (
         <div className="project-check-row" key={item.id}>
-          <label>
+          <label className={item.isDone ? "is-done" : ""}>
             <input
               type="checkbox"
               checked={item.isDone}
@@ -117,47 +143,49 @@ export function TaskChecklist({
             />
             <span>{item.title}</span>
           </label>
-          <Button
-            variant="ghost"
-            disabled={busy}
-            onClick={() => {
-              setEditing(item.id);
-              setTitle(item.title);
-            }}
-          >
-            Edit
-          </Button>
-          <Button
-            variant="ghost"
-            disabled={busy}
-            onClick={() => {
-              setError("");
-              void enqueueOptimistic(
-                (current) => ({
-                  ...current,
-                  checklist: current.checklist.filter((row) => row.id !== item.id),
-                }),
-                () => writeProjectResource("task-checklist-items", "DELETE", undefined, item.id),
-              ).catch((failure: Error) => setError(failure.message));
-            }}
-          >
-            Remove
-          </Button>
+          <div className="project-row-icons">
+            <IconButton
+              label={`Edit ${item.title}`}
+              disabled={busy}
+              onClick={() => {
+                setEditing(item.id);
+                setTitle(item.title);
+              }}
+            >
+              <Pencil size={14} />
+            </IconButton>
+            <IconButton
+              label={`Remove ${item.title}`}
+              disabled={busy}
+              onClick={() => {
+                setError("");
+                void enqueueOptimistic(
+                  (current) => ({
+                    ...current,
+                    checklist: current.checklist.filter((row) => row.id !== item.id),
+                  }),
+                  () => writeProjectResource("task-checklist-items", "DELETE", undefined, item.id),
+                ).catch((failure: Error) => setError(failure.message));
+              }}
+            >
+              <Trash2 size={14} />
+            </IconButton>
+          </div>
         </div>
       ))}
       <form onSubmit={submit} className="project-inline-form">
-        <Field label={editing ? "Edit checklist item" : "New checklist item"} htmlFor="check-title">
-          <Input
-            id="check-title"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            required
-            maxLength={200}
-            disabled={busy}
-          />
-        </Field>
+        <Input
+          id="check-title"
+          aria-label={editing ? "Edit checklist item" : "New checklist item"}
+          placeholder={editing ? "Edit checklist item..." : "Add an item..."}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          required
+          maxLength={200}
+          disabled={busy}
+        />
         <Button type="submit" disabled={busy || !title.trim()}>
-          {editing ? "Save item" : "Add item"}
+          {editing ? "Save" : "Add item"}
         </Button>
         {editing && (
           <Button
@@ -167,7 +195,7 @@ export function TaskChecklist({
               setTitle("");
             }}
           >
-            Cancel edit
+            Cancel
           </Button>
         )}
       </form>

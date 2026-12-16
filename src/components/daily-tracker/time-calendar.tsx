@@ -51,6 +51,7 @@ export function TimeCalendar({
   const frame = useRef(0);
   const previewNode = useRef<HTMLDivElement>(null);
   const previewRange = useRef("");
+  const touchTap = useRef<{ pointer: number; x: number; y: number; minute: number } | null>(null);
   const [selectionLabel, setSelectionLabel] = useState("");
   const [dragging, setDragging] = useState(false);
   const layout = layoutBlocks(
@@ -110,6 +111,15 @@ export function TimeCalendar({
     const target = event.target as HTMLElement;
     const id = target.closest<HTMLElement>("[data-block]")?.dataset.block;
     const block = id ? blockMap.get(id) : undefined;
+    if (event.pointerType === "touch" && !block && !target.closest("[data-resize]")) {
+      touchTap.current = {
+        pointer: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        minute: position(event.clientY),
+      };
+      return;
+    }
     const crossing =
       block &&
       (Date.parse(block.startedAt) < start || Date.parse(block.endedAt) > Date.parse(range.until));
@@ -141,6 +151,20 @@ export function TimeCalendar({
     setDragging(false);
   }
   function up(event: PointerEvent<HTMLDivElement>) {
+    const tap = touchTap.current;
+    if (tap && tap.pointer === event.pointerId) {
+      touchTap.current = null;
+      const dist = Math.abs(event.clientX - tap.x) + Math.abs(event.clientY - tap.y);
+      if (dist < 10) {
+        const until = Math.min(minutes, tap.minute + 60);
+        const result = { startedAt: instant(tap.minute), endedAt: instant(until) };
+        setSelectionLabel(
+          `${localClock(result.startedAt, timezone)} to ${localClock(result.endedAt, timezone)} selected`,
+        );
+        onSelect(result);
+      }
+      return;
+    }
     const g = gesture.current;
     if (!g || g.pointer !== event.pointerId) return;
     g.current = position(event.clientY);
@@ -167,10 +191,6 @@ export function TimeCalendar({
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   return (
     <>
-      <p className="daily-hint">
-        Drag to record · Drag a block to move · Drag its lower edge to resize. Changes open a form
-        before saving. Use Add time block without dragging.
-      </p>
       <div
         className="daily-calendar-scroll"
         ref={scroll}
@@ -204,7 +224,10 @@ export function TimeCalendar({
             g.current = position(event.clientY);
           }}
           onPointerUp={up}
-          onPointerCancel={cancel}
+          onPointerCancel={() => {
+            touchTap.current = null;
+            cancel();
+          }}
           onLostPointerCapture={cancel}
           onKeyDown={(event) => {
             if (event.key === "Escape") cancel();
@@ -235,9 +258,14 @@ export function TimeCalendar({
                 }}
                 aria-label={`Edit ${block.activity}, ${localClock(block.startedAt, timezone)} to ${localClock(block.endedAt, timezone)}`}
               >
-                <strong>{block.activity}</strong>
+                <div className="daily-time-block-head">
+                  <strong>{block.activity}</strong>
+                  {category?.name && (
+                    <span className="daily-time-block-badge">{category.name}</span>
+                  )}
+                </div>
                 <span>
-                  {localClock(block.startedAt, timezone)} – {localClock(block.endedAt, timezone)} ·{" "}
+                  {localClock(block.startedAt, timezone)} - {localClock(block.endedAt, timezone)} ·{" "}
                   {category?.name}
                 </span>
                 <span data-resize className="daily-resize" aria-hidden="true" />

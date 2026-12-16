@@ -1,6 +1,5 @@
 "use client";
 
-import { ScrollHistory } from "@/components/ui/scroll-history";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,13 +23,22 @@ import {
 } from "@/client/private-room";
 import {
   BRAIN_REGIONS,
+  computeRecoveryState,
   entryOccurrences,
   type BrainRegionId,
   type PrivateEntry,
 } from "@/shared/private-room/model";
+import { summarizeHabitTimeline, type HabitPeriod } from "@/shared/private-room/timeline";
 import { localDate, minuteClock } from "@/shared/daily-tracker/model";
-import { KIND_LABELS, PrivateEntryForm } from "./private-entry-form";
-import { HabitTimeline } from "./habit-timeline";
+import { PrivateEntryForm } from "./private-entry-form";
+import {
+  BrainRadarChart,
+  ClarityRadialArc,
+  DailyPatternChart,
+  EmotionPolarRose,
+  SparklineArea,
+  TriggerTimeHeatmap,
+} from "./private-charts";
 import "@/styles/modules/private-room.css";
 
 const Brain3D = dynamic(() => import("./brain-3d").then((m) => m.Brain3D), {
@@ -74,7 +82,11 @@ export function PrivateRoomView({ timezone }: { timezone: string }) {
 
   const [blurOverride, setBlurOverride] = useState<boolean | null>(null);
   const [autoBlurOnLeave, setAutoBlurOnLeave] = useState(true);
-  const [selectedRegion, setSelectedRegion] = useState<BrainRegionId>("pfc");
+  const [selectedRegion, setSelectedRegion] = useState<BrainRegionId>("nac");
+  const [rangeDays, setRangeDays] = useState<HabitPeriod>(14);
+  const [rhythmMode, setRhythmMode] = useState<"lollipop" | "spline">("lollipop");
+  const [rightMode, setRightMode] = useState<"heatmap" | "polar">("heatmap");
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   const [editingEntry, setEditingEntry] = useState<PrivateEntry | null>(null);
   const [entryBusy, setEntryBusy] = useState(false);
@@ -124,8 +136,62 @@ export function PrivateRoomView({ timezone }: { timezone: string }) {
   const data = bootstrapQuery.data;
   const entries = useMemo(() => data?.entries ?? [], [data?.entries]);
   const today = data?.today ?? localDate(new Date(), timezone);
+  const activeSelectedDate = selectedDate ?? today;
+
+  const targetReleaseDays = data?.settings.targetReleaseDays ?? 30;
+  const targetFullDays = data?.settings.targetFullDays ?? 365;
+
+  const recovery = useMemo(
+    () =>
+      computeRecoveryState(entries, {
+        today,
+        targetReleaseDays,
+        targetFullDays,
+      }),
+    [entries, today, targetReleaseDays, targetFullDays],
+  );
+
+  const timeline30 = useMemo(() => summarizeHabitTimeline(entries, today, 30), [entries, today]);
+  const timelineActive = useMemo(
+    () => summarizeHabitTimeline(entries, today, rangeDays),
+    [entries, today, rangeDays],
+  );
+  const last7Days = useMemo(() => timeline30.days.slice(-7), [timeline30.days]);
+  const prev7Days = useMemo(() => timeline30.days.slice(-14, -7), [timeline30.days]);
+
+  const rollingPct = useMemo(() => {
+    const logged = last7Days.filter((d) => d.status !== "missing").length;
+    const clean = last7Days.filter((d) => d.status !== "missing" && d.status !== "slip").length;
+    return logged > 0 ? Math.round((clean / logged) * 100) : 0;
+  }, [last7Days]);
+
+  const rollingDelta = useMemo(() => {
+    const pLogged = prev7Days.filter((d) => d.status !== "missing").length;
+    const pClean = prev7Days.filter((d) => d.status !== "missing" && d.status !== "slip").length;
+    const prevPct = pLogged > 0 ? Math.round((pClean / pLogged) * 100) : rollingPct;
+    return rollingPct - prevPct;
+  }, [prev7Days, rollingPct]);
+
+  const clarityStageLabel =
+    recovery.clarityPercent >= 75
+      ? "Clear & Steady"
+      : recovery.clarityPercent >= 40
+        ? "Getting Brighter"
+        : recovery.clarityPercent >= 20
+          ? "Starting to Clear"
+          : "Initial Fog";
 
   const activeRegionMeta = REGION_COPY[selectedRegion];
+  const activeRegionShort =
+    BRAIN_REGIONS.find((r) => r.id === selectedRegion)?.shortLabel ?? selectedRegion.toUpperCase();
+
+  const selectedDayInfo = useMemo(() => {
+    const day = timelineActive.days.find((d) => d.date === activeSelectedDate);
+    if (!day || day.status === "missing") return "No log";
+    if (day.status === "slip") return "Slip recorded";
+    if (day.status === "resisted") return "Resisted urge";
+    return "Clean day";
+  }, [timelineActive.days, activeSelectedDate]);
 
   async function handlePinSubmit(event: FormEvent) {
     event.preventDefault();
@@ -312,36 +378,38 @@ export function PrivateRoomView({ timezone }: { timezone: string }) {
   }
 
   return (
-    <div className="private-workspace">
-      <PageHeading
-        eyebrow="Private & separate"
-        title="Private room"
-        description="Review your check-ins, triggers and progress over time."
-      />
+    <div className="priv-hub">
+      <header className="priv-header">
+        <div>
+          <span className="priv-eyebrow">PRIVATE ROOM</span>
+          <h1>Habit Recovery</h1>
+          <p className="priv-sub">Your brain clears as clean days accumulate.</p>
+        </div>
 
-      {heroBanner}
-
-      <ModuleAmbientBar caption="Protected & isolated." timezone={timezone} />
-
-      <div className="private-hero-actions">
-        <Button
-          variant={blurred ? "primary" : "secondary"}
-          onClick={() => toggleBlur(!blurred)}
-          aria-pressed={blurred}
-          title="Hide numbers and text right away (Alt+B)"
-        >
-          {blurred ? <Eye size={16} /> : <EyeOff size={16} />}
-          {blurred ? "Show screen" : "Blur / Hide"}
-        </Button>
-        <Button variant="secondary" onClick={() => setPinModalOpen(true)}>
-          <KeyRound size={16} />
-          Passcode
-        </Button>
-        <Button variant="ghost" onClick={() => void handleLockNow()}>
-          <Lock size={16} />
-          Lock now
-        </Button>
-      </div>
+        <div className="priv-header-right">
+          <ModuleAmbientBar caption="Protected & isolated." timezone={timezone} />
+          <div className="priv-top-actions">
+            <button
+              type="button"
+              className={`priv-top-pill ${blurred ? "is-lime" : ""}`}
+              onClick={() => toggleBlur(!blurred)}
+              aria-pressed={blurred}
+              title="Hide numbers and text right away (Alt+B)"
+            >
+              {blurred ? <Eye size={14} /> : <EyeOff size={14} />}
+              {blurred ? "Show screen" : "Blur / Hide"}
+            </button>
+            <button type="button" className="priv-top-pill" onClick={() => setPinModalOpen(true)}>
+              <KeyRound size={14} />
+              Passcode
+            </button>
+            <button type="button" className="priv-top-pill" onClick={() => void handleLockNow()}>
+              <Lock size={14} />
+              Lock now
+            </button>
+          </div>
+        </div>
+      </header>
 
       {actionError && (
         <div role="alert" className="notice">
@@ -354,140 +422,348 @@ export function PrivateRoomView({ timezone }: { timezone: string }) {
           {statusNote}
         </p>
       )}
-      {blurred || !data ? (
-        <Panel title="Habit analytics">
-          <p role="status">
-            {blurred
-              ? "Show screen to see your reports."
-              : bootstrapQuery.isError
-                ? "Reports unavailable."
-                : "Loading reports..."}
-          </p>
-        </Panel>
-      ) : (
-        <HabitTimeline entries={entries} today={today} />
-      )}
 
-      <div className="private-stage-grid">
-        <Panel
-          tone="ink"
-          title="3D Brain"
-          subtitle="Drag to rotate. Select a spot to learn what it does."
-          className="private-brain-panel"
-        >
-          <div className="private-brain-stage">
+      {/* TOP 4 KPI CARDS */}
+      <div className="priv-kpi-4">
+        <div className="priv-card priv-kpi-split">
+          <div>
+            <span className="priv-kpi-label">Brain Clarity</span>
+            <div className="priv-kpi-big priv-num">
+              {blurred ? "••%" : `${Math.round(recovery.clarityPercent)}%`}
+            </div>
+            <span className="priv-stage-pill">
+              <i />
+              {clarityStageLabel}
+            </span>
+          </div>
+          <ClarityRadialArc clarityPct={blurred ? 0 : recovery.clarityPercent} />
+        </div>
+
+        <div className="priv-card priv-kpi-stack">
+          <div className="priv-kpi-head">
+            <span className="priv-kpi-label">Clean Streak</span>
+            <span className="priv-badge-soft priv-num">
+              Best {blurred ? "•" : `${recovery.longestStreak}d`}
+            </span>
+          </div>
+          <div className="priv-kpi-big priv-num">
+            {blurred ? "••" : `${recovery.currentStreak} Days`}
+          </div>
+          <div className="priv-bead-ribbon" aria-label="Last 7 days status">
+            {last7Days.map((d) => (
+              <span
+                key={d.date}
+                title={d.date}
+                className={`priv-bead is-${blurred ? "missing" : d.status}`}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="priv-card priv-kpi-split">
+          <div>
+            <span className="priv-kpi-label">Effective Days</span>
+            <div className="priv-kpi-big priv-num">
+              {blurred ? "••" : Math.round(recovery.effectiveCleanDays)}
+            </div>
+            <span className="priv-kpi-sub priv-num">Target {targetReleaseDays} days</span>
+          </div>
+          <div className="priv-waffle" aria-hidden="true">
+            {Array.from({ length: 100 }, (_, i) => {
+              const activeDots = blurred
+                ? 0
+                : Math.max(
+                    0,
+                    Math.min(
+                      100,
+                      Math.round((recovery.effectiveCleanDays / targetReleaseDays) * 100),
+                    ),
+                  );
+              const filled = i < activeDots;
+              return (
+                <span key={i} className={filled ? (i % 7 === 0 ? "is-lime" : "is-aqua") : ""} />
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="priv-card priv-kpi-split">
+          <div>
+            <span className="priv-kpi-label">Slip-Free (7 Days)</span>
+            <div className="priv-kpi-big priv-num">{blurred ? "••%" : `${rollingPct}%`}</div>
+            <span className={`priv-delta-pill priv-num ${rollingDelta >= 0 ? "is-pos" : "is-neg"}`}>
+              {rollingDelta >= 0 ? "+" : ""}
+              {rollingDelta}% rhythm
+            </span>
+          </div>
+          <SparklineArea days={last7Days} />
+        </div>
+      </div>
+
+      {/* ROW 1: 7-COL 3D BRAIN + RADAR | 5-COL QUICK LOG FORM */}
+      <div className="priv-grid-12">
+        <div className="priv-col-7 priv-card priv-brain-card">
+          <div className="priv-card-head">
+            <div>
+              <h2>3D Brain Visual</h2>
+              <p className="priv-muted">
+                Dark fog clears as clean days build. Drag to rotate or click a region.
+              </p>
+            </div>
+            <div className="priv-region-pills" role="group" aria-label="Brain regions">
+              {BRAIN_REGIONS.map((reg) => (
+                <button
+                  key={reg.id}
+                  type="button"
+                  className={selectedRegion === reg.id ? "is-active" : ""}
+                  aria-pressed={selectedRegion === reg.id}
+                  onClick={() => setSelectedRegion(reg.id)}
+                >
+                  {reg.shortLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="priv-brain-stage">
+            <div className="priv-brain-badge">
+              <i />
+              <span>{clarityStageLabel}</span>
+            </div>
             <Brain3D
               selectedRegion={selectedRegion}
               onSelectRegion={setSelectedRegion}
               blurred={blurred}
+              clarityPercent={recovery.clarityPercent}
+              regionHealth={recovery.regionHealth}
             />
+            <span className="priv-brain-hint">Drag to rotate · Click region node</span>
           </div>
-          <div className="private-region-pills" role="group" aria-label="Brain topics">
-            {BRAIN_REGIONS.map(({ id }) => (
-              <button
-                key={id}
-                type="button"
-                className={`private-region-pill ${selectedRegion === id ? "is-active" : ""}`}
-                aria-pressed={selectedRegion === id}
-                onClick={() => setSelectedRegion(id)}
-              >
-                {REGION_COPY[id].name}
-              </button>
-            ))}
-          </div>
-          <div className="private-region-detail">
-            <strong>{activeRegionMeta.name}</strong>
-            <p>{activeRegionMeta.role}</p>
-            <p>{activeRegionMeta.prompt}</p>
-          </div>
-          <small className="field-hint">
-            Educational illustration. The colors mark areas you can explore.
-          </small>
-        </Panel>
 
-        <Panel
-          title="Quick daily log"
-          subtitle="Choose the entry type that matches what happened."
-          className="private-log-panel"
-        >
-          {blurred && <p className="field-hint">Show screen to log an entry.</p>}
-          <div hidden={blurred}>
+          <div className="priv-brain-bottom">
+            <div className="priv-region-info">
+              <div className="priv-region-info-head">
+                <strong>
+                  {activeRegionShort} · {activeRegionMeta.name}
+                </strong>
+                <span className="priv-num">
+                  {blurred ? "••%" : `${Math.round(recovery.regionHealth[selectedRegion])}%`}
+                </span>
+              </div>
+              <p>{activeRegionMeta.role}</p>
+            </div>
+            <div className="priv-radar-box">
+              <BrainRadarChart scores={recovery.regionHealth} />
+            </div>
+          </div>
+        </div>
+
+        <div className="priv-col-5 priv-card">
+          {blurred ? (
+            <p className="priv-muted">Show screen to log an entry.</p>
+          ) : (
             <PrivateEntryForm
-              today={today}
+              today={activeSelectedDate}
+              key={activeSelectedDate}
               disabled={!data || blurred || entryBusy}
               onSave={(input) => saveEntry(input)}
             />
-          </div>
-        </Panel>
+          )}
+        </div>
       </div>
 
-      <Panel
-        title="Private log history"
-        subtitle="Only visible after unlocking here. Never mixed into Dashboard or other pages."
-      >
-        <Switch
-          label="Auto-blur when switching tabs"
-          checked={autoBlurOnLeave}
-          onChange={(event) => setAutoBlurOnLeave(event.target.checked)}
-        />
+      {/* ROW 2: 6-COL LOLLIPOP/TREND | 6-COL HEATMAP/POLAR */}
+      <div className="priv-grid-12">
+        <div className="priv-col-6 priv-card priv-chart-card">
+          <div className="priv-card-head">
+            <div>
+              <h2>Daily Pattern &amp; Recovery Trend</h2>
+              <p className="priv-muted priv-num">
+                {activeSelectedDate} · {selectedDayInfo}
+              </p>
+            </div>
+            <div className="priv-switch-pair">
+              <div className="priv-seg">
+                <button
+                  type="button"
+                  className={rhythmMode === "lollipop" ? "is-aqua" : ""}
+                  onClick={() => setRhythmMode("lollipop")}
+                >
+                  Lollipop
+                </button>
+                <button
+                  type="button"
+                  className={rhythmMode === "spline" ? "is-aqua" : ""}
+                  onClick={() => setRhythmMode("spline")}
+                >
+                  Trend
+                </button>
+              </div>
+              <div className="priv-seg">
+                {([7, 14, 30] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className={rangeDays === d ? "is-lime" : ""}
+                    onClick={() => setRangeDays(d)}
+                  >
+                    {d}d
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {blurred || !data ? (
+            <p className="priv-muted">Show screen to view pattern chart.</p>
+          ) : (
+            <DailyPatternChart
+              days={timelineActive.days}
+              mode={rhythmMode}
+              selectedDate={activeSelectedDate}
+              onSelectDate={setSelectedDate}
+            />
+          )}
+        </div>
+
+        <div className="priv-col-6 priv-card priv-chart-card">
+          <div className="priv-card-head">
+            <div>
+              <h2>Trigger &amp; Time Map</h2>
+              <p className="priv-muted">Vulnerable hours and dominant states.</p>
+            </div>
+            <div className="priv-seg">
+              <button
+                type="button"
+                className={rightMode === "heatmap" ? "is-lime" : ""}
+                onClick={() => setRightMode("heatmap")}
+              >
+                Heatmap
+              </button>
+              <button
+                type="button"
+                className={rightMode === "polar" ? "is-lime" : ""}
+                onClick={() => setRightMode("polar")}
+              >
+                Emotion Polar
+              </button>
+            </div>
+          </div>
+
+          {blurred || !data ? (
+            <p className="priv-muted">Show screen to view trigger map.</p>
+          ) : rightMode === "heatmap" ? (
+            <TriggerTimeHeatmap entries={entries} />
+          ) : (
+            <EmotionPolarRose entries={entries} />
+          )}
+        </div>
+      </div>
+
+      {/* ROW 3: VISUAL LOG HISTORY STRIP + 5-COL CARDS */}
+      <div className="priv-card priv-history-card">
+        <div className="priv-card-head">
+          <div>
+            <h2>Visual Log History</h2>
+            <p className="priv-muted">Daily footprint — click a card to edit or remove.</p>
+          </div>
+          <div className="priv-day-strip">
+            {timeline30.days.slice(-14).map((d) => (
+              <button
+                key={d.date}
+                type="button"
+                className={`priv-strip-dot ${d.date === activeSelectedDate ? "is-selected" : ""}`}
+                onClick={() => setSelectedDate(d.date)}
+              >
+                <span>{d.date.slice(5)}</span>
+                <i className={`is-${blurred ? "missing" : d.status}`} />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="priv-history-switch-row">
+          <Switch
+            label="Auto-blur when switching tabs"
+            checked={autoBlurOnLeave}
+            onChange={(event) => setAutoBlurOnLeave(event.target.checked)}
+          />
+        </div>
+
         {blurred ? (
-          <p className="field-hint">Show screen to see or edit entries.</p>
-        ) : entries.length ? (
-          <ScrollHistory
-            items={entries}
-            label="Private log history"
-            className="private-history-list"
-          >
-            {(entry) => (
-              <article key={entry.id} className="private-history-item">
-                <div className="private-history-head">
-                  <span className={`private-kind-badge private-kind-badge--${entry.entryKind}`}>
-                    {KIND_LABELS[entry.entryKind]}
-                    {entry.entryKind !== "clean_day" && ` × ${entryOccurrences(entry)}`}
-                    {entry.intensity ? ` · ${entry.intensity}/10` : ""}
-                  </span>
-                  <div className="private-actions">
-                    <small>
-                      {entry.loggedOn}
-                      {entry.happenedMinute == null
-                        ? ""
-                        : ` · ${minuteClock(entry.happenedMinute)}`}
-                    </small>
-                    <button
-                      type="button"
-                      className="private-history-action"
-                      disabled={entryBusy}
-                      aria-label={`Edit entry from ${entry.loggedOn}`}
-                      onClick={() => setEditingEntry(entry)}
-                    >
-                      <Pencil size={15} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="private-history-action private-history-action--delete"
-                      disabled={entryBusy}
-                      aria-label={`Delete entry from ${entry.loggedOn}`}
-                      onClick={() => void handleDeleteEntry(entry.id)}
-                    >
-                      <Trash2 size={15} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-                {entry.stateTags.length > 0 && (
-                  <small>
-                    Feeling: {entry.stateTags.map((tag) => tag.replaceAll("_", " ")).join(", ")}
-                  </small>
-                )}
-                {entry.cueTrigger && <p>Trigger: {entry.cueTrigger}</p>}
-                {entry.strategy && <p>Action: {entry.strategy}</p>}
-                {entry.notes && <p>{entry.notes}</p>}
-              </article>
-            )}
-          </ScrollHistory>
+          <p className="priv-muted">Show screen to view or edit entries.</p>
+        ) : entries.length === 0 ? (
+          <p className="priv-muted">Nothing logged yet. Add today’s check-in when you are ready.</p>
         ) : (
-          <p className="field-hint">Nothing logged yet. Add today’s check-in when you are ready.</p>
+          <div className="priv-history-grid">
+            {entries.slice(0, 10).map((entry) => {
+              const badgeClass =
+                entry.entryKind === "lapse"
+                  ? "is-slip"
+                  : entry.entryKind === "urge_resisted"
+                    ? "is-resisted"
+                    : "is-clean";
+              const count = entryOccurrences(entry);
+              const badgeText =
+                entry.entryKind === "clean_day"
+                  ? "Clean Day"
+                  : entry.entryKind === "urge_resisted"
+                    ? count > 1
+                      ? `Resisted (${count}x)`
+                      : "Resisted Urge"
+                    : count > 1
+                      ? `Slip (${count}x)`
+                      : "Slip";
+              const stateText = entry.stateTags.length
+                ? entry.stateTags.map((t) => t.replaceAll("_", " ")).join(", ")
+                : "Calm";
+              return (
+                <article key={entry.id} className="priv-hist-card">
+                  <div className="priv-hist-top">
+                    <span className={`priv-hist-badge ${badgeClass}`}>{badgeText}</span>
+                    <span className="priv-hist-date priv-num">
+                      {entry.loggedOn}
+                      {entry.happenedMinute != null
+                        ? ` · ${minuteClock(entry.happenedMinute)}`
+                        : ""}
+                    </span>
+                  </div>
+
+                  <div className="priv-hist-body">
+                    <strong>
+                      {stateText}
+                      {entry.cueTrigger ? ` · ${entry.cueTrigger}` : ""}
+                    </strong>
+                    <p>{entry.notes || "No note added."}</p>
+                  </div>
+
+                  <div className="priv-hist-foot">
+                    <span>{entry.strategy || "Steady pace"}</span>
+                    <div className="priv-hist-actions">
+                      <button
+                        type="button"
+                        disabled={entryBusy}
+                        aria-label={`Edit entry from ${entry.loggedOn}`}
+                        onClick={() => setEditingEntry(entry)}
+                      >
+                        <Pencil size={13} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={entryBusy}
+                        aria-label={`Delete entry from ${entry.loggedOn}`}
+                        onClick={() => void handleDeleteEntry(entry.id)}
+                      >
+                        <Trash2 size={13} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         )}
-      </Panel>
+      </div>
 
       {editingEntry && (
         <Dialog

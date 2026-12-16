@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
+import { Pencil, Trash2 } from "lucide-react";
+import { Button, IconButton } from "@/components/ui/button";
+import { Input } from "@/components/ui/field";
 import { requestJson } from "@/client/http";
 import { writeProjectResource } from "@/client/project-tracker";
 import type { ProjectTask, ProjectLabel } from "@/shared/project-tracker/model";
@@ -121,77 +122,81 @@ export function TaskLabels({
               <span className="project-color-dot" style={{ background: label.color }} />
               {label.name}
             </label>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() => {
-                setEditing(label.id);
-                setName(label.name);
-                setColor(label.color);
-                setConfirmDelete(null);
-              }}
-            >
-              Edit {label.name}
-            </Button>
-            {confirmDelete === label.id ? (
-              <>
-                <span>Remove this label from every task in this board?</span>
-                <Button
-                  variant="danger"
+            <div className="project-row-icons">
+              <IconButton
+                label={`Edit ${label.name}`}
+                disabled={busy}
+                onClick={() => {
+                  setEditing(label.id);
+                  setName(label.name);
+                  setColor(label.color);
+                  setConfirmDelete(null);
+                }}
+              >
+                <Pencil size={14} />
+              </IconButton>
+              {confirmDelete === label.id ? (
+                <div className="project-label-confirm">
+                  <Button
+                    variant="danger"
+                    disabled={busy}
+                    onClick={() => {
+                      const targetId = label.id;
+                      setAssigned((current) => current?.filter((id) => id !== targetId) ?? null);
+                      setConfirmDelete(null);
+                      if (editing === targetId) {
+                        setEditing(null);
+                        setName("");
+                      }
+                      void enqueueOptimistic(
+                        (current) => ({
+                          ...current,
+                          labels: current.labels.filter((row) => row.id !== targetId),
+                        }),
+                        () => writeProjectResource("project-labels", "DELETE", undefined, targetId),
+                      ).catch((failure: Error) => setError(failure.message));
+                    }}
+                  >
+                    Remove
+                  </Button>
+                  <Button variant="ghost" disabled={busy} onClick={() => setConfirmDelete(null)}>
+                    Keep
+                  </Button>
+                </div>
+              ) : (
+                <IconButton
+                  label={`Delete ${label.name}`}
                   disabled={busy}
-                  onClick={() => {
-                    const targetId = label.id;
-                    setAssigned((current) => current?.filter((id) => id !== targetId) ?? null);
-                    setConfirmDelete(null);
-                    if (editing === targetId) {
-                      setEditing(null);
-                      setName("");
-                    }
-                    void enqueueOptimistic(
-                      (current) => ({
-                        ...current,
-                        labels: current.labels.filter((row) => row.id !== targetId),
-                      }),
-                      () => writeProjectResource("project-labels", "DELETE", undefined, targetId),
-                    ).catch((failure: Error) => setError(failure.message));
-                  }}
+                  onClick={() => setConfirmDelete(label.id)}
                 >
-                  Remove label
-                </Button>
-                <Button variant="ghost" disabled={busy} onClick={() => setConfirmDelete(null)}>
-                  Keep label
-                </Button>
-              </>
-            ) : (
-              <Button variant="ghost" disabled={busy} onClick={() => setConfirmDelete(label.id)}>
-                Delete {label.name}…
-              </Button>
-            )}
+                  <Trash2 size={14} />
+                </IconButton>
+              )}
+            </div>
           </div>
         ))}
       </div>
       <form onSubmit={create} className="project-inline-form">
-        <Field label={editing ? "Edit board label" : "New board label"} htmlFor="label-name">
-          <Input
-            id="label-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={40}
-            required
-            disabled={busy}
-          />
-        </Field>
-        <Field label="Color" htmlFor="label-color">
-          <Input
-            id="label-color"
-            type="color"
-            value={color}
-            onChange={(event) => setColor(event.target.value)}
-            disabled={busy}
-          />
-        </Field>
+        <Input
+          id="label-name"
+          aria-label={editing ? "Edit board label" : "New board label"}
+          placeholder={editing ? "Edit label..." : "New label..."}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={40}
+          required
+          disabled={busy}
+        />
+        <Input
+          id="label-color"
+          aria-label="Label color"
+          type="color"
+          value={color}
+          onChange={(event) => setColor(event.target.value)}
+          disabled={busy}
+        />
         <Button type="submit" disabled={busy || !name.trim()}>
-          {editing ? "Save label" : "Add label"}
+          {editing ? "Save" : "Add"}
         </Button>
         {editing && (
           <Button
@@ -202,7 +207,7 @@ export function TaskLabels({
               setName("");
             }}
           >
-            Cancel edit
+            Cancel
           </Button>
         )}
       </form>

@@ -53,20 +53,39 @@ export function EffectiveDate({
   timezone: string;
   disabled: boolean;
 }) {
+  const [datePart = "", timePart = ""] = value.split("T");
   return (
     <Field
       label={`Event date and time (${timezone})`}
-      htmlFor="job-effective"
+      htmlFor="job-effective-date"
       hint="This dates the history event. Saving updates the current record, even for a past date."
     >
-      <Input
-        id="job-effective"
-        type="datetime-local"
-        required
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-      />
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <Input
+          id="job-effective-date"
+          type="text"
+          inputMode="numeric"
+          pattern="\d{4}-\d{2}-\d{2}"
+          placeholder="YYYY-MM-DD"
+          aria-label="Event date (YYYY-MM-DD)"
+          required
+          value={datePart}
+          onChange={(e) => onChange(`${e.target.value}T${timePart || "09:00"}`)}
+          disabled={disabled}
+        />
+        <Input
+          id="job-effective-time"
+          type="text"
+          inputMode="numeric"
+          pattern="\d{2}:\d{2}"
+          placeholder="HH:MM"
+          aria-label="Event time (HH:MM)"
+          required
+          value={timePart.slice(0, 5)}
+          onChange={(e) => onChange(`${datePart}T${e.target.value}`)}
+          disabled={disabled}
+        />
+      </div>
     </Field>
   );
 }

@@ -1,14 +1,16 @@
 "use client";
-import { useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   Check,
+  Download,
   Palette,
   Image,
   Type,
   Sun,
   Moon,
   Monitor,
+  RefreshCw,
   SlidersHorizontal,
   Keyboard,
   ShieldCheck,
@@ -17,6 +19,14 @@ import {
   Eye,
   Layers,
 } from "lucide-react";
+import {
+  applyPwaUpdate,
+  checkPwaUpdates,
+  getPwaServerSnapshot,
+  getPwaSnapshot,
+  promptPwaInstall,
+  subscribePwa,
+} from "@/client/pwa-store";
 import { useAppearance } from "@/client/appearance/provider";
 import type { Appearance } from "@/shared/appearance/model";
 import { PageHeading } from "@/components/foundation/page-heading";
@@ -47,6 +57,8 @@ export function SettingsView({
   const { preferences: value, preview, save, reset, saving, error, isPreview } = useAppearance();
   const [tab, setTab] = useState(agentPair && !studio ? 3 : 0);
   const [saved, setSaved] = useState(false);
+  const pwa = useSyncExternalStore(subscribePwa, getPwaSnapshot, getPwaServerSnapshot);
+  const [pwaNotice, setPwaNotice] = useState("");
   const id = useId();
   const visibleTabs = studio ? tabs.slice(0, 3) : tabs;
   function change(patch: Partial<Appearance>) {
@@ -278,13 +290,71 @@ export function SettingsView({
                 </div>
               </Panel>
               {!studio && (
-                <Panel
-                  title="Report layout preview"
-                  subtitle="See how your density choice changes card padding and spacing."
-                  className="full-span"
-                >
-                  <ReportLayoutPreview />
-                </Panel>
+                <>
+                  <Panel
+                    title="Report layout preview"
+                    subtitle="See how your density choice changes card padding and spacing."
+                    className="full-span"
+                  >
+                    <ReportLayoutPreview />
+                  </Panel>
+                  <Panel
+                    title="Install & App Updates (PWA)"
+                    subtitle="Install Fyura on desktop or mobile, check for updates, or manage installation."
+                    className="full-span"
+                  >
+                    <div
+                      style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}
+                    >
+                      {pwa.canInstall && (
+                        <Button
+                          onClick={() => {
+                            void promptPwaInstall().then((accepted) => {
+                              if (accepted) setPwaNotice("Fyura installed as an app.");
+                            });
+                          }}
+                        >
+                          <Download size={15} aria-hidden="true" />
+                          Install Fyura App
+                        </Button>
+                      )}
+                      {pwa.updateReady ? (
+                        <Button onClick={applyPwaUpdate}>
+                          <RefreshCw size={15} aria-hidden="true" />
+                          Reload to apply update
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            void checkPwaUpdates().then((found) => {
+                              setPwaNotice(
+                                found
+                                  ? "Update ready. Click Reload to apply."
+                                  : "App is up to date.",
+                              );
+                            });
+                          }}
+                        >
+                          <RefreshCw size={15} aria-hidden="true" />
+                          Check for updates
+                        </Button>
+                      )}
+                      <span className="field-hint">
+                        {pwa.installed
+                          ? "Running as installed app · Uninstall anytime from OS App Settings or browser menu."
+                          : pwa.isIosBrowser
+                            ? "On iPhone/iPad: tap Share, then Add to Home Screen."
+                            : "Use your browser address bar or Install button above to install on desktop/Android."}
+                      </span>
+                    </div>
+                    {pwaNotice && (
+                      <p role="status" className="field-hint" style={{ marginTop: 8 }}>
+                        {pwaNotice}
+                      </p>
+                    )}
+                  </Panel>
+                </>
               )}
             </div>
           )}

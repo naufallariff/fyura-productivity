@@ -95,8 +95,8 @@
 }
 .job-metric {
   display: grid;
-  gap: 8px;
-  padding: 20px;
+  gap: 6px;
+  padding: 16px 18px;
   min-width: 0;
   position: relative;
   overflow: hidden;
@@ -104,7 +104,7 @@
 .job-metric::before {
   content: "";
   position: absolute;
-  inset: 20px auto 20px 0;
+  inset: 16px auto 16px 0;
   width: 4px;
   background: var(--aqua);
   border-radius: 4px;
@@ -123,15 +123,15 @@
   font-weight: 600;
 }
 .job-metric > strong {
-  font-size: 2rem;
+  font-size: 1.75rem;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
 }
 .job-metric small,
 .job-muted {
   color: var(--muted);
-  font-size: 0.8125rem;
-  line-height: 1.6;
+  font-size: 0.78rem;
+  line-height: 1.5;
 }
 .job-main,
 .job-detail,
@@ -247,6 +247,79 @@
   min-width: 0;
   max-width: 100%;
   border-radius: 16px;
+  scrollbar-width: none;
+}
+.job-table-scroll::-webkit-scrollbar {
+  display: none;
+}
+.job-stage-overview {
+  display: grid;
+  gap: 8px;
+}
+.job-stage-strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 8px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+}
+.job-stage-seg {
+  height: 100%;
+  border-radius: 99px;
+  min-width: 4px;
+}
+.job-stage-seg--0 {
+  background: var(--lime);
+}
+.job-stage-seg--1 {
+  background: var(--aqua);
+}
+.job-stage-seg--2 {
+  background: var(--blue);
+}
+.job-stage-seg--3 {
+  background: var(--violet);
+}
+.job-stage-seg--4 {
+  background: var(--pink);
+}
+.job-stage-seg--5 {
+  background: var(--orange);
+}
+.job-stage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.job-stage-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.job-stage-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.job-stage-legend strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.job-secondary-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+@media (max-width: 960px) {
+  .job-secondary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .job-table {
   border-collapse: separate;

@@ -87,9 +87,54 @@
 
 .email-shell {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1.1fr) minmax(300px, 1fr);
-  gap: 14px;
+  grid-template-columns: 200px minmax(300px, 1.05fr) minmax(360px, 1.25fr);
+  gap: 16px;
   align-items: stretch;
+}
+
+.gws-top-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gws-top-right {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.gws-hub-switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--rim);
+  gap: 2px;
+}
+
+.gws-hub-switch a {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  transition:
+    background-color var(--motion-feedback),
+    color var(--motion-feedback);
+}
+
+.gws-hub-switch a:hover {
+  color: var(--ink);
+}
+
+.gws-hub-switch a.is-active {
+  background: var(--lime);
+  color: var(--accent-ink);
+  font-weight: 700;
 }
 
 .email-folders {
@@ -111,7 +156,9 @@
   font-weight: 560;
   text-align: left;
   cursor: pointer;
-  transition: background var(--motion-feedback), color var(--motion-feedback);
+  transition:
+    background var(--motion-feedback),
+    color var(--motion-feedback);
 }
 
 .email-folder-btn:hover {
@@ -159,7 +206,9 @@
   border-bottom: 2px solid transparent;
   white-space: nowrap;
   cursor: pointer;
-  transition: color var(--motion-feedback), border-color var(--motion-feedback);
+  transition:
+    color var(--motion-feedback),
+    border-color var(--motion-feedback);
 }
 
 .email-category-tabs button:hover {
@@ -205,20 +254,57 @@
 }
 
 .email-rows {
-  max-height: 440px;
+  height: calc(100vh - 300px);
+  min-height: 520px;
+  max-height: 760px;
   overflow-y: auto;
 }
 
 .email-row {
   display: grid;
-  grid-template-columns: auto auto minmax(110px, 0.8fr) minmax(0, 1.8fr) auto;
-  align-items: center;
+  grid-template-columns: auto auto 36px minmax(0, 1fr);
+  align-items: start;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--border);
   cursor: pointer;
   font-size: 0.8rem;
   transition: background var(--motion-feedback);
+}
+
+.email-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0d0f17;
+  flex: 0 0 36px;
+}
+
+.email-row-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.email-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.email-unread-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime);
+  margin-right: 6px;
+  vertical-align: middle;
 }
 
 .email-row:hover {
@@ -229,7 +315,8 @@
   background: color-mix(in srgb, var(--accent) 14%, var(--surface-soft));
 }
 
-.email-row.is-unread {
+.email-row.is-unread .email-row-sender,
+.email-row.is-unread .email-row-subject {
   font-weight: 700;
   color: var(--ink);
 }
@@ -239,13 +326,15 @@
 }
 
 .email-row-sender,
-.email-row-subject {
+.email-row-subject,
+.email-row-snippet {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .email-row-snippet {
+  font-size: 0.74rem;
   font-weight: 400;
   color: var(--subtle);
 }
@@ -269,10 +358,10 @@
 }
 
 .email-reader-panel {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
-  min-height: 480px;
-  align-content: start;
+  min-height: 600px;
 }
 
 .email-reader-head {
@@ -300,7 +389,10 @@
 
 .email-reader-iframe {
   width: 100%;
-  min-height: 360px;
+  flex: 1;
+  min-height: 480px;
+  height: calc(100vh - 380px);
+  max-height: 720px;
   border: 0;
   border-radius: 12px;
   background: #ffffff;
@@ -334,5 +426,23 @@
 
   .email-folders {
     grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .gws-top-right {
+    justify-items: start;
+  }
+  .email-rows {
+    height: auto;
+    min-height: 320px;
+    max-height: 440px;
+  }
+  .email-reader-panel {
+    min-height: 420px;
+  }
+  .email-reader-iframe {
+    min-height: 360px;
+    height: 420px;
   }
 }

@@ -1,10 +1,17 @@
 * {
   box-sizing: border-box;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 html {
   font-size: 16px;
   scroll-padding-top: 80px;
-  scrollbar-gutter: stable;
+  overflow-x: hidden;
 }
 body {
   margin: 0;
@@ -13,6 +20,7 @@ body {
   background: var(--canvas);
   color: var(--ink);
   line-height: 1.5;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -196,5 +204,13 @@ summary:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .field-input,
+  .select-trigger {
+    min-height: 44px;
+    font-size: 16px;
   }
 }

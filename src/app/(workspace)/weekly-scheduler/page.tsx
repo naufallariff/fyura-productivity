@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Weekly scheduler" };
 
 async function WeeklyContent({ userId, timezone }: { userId: string; timezone: string }) {
   const initialData = await getWeeklyBootstrap(userId);
-  return <ScheduleView timezone={timezone} initialData={initialData} />;
+  return <ScheduleView userId={userId} timezone={timezone} initialData={initialData} />;
 }
 
 export default async function WeeklySchedulerPage() {

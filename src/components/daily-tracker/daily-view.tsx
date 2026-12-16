@@ -12,7 +12,6 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -252,7 +251,6 @@ export function DailyView({
         title="Daily tracker"
         description="Real time blocks only, no double-counting."
       />
-      <ModuleAmbientBar caption="Honor what actually happened." timezone={timezone} />
 
       <div className="daily-toolbar">
         <div className="daily-nav">
@@ -269,10 +267,17 @@ export function DailyView({
             Selected date
           </label>
           <Input
+            key={date}
             id="daily-date"
-            type="date"
-            value={date}
-            onChange={(event) => selectDate(event.target.value)}
+            type="text"
+            inputMode="numeric"
+            pattern="\d{4}-\d{2}-\d{2}"
+            placeholder="YYYY-MM-DD"
+            defaultValue={date}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (/^\d{4}-\d{2}-\d{2}$/.test(next)) selectDate(next);
+            }}
           />
         </div>
         <div className="daily-toolbar-actions">
@@ -302,32 +307,64 @@ export function DailyView({
           {
             label: "Unique elapsed time",
             value: durationLabel(summary.uniqueMinutes),
-            detail: `${delta >= 0 ? "+" : "−"}${durationLabel(Math.abs(delta))} vs previous day`,
+            detail: `${delta >= 0 ? "+" : "-"}${durationLabel(Math.abs(delta))} vs previous day`,
             tone: "lime" as const,
+            badge: "NET ACTIVE",
+            visual: "eq" as const,
           },
           {
             label: "Focus time",
             value: durationLabel(summary.focusMinutes),
-            detail: "Unique time in focus categories",
+            detail: "",
             tone: "neutral" as const,
+            badge: `${summary.uniqueMinutes > 0 ? Math.round((summary.focusMinutes / summary.uniqueMinutes) * 100) : 0}%`,
+            visual: "bar" as const,
           },
           {
             label: "Recorded duration",
             value: durationLabel(summary.recordedMinutes),
-            detail: "Summed blocks · overlaps included",
+            detail: "",
             tone: "neutral" as const,
+            badge: "",
+            visual: null,
           },
           {
             label: "Overlapping time",
             value: durationLabel(summary.overlapMinutes),
-            detail: "Excluded from unique elapsed time",
+            detail: "",
             tone: "neutral" as const,
+            badge: summary.overlapMinutes > 0 ? "OVERLAP" : "",
+            visual: null,
           },
         ].map((metric) => (
           <Panel key={metric.label} tone={metric.tone} className="daily-metric">
-            <span>{metric.label}</span>
-            <strong>{loading || error ? "—" : metric.value}</strong>
-            <small>{loading || error ? "Waiting for recorded time" : metric.detail}</small>
+            <div className="daily-metric-head">
+              <span>{metric.label}</span>
+              {metric.badge && <span className="daily-metric-pill">{metric.badge}</span>}
+            </div>
+            <div className="daily-metric-body">
+              <strong>{loading || error ? "-" : metric.value}</strong>
+              {metric.visual === "eq" && (
+                <span className="daily-metric-eq" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              )}
+              {metric.visual === "bar" && (
+                <span className="daily-metric-bar" aria-hidden="true">
+                  <i
+                    style={{
+                      width: `${Math.min(100, summary.uniqueMinutes > 0 ? Math.round((summary.focusMinutes / summary.uniqueMinutes) * 100) : 0)}%`,
+                    }}
+                  />
+                </span>
+              )}
+            </div>
+            {metric.detail && (
+              <small>{loading || error ? "Waiting for recorded time" : metric.detail}</small>
+            )}
           </Panel>
         ))}
       </div>
@@ -338,36 +375,48 @@ export function DailyView({
           </Panel>
           <Panel title="Time allocation" subtitle="Recorded duration by category" icon={Clock3}>
             {!loading && !error && summary.categories.length ? (
-              <ul className="daily-allocation">
-                {summary.categories.map((item) => {
-                  const category = categories.find((category) => category.id === item.categoryId);
-                  return (
-                    <li key={item.categoryId}>
-                      <span>
-                        <i style={{ background: category?.color }} />
-                        {category?.name ?? "Category"}
-                      </span>
-                      <strong>{durationLabel(item.minutes)}</strong>
-                      <div
-                        className="daily-duration-track"
-                        role="meter"
-                        aria-valuemin={0}
-                        aria-valuemax={Math.max(1, summary.recordedMinutes)}
-                        aria-valuenow={item.minutes}
-                        aria-label={category?.name ?? "Category allocation"}
-                      >
-                        <div
-                          className="daily-duration-fill"
-                          style={{
-                            width: `${Math.min(100, (item.minutes / Math.max(1, summary.recordedMinutes)) * 100)}%`,
-                            background: category?.color ?? "var(--violet)",
-                          }}
-                        />
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className="daily-allocation-wrap">
+                <div
+                  className="daily-allocation-strip"
+                  role="img"
+                  aria-label="Recorded duration share by category"
+                >
+                  {summary.categories.map((item) => {
+                    const category = categories.find((c) => c.id === item.categoryId);
+                    const pct = Math.max(
+                      4,
+                      (item.minutes / Math.max(1, summary.recordedMinutes)) * 100,
+                    );
+                    return (
+                      <span
+                        key={item.categoryId}
+                        className="daily-allocation-seg"
+                        title={`${category?.name ?? "Category"}: ${durationLabel(item.minutes)}`}
+                        style={{
+                          width: `${pct}%`,
+                          background: category?.color ?? "var(--violet)",
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+                <ul className="daily-allocation-legend">
+                  {summary.categories.map((item) => {
+                    const category = categories.find((c) => c.id === item.categoryId);
+                    return (
+                      <li key={item.categoryId}>
+                        <span className="daily-allocation-dot">
+                          <i style={{ background: category?.color ?? "var(--violet)" }} />
+                          <span className="daily-allocation-name">
+                            {category?.name ?? "Category"}
+                          </span>
+                        </span>
+                        <strong>{durationLabel(item.minutes)}</strong>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             ) : (
               <p className="daily-hint">
                 {loading
@@ -375,10 +424,6 @@ export function DailyView({
                   : "Your recorded activities will appear here."}
               </p>
             )}
-            <p className="daily-hint">
-              Category totals include overlapping blocks. Night Sleep is reported separately on
-              Dashboard.
-            </p>
             <Button
               variant="ghost"
               onClick={() => setManagerOpen(true)}
@@ -387,6 +432,67 @@ export function DailyView({
               <Tags size={16} />
               Manage categories
             </Button>
+          </Panel>
+          <Panel
+            title="Time-block history"
+            subtitle="Actual records for the day"
+            className="daily-history-panel"
+          >
+            {loading ? (
+              <p role="status">Loading history…</p>
+            ) : error ? (
+              <p className="daily-hint">History is unavailable.</p>
+            ) : blocks.length ? (
+              <ScrollHistory
+                key={date}
+                items={blocks}
+                label="Time-block history"
+                className="daily-history"
+              >
+                {(block) => {
+                  const category = categories.find((c) => c.id === block.categoryId);
+                  return (
+                    <div key={block.id}>
+                      <button
+                        onClick={() =>
+                          setSelection({
+                            block,
+                            startedAt: block.startedAt,
+                            endedAt: block.endedAt,
+                          })
+                        }
+                      >
+                        <span className="daily-history-main">
+                          <strong className="daily-history-title">
+                            <i
+                              className="daily-history-dot"
+                              style={{ background: category?.color ?? "var(--violet)" }}
+                            />
+                            <span>{block.activity}</span>
+                          </strong>
+                          <small>
+                            {category?.name ? `${category.name} · ` : ""}
+                            {localClock(block.startedAt, timezone)} -{" "}
+                            {localDate(new Date(block.endedAt), timezone) !== date
+                              ? `${localDate(new Date(block.endedAt), timezone)} `
+                              : ""}
+                            {localClock(block.endedAt, timezone)}
+                          </small>
+                        </span>
+                        <ArrowUpRight size={17} aria-hidden="true" />
+                        <span className="sr-only">Edit time block</span>
+                      </button>
+                    </div>
+                  );
+                }}
+              </ScrollHistory>
+            ) : (
+              <div className="daily-empty">
+                <Clock3 size={28} />
+                <h3>A fresh page for your time.</h3>
+                <p>Drag a range on the calendar or add your first time block.</p>
+              </div>
+            )}
           </Panel>
         </aside>
         <Panel
@@ -420,53 +526,6 @@ export function DailyView({
           entries={metadataError ? [] : entries}
           loading={metadataLoading}
         />
-      </div>
-      <div className="daily-history-grid">
-        <Panel title="Time-block history" subtitle="Actual records for the selected day">
-          {loading ? (
-            <p role="status">Loading history…</p>
-          ) : error ? (
-            <p className="daily-hint">History is unavailable.</p>
-          ) : blocks.length ? (
-            <ScrollHistory
-              key={date}
-              items={blocks}
-              label="Time-block history"
-              className="daily-history"
-            >
-              {(block) => (
-                <div key={block.id}>
-                  <button
-                    onClick={() =>
-                      setSelection({ block, startedAt: block.startedAt, endedAt: block.endedAt })
-                    }
-                  >
-                    <span>
-                      <strong>{block.activity}</strong>
-                      <small>
-                        {categories.find((category) => category.id === block.categoryId)?.name} ·{" "}
-                        {localDate(new Date(block.startedAt), timezone)} ·{" "}
-                        {localClock(block.startedAt, timezone)} →{" "}
-                        {localDate(new Date(block.endedAt), timezone) !== date
-                          ? `${localDate(new Date(block.endedAt), timezone)} `
-                          : ""}
-                        {localClock(block.endedAt, timezone)}
-                      </small>
-                    </span>
-                    <ArrowUpRight size={17} aria-hidden="true" />
-                    <span className="sr-only">Edit time block</span>
-                  </button>
-                </div>
-              )}
-            </ScrollHistory>
-          ) : (
-            <div className="daily-empty">
-              <Clock3 size={28} />
-              <h3>A fresh page for your time.</h3>
-              <p>Drag a range on the calendar or add your first time block.</p>
-            </div>
-          )}
-        </Panel>
       </div>
       <p className="sr-only" role="status">
         {message}

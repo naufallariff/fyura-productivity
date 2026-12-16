@@ -5,11 +5,9 @@ import { ArrowUpRight, GripVertical, PieChart, Settings2, Trash2 } from "lucide-
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
-import { ReportDetails } from "@/components/ui/report-details";
 import type { WidgetReport } from "@/shared/dashboard/report-data";
 import {
   WIDGET_CATALOG,
-  clampDays,
   widgetChart,
   type DashboardWidget,
   type ResizeEdge,
@@ -56,8 +54,6 @@ export function WidgetCard({
   const meta = WIDGET_CATALOG[widget.widgetKey];
   const title = widget.config.title ?? meta.title;
   const chart = widgetChart(widget.widgetKey, widget.config.chart, widget.config.metric);
-  const days = clampDays(widget.config.days, meta.defaultDays);
-  const subtitle = meta.supportsDays ? meta.source + ` / ${days}d` : meta.source;
 
   const gridStyle = previewOnly
     ? {
@@ -87,7 +83,6 @@ export function WidgetCard({
             </span>
             <div className="dashboard-widget-title-text">
               <h2>{title}</h2>
-              {subtitle && <p className="dashboard-widget-subtitle">{subtitle}</p>}
             </div>
           </div>
 
@@ -109,6 +104,9 @@ export function WidgetCard({
                 </>
               ) : (
                 <>
+                  <Link href={meta.href} className="icon-button" aria-label={`Open ${title}`}>
+                    <ArrowUpRight size={15} />
+                  </Link>
                   <IconButton
                     label={`Move ${title} (opens position controls)`}
                     className="dashboard-drag-handle"
@@ -142,6 +140,7 @@ export function WidgetCard({
         >
           {report ? (
             <WidgetReportContent
+              widgetKey={widget.widgetKey}
               report={report}
               chart={chart}
               label={title}
@@ -153,20 +152,6 @@ export function WidgetCard({
             </p>
           )}
         </div>
-
-        {!previewOnly && (
-          <div className="dashboard-widget-footer">
-            <Link href={meta.href} className="dashboard-widget-link">
-              {meta.linkLabel}
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </Link>
-            <ReportDetails label="Calculation" title={title + " calculation"}>
-              <p>{meta.purpose}</p>
-              <p>{meta.calculation}</p>
-              <small>{meta.source}</small>
-            </ReportDetails>
-          </div>
-        )}
 
         {!previewOnly &&
           editable &&

@@ -448,18 +448,6 @@ export function DataTable<T>({
       {showControls && (
         <div className="ui-table-controls">
           <span className="field-hint">{displayedRows.length} rows shown</span>
-          {columns.some((col) => col.filterable !== false) && (
-            <details className="ui-table-all-filters">
-              <summary>Filter columns</summary>
-              <div>
-                {columns
-                  .filter((col) => col.filterable !== false)
-                  .map((col) => (
-                    <div key={col.key}>{renderFilter(col)}</div>
-                  ))}
-              </div>
-            </details>
-          )}
           <div role="group" aria-label={`${ariaLabel} density`}>
             {["compact", "comfortable"].map((value) => (
               <button

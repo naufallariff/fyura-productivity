@@ -27,18 +27,40 @@ export function LocalWidgets({
   const remaining = state?.timer
     ? Math.max(0, Math.ceil((state.timer.endsAt - browser.now) / 1000))
     : minutes * 60;
+  const totalSeconds = state?.timer ? Math.max(1, state.timer.seconds) : Math.max(1, minutes * 60);
+  const ringProgress = Math.max(0, Math.min(1, remaining / totalSeconds));
+  const ringCircumference = 2 * Math.PI * 52;
   const editable = !!state && date >= state.week && date < shiftDate(state.week, 7);
   const agenda = entries
     .filter((entry) => entry.weekday === weekday(date))
     .sort((a, b) => a.startMinute - b.startMinute);
+  const checkedCount = agenda.filter((entry) => state?.checks[`${date}:${entry.id}`]).length;
   return (
     <aside className="daily-right">
       <Panel title="A little focus" icon={Timer} tone="ink" className="daily-timer">
-        <p className="daily-timer-number" role="timer" aria-label="Time remaining">
-          {String(Math.floor(remaining / 60)).padStart(2, "0")}
-          <span>:</span>
-          {String(remaining % 60).padStart(2, "0")}
-        </p>
+        <div className="daily-timer-ring-wrap">
+          <svg className="daily-timer-ring" viewBox="0 0 120 120" aria-hidden="true">
+            <circle className="daily-timer-track" cx="60" cy="60" r="52" />
+            <circle
+              className="daily-timer-fill"
+              cx="60"
+              cy="60"
+              r="52"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringCircumference * (1 - ringProgress)}
+            />
+          </svg>
+          <div className="daily-timer-center">
+            <p className="daily-timer-number" role="timer" aria-label="Time remaining">
+              {String(Math.floor(remaining / 60)).padStart(2, "0")}
+              <span>:</span>
+              {String(remaining % 60).padStart(2, "0")}
+            </p>
+            <small className="daily-timer-caption">
+              {state?.timer ? "Running" : "Focus session"}
+            </small>
+          </div>
+        </div>
         <div className="daily-presets">
           {[15, 25, 50].map((preset) => (
             <Button
@@ -70,9 +92,6 @@ export function LocalWidgets({
         >
           {state?.timer ? "Cancel timer" : "Start focus timer"}
         </Button>
-        <p className="daily-hint">
-          A local timer, separate from recorded time. Resets Monday 00:00 · {timezone}.
-        </p>
         <details>
           <summary>This week · timer history</summary>
           {state?.history.length ? (
@@ -95,11 +114,6 @@ export function LocalWidgets({
         </details>
       </Panel>
       <Panel title="The day's rhythm" subtitle="Your weekly plan" icon={ListChecks}>
-        <p className="daily-hint">
-          {editable
-            ? "Checks stay in this browser for the current week."
-            : "Browse this plan. Checks are available for the current week only."}
-        </p>
         {loading ? (
           <p role="status">Loading agenda…</p>
         ) : agenda.length ? (
@@ -115,7 +129,7 @@ export function LocalWidgets({
                 <span>
                   <strong>{entry.title}</strong>
                   <small>
-                    {minuteClock(entry.startMinute)} – {minuteClock(entry.endMinute)}
+                    {minuteClock(entry.startMinute)} - {minuteClock(entry.endMinute)}
                     {entry.endDayOffset ? " +1 day" : ""}
                   </small>
                 </span>
@@ -125,7 +139,12 @@ export function LocalWidgets({
         ) : (
           <p className="daily-hint">No recurring entries for this weekday.</p>
         )}
-        <p className="daily-hint">Checking a plan does not record an activity.</p>
+        <div className="daily-rhythm-footer">
+          <span className="daily-hint">Daily cadence</span>
+          <strong>
+            {checkedCount} / {agenda.length} done
+          </strong>
+        </div>
       </Panel>
       {browser.storageError && (
         <p className="field-error" role="status">

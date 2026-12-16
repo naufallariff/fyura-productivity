@@ -3,7 +3,6 @@ import { ScrollHistory } from "@/components/ui/scroll-history";
 import { useEffect, useRef, useState } from "react";
 import { Plus, RefreshCw, Search } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Button, IconButton } from "@/components/ui/button";
 import { Field, Input, Select, Switch } from "@/components/ui/field";
 import { Panel } from "@/components/ui/panel";
@@ -79,6 +78,14 @@ export function JobView({
   const followUps = applications
     .filter((a) => hasPendingFollowUp(a, outcomes))
     .toSorted((a, b) => a.followUpOn.localeCompare(b.followUpOn) || a.id.localeCompare(b.id));
+  const stageCounts = names
+    .map((stageName, index) => ({
+      name: stageName,
+      count: applications.filter((a) => !a.archivedAt && a.status === stageName).length,
+      toneIndex: index % 6,
+    }))
+    .filter((item) => item.count > 0);
+  const activeStageTotal = stageCounts.reduce((sum, item) => sum + item.count, 0);
   function close() {
     if (!busy) {
       setModal(null);
@@ -127,7 +134,6 @@ export function JobView({
   return (
     <div className="job-workspace">
       <PageHeading title="Job tracker" description="Applications, stages, and follow-ups." />
-      <ModuleAmbientBar caption="Your stages, your pace." />
 
       <div className="job-hero-actions">
         <Button disabled={loading || !!error} onClick={() => open({ type: "create" })}>
@@ -144,7 +150,7 @@ export function JobView({
         ].map(([label, value, hint], i) => (
           <Panel key={label} className={`job-metric job-metric--${i}`}>
             <span>{label}</span>
-            <strong>{loading || error ? "—" : value}</strong>
+            <strong>{loading || error ? "-" : value}</strong>
             <small>{hint}</small>
           </Panel>
         ))}
@@ -198,7 +204,7 @@ export function JobView({
               value={sort}
               onValueChange={setSort}
               options={[
-                { value: "company", label: "Company A–Z" },
+                { value: "company", label: "Company A-Z" },
                 { value: "followUpOn", label: "Next follow-up" },
                 { value: "appliedOn", label: "Latest submission date" },
               ]}
@@ -241,6 +247,28 @@ export function JobView({
                 </Button>
               </div>
             )}
+            {activeStageTotal > 0 && (
+              <div className="job-stage-overview" aria-label="Pipeline stage distribution">
+                <div className="job-stage-strip" role="img" aria-label="Stage proportions">
+                  {stageCounts.map((item) => (
+                    <span
+                      key={item.name}
+                      className={`job-stage-seg job-stage-seg--${item.toneIndex}`}
+                      title={`${item.name}: ${item.count}`}
+                      style={{ width: `${Math.max(4, (item.count / activeStageTotal) * 100)}%` }}
+                    />
+                  ))}
+                </div>
+                <div className="job-stage-legend">
+                  {stageCounts.map((item) => (
+                    <span key={item.name}>
+                      <i className={`job-stage-seg--${item.toneIndex}`} />
+                      {item.name} <strong>{item.count}</strong>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
             <ApplicationCollection
               visible={visible}
               hasRecords={applications.length > 0}
@@ -262,39 +290,43 @@ export function JobView({
           </>
         )}
       </Panel>
-      <Panel
-        title="Follow-up queue"
-        subtitle="Manual dates only. Record the conversation in the application timeline."
-      >
-        {!loading && !error && followUps.length > 0 && (
-          <ScrollHistory items={followUps} label="Follow-up queue" className="job-follow-ups">
-            {(a) => (
-              <button
-                className="job-follow-up"
-                key={a.id}
-                onClick={() => open({ type: "detail", id: a.id })}
-              >
-                <span>
-                  <strong>{a.company}</strong>
-                  <small>{a.role}</small>
-                </span>
-                <span>
-                  {a.followUpOn}
-                  <small>
-                    {a.followUpOn! < today
-                      ? "Overdue"
-                      : a.followUpOn === today
-                        ? "Due today"
-                        : "Upcoming"}
-                  </small>
-                </span>
-              </button>
-            )}
-          </ScrollHistory>
-        )}
-        {!loading && !error && !followUps.length && <p>No follow-ups scheduled.</p>}
-      </Panel>
-      <JobSheetsConnection onSynced={reload} />
+      <div className="job-secondary-grid">
+        <Panel
+          title="Follow-up queue"
+          subtitle="Manual dates only. Record conversations in the timeline."
+        >
+          {!loading && !error && followUps.length > 0 && (
+            <ScrollHistory items={followUps} label="Follow-up queue" className="job-follow-ups">
+              {(a) => (
+                <button
+                  className="job-follow-up"
+                  key={a.id}
+                  onClick={() => open({ type: "detail", id: a.id })}
+                >
+                  <span>
+                    <strong>{a.company}</strong>
+                    <small>{a.role}</small>
+                  </span>
+                  <span>
+                    {a.followUpOn}
+                    <small>
+                      {a.followUpOn! < today
+                        ? "Overdue"
+                        : a.followUpOn === today
+                          ? "Due today"
+                          : "Upcoming"}
+                    </small>
+                  </span>
+                </button>
+              )}
+            </ScrollHistory>
+          )}
+          {!loading && !error && !followUps.length && (
+            <p className="job-muted">No follow-ups scheduled.</p>
+          )}
+        </Panel>
+        <JobSheetsConnection onSynced={reload} />
+      </div>
       <Dialog
         open={!!modal}
         onClose={close}

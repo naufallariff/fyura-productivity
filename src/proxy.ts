@@ -7,20 +7,24 @@ function sentryOrigin(): string | undefined {
   return url?.protocol === "https:" ? url.origin : undefined;
 }
 
-function contentSecurityPolicy(nonce: string): string {
+function contentSecurityPolicy(nonce: string, allowEmailMedia: boolean): string {
   const isDev = process.env.NODE_ENV === "development";
   const sentry = sentryOrigin();
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     "script-src-attr 'none'",
-    `style-src 'self' ${isDev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
+    `style-src 'self' ${isDev || allowEmailMedia ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     // Calendar geometry and drag previews use React style attributes.
     "style-src-attr 'unsafe-inline'",
     `connect-src 'self'${sentry ? ` ${sentry}` : ""}`,
-    "img-src 'self' data: https://lh3.googleusercontent.com",
+    allowEmailMedia
+      ? "img-src 'self' data: blob: https:"
+      : "img-src 'self' data: https://lh3.googleusercontent.com",
     "object-src 'none'",
     "base-uri 'none'",
+    "manifest-src 'self'",
+    "worker-src 'self'",
     "frame-ancestors 'none'",
     "form-action 'self' https://accounts.google.com",
   ].join("; ");
@@ -30,7 +34,8 @@ export function proxy(request: NextRequest) {
   // Always generated here, never trusted from the client, so logs cannot be spoofed.
   const requestId = crypto.randomUUID();
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const policy = contentSecurityPolicy(nonce);
+  const allowEmailMedia = request.nextUrl.pathname.startsWith("/email");
+  const policy = contentSecurityPolicy(nonce, allowEmailMedia);
 
   const headers = new Headers(request.headers);
   headers.set("x-request-id", requestId);

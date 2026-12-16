@@ -58,104 +58,146 @@ export function TaskEditor({
     .sort(byPosition);
   const index = siblings.findIndex((row) => row.id === task?.id);
   return (
-    <div className="project-task-detail">
-      <form
-        className="project-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void run(() =>
-            Promise.resolve(
-              onSave({
-                title: title.trim(),
-                description: description || null,
-                columnId: destination,
-                dueOn: dueOn || null,
-              }),
-            ),
-          );
-        }}
-      >
-        <Field label="Task name" htmlFor="task-title">
-          <Input
-            id="task-title"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            required
-            maxLength={200}
-            autoFocus
-            disabled={busy}
-          />
-        </Field>
-        <Field label="Description" htmlFor="task-description">
-          <textarea
-            className="field-input"
-            id="task-description"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            maxLength={20000}
-            rows={5}
-            disabled={busy}
-          />
-        </Field>
-        <div className="project-form-pair">
-          <Field label="Column" htmlFor="task-column">
-            <Select
-              id="task-column"
-              options={[...board.columns]
-                .sort(byPosition)
-                .map((column) => ({ value: column.id, label: column.title }))}
-              value={destination}
-              onValueChange={setDestination}
-              disabled={busy}
-            />
-          </Field>
-          <Field label="Due date" htmlFor="task-due">
+    <div className={`project-task-detail ${task ? "has-sidebar" : ""}`}>
+      <div className="project-task-main">
+        <form
+          id="task-edit-form"
+          className="project-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run(() =>
+              Promise.resolve(
+                onSave({
+                  title: title.trim(),
+                  description: description || null,
+                  columnId: destination,
+                  dueOn: dueOn || null,
+                }),
+              ),
+            );
+          }}
+        >
+          <Field label="Task name" htmlFor="task-title">
             <Input
-              id="task-due"
-              type="date"
-              value={dueOn}
-              onChange={(event) => setDueOn(event.target.value)}
+              id="task-title"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              required
+              maxLength={200}
+              autoFocus
               disabled={busy}
             />
           </Field>
-        </div>
-        <footer className="project-actions">
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={busy || !title.trim()}>
-            {busy ? "Saving…" : "Save task"}
-          </Button>
-        </footer>
-      </form>
-      {task && (
-        <>
-          {!current?.archivedAt && (
-            <div className="project-actions" aria-label="Task order">
-              <Button
-                variant="secondary"
-                disabled={busy || index <= 0}
-                onClick={() => void run(() => onMove(current!.columnId, siblings[index - 1]!.id))}
-              >
-                Move up
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={busy || index < 0 || index >= siblings.length - 1}
-                onClick={() =>
-                  void run(() => onMove(current!.columnId, siblings[index + 2]?.id ?? null))
-                }
-              >
-                Move down
-              </Button>
+          <Field label="Description" htmlFor="task-description">
+            <textarea
+              className="field-input"
+              id="task-description"
+              value={description}
+              placeholder="Add a more detailed description..."
+              onChange={(event) => setDescription(event.target.value)}
+              maxLength={20000}
+              rows={5}
+              disabled={busy}
+            />
+          </Field>
+          {!task && (
+            <div className="project-form-pair">
+              <Field label="Column" htmlFor="task-column">
+                <Select
+                  id="task-column"
+                  options={[...board.columns]
+                    .sort(byPosition)
+                    .map((column) => ({ value: column.id, label: column.title }))}
+                  value={destination}
+                  onValueChange={setDestination}
+                  disabled={busy}
+                />
+              </Field>
+              <Field label="Due date (YYYY-MM-DD)" htmlFor="task-due">
+                <Input
+                  id="task-due"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="\d{4}-\d{2}-\d{2}"
+                  placeholder="YYYY-MM-DD"
+                  value={dueOn}
+                  onChange={(event) => setDueOn(event.target.value)}
+                  disabled={busy}
+                />
+              </Field>
             </div>
           )}
+          <footer className="project-actions">
+            <Button variant="secondary" onClick={onClose} disabled={busy}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={busy || !title.trim()}>
+              {busy ? "Saving…" : "Save task"}
+            </Button>
+          </footer>
+        </form>
+        {task && (
           <TaskChecklist
             task={task}
             items={board.checklist.filter((item) => item.taskId === task.id).sort(byPosition)}
             busy={busy}
             enqueueOptimistic={enqueueOptimistic}
           />
+        )}
+        {!task && <p className="field-hint">Save the task first to add a checklist and labels.</p>}
+        {error && (
+          <p role="alert" className="field-error">
+            {error}
+          </p>
+        )}
+      </div>
+      {task && (
+        <aside className="project-task-side" aria-label="Card details and actions">
+          <div className="project-task-side-group">
+            <Field label="List" htmlFor="task-column">
+              <Select
+                id="task-column"
+                options={[...board.columns]
+                  .sort(byPosition)
+                  .map((column) => ({ value: column.id, label: column.title }))}
+                value={destination}
+                onValueChange={setDestination}
+                disabled={busy}
+              />
+            </Field>
+            <Field label="Due date (YYYY-MM-DD)" htmlFor="task-due-side">
+              <Input
+                id="task-due-side"
+                type="text"
+                inputMode="numeric"
+                pattern="\d{4}-\d{2}-\d{2}"
+                placeholder="YYYY-MM-DD"
+                value={dueOn}
+                onChange={(event) => setDueOn(event.target.value)}
+                disabled={busy}
+              />
+            </Field>
+            {!current?.archivedAt && (
+              <div className="project-actions" aria-label="Task order">
+                <Button
+                  variant="secondary"
+                  disabled={busy || index <= 0}
+                  onClick={() => void run(() => onMove(current!.columnId, siblings[index - 1]!.id))}
+                >
+                  Move up
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={busy || index < 0 || index >= siblings.length - 1}
+                  onClick={() =>
+                    void run(() => onMove(current!.columnId, siblings[index + 2]?.id ?? null))
+                  }
+                >
+                  Move down
+                </Button>
+              </div>
+            )}
+          </div>
           <TaskLabels
             task={task}
             labels={board.labels}
@@ -220,13 +262,7 @@ export function TaskEditor({
               </Button>
             )}
           </div>
-        </>
-      )}
-      {!task && <p className="field-hint">Save the task first to add a checklist and labels.</p>}
-      {error && (
-        <p role="alert" className="field-error">
-          {error}
-        </p>
+        </aside>
       )}
     </div>
   );

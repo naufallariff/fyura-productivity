@@ -10,9 +10,10 @@ import { MobileHomeLauncher } from "@/components/shell/mobile-home-launcher";
 import { launcherGroups, mobileBottomPages } from "@/components/shell/navigation";
 
 describe("Mobile navigation & launcher hub", () => {
-  it("renders exactly 4 labeled bottom tabs and marks nested finance routes active", () => {
+  it("renders exactly 5 labeled bottom tabs with Home in the center and marks nested finance routes active", () => {
     const html = renderToStaticMarkup(<MobileBottomBar />);
-    expect(mobileBottomPages).toHaveLength(4);
+    expect(mobileBottomPages).toHaveLength(5);
+    expect(mobileBottomPages[2]?.href).toBe("/home");
     for (const item of mobileBottomPages) {
       expect(html).toContain(`href="${item.href}"`);
       expect(html).toContain(item.label);

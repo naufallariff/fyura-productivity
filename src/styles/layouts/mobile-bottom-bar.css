@@ -10,10 +10,10 @@
     bottom: max(8px, env(safe-area-inset-bottom));
     z-index: 45;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-    padding: 4px;
-    border-radius: 20px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 4px 6px;
+    border-radius: 22px;
     background: var(--menu-bg);
     box-shadow: var(--shadow-overlay);
     border: 1px solid var(--border);
@@ -26,7 +26,7 @@
     justify-content: center;
     gap: 4px;
     min-height: 48px;
-    padding: 4px 8px;
+    padding: 4px 4px;
     border-radius: 16px;
     color: var(--muted);
     text-decoration: none;
@@ -34,6 +34,27 @@
       background var(--motion-state) var(--ease),
       color var(--motion-state) var(--ease),
       transform var(--motion-feedback) ease-out;
+  }
+
+  .mobile-bottom-tab.is-home {
+    position: relative;
+    transform: translateY(-6px);
+  }
+
+  .mobile-bottom-tab.is-home .mobile-bottom-tab__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  .mobile-bottom-tab.is-home.is-active .mobile-bottom-tab__icon {
+    background: var(--lime);
+    border-color: transparent;
+    color: var(--accent-ink);
   }
 
   .mobile-bottom-tab:active {
