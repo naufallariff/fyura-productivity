@@ -11,7 +11,7 @@ function LauncherTile({ item, compact = false }: { item: NavItem; compact?: bool
     <Link
       href={item.href}
       className={`launcher-tile ${compact ? "launcher-tile--compact" : ""}`}
-      data-tone={item.tone ?? "aqua"}
+      data-accent={item.tone ?? "aqua"}
     >
       <span className="launcher-tile__icon" aria-hidden="true">
         <Icon size={compact ? 20 : 20} strokeWidth={1.9} />

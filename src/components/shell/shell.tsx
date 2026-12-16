@@ -231,7 +231,7 @@ export function WorkspaceShell({
           <Link
             href="/home"
             onClick={() => setMobile(false)}
-            className={`nav-link ${path === "/home" ? "is-active" : ""}`}
+            className={`nav-link nav-link--mobile-only ${path === "/home" ? "is-active" : ""}`}
             aria-current={path === "/home" ? "page" : undefined}
             title={compact ? "Home" : undefined}
           >

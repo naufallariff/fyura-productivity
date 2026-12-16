@@ -110,6 +110,9 @@
 .nav-link:active {
   transform: scale(0.98);
 }
+.nav-link--mobile-only {
+  display: none;
+}
 .nav-link.is-active,
 .account-dock.is-active {
   background: var(--accent-soft);

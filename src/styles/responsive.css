@@ -159,6 +159,9 @@
   .mobile-navigation .nav-link {
     justify-content: flex-start;
   }
+  .mobile-navigation .nav-link--mobile-only {
+    display: flex;
+  }
   .mobile-navigation .account-dock {
     justify-content: flex-start;
   }
