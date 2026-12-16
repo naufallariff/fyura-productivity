@@ -22,7 +22,7 @@ import { StatusManager } from "./status-manager";
 import { useJobWorkspace, type JobsBootstrapPayload } from "./use-job-workspace";
 import { ApplicationCollection } from "./application-collection";
 import { JobSheetsConnection } from "./sheets-connection";
-import "./jobs.css";
+import "@/styles/modules/jobs.css";
 type Modal =
   { type: "create" } | { type: "statuses" } | { type: "detail" | "edit"; id: string } | null;
 export function JobView({

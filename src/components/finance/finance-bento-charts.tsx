@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import "./cashflow-trend.css";
+import "@/styles/modules/cashflow-trend.css";
 import type { MonthlyCashflowPoint } from "@/shared/finance/analytics";
 
 export interface DonutSlice {

@@ -31,7 +31,7 @@ import {
 import { localDate, minuteClock } from "@/shared/daily-tracker/model";
 import { KIND_LABELS, PrivateEntryForm } from "./private-entry-form";
 import { HabitTimeline } from "./habit-timeline";
-import "./private-room.css";
+import "@/styles/modules/private-room.css";
 
 const Brain3D = dynamic(() => import("./brain-3d").then((m) => m.Brain3D), {
   ssr: false,

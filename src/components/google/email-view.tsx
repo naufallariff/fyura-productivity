@@ -31,7 +31,7 @@ import {
   sendGmailClient,
 } from "@/client/google-workspace";
 import type { DecodedGmailMessage, GmailCategory } from "@/shared/google/gmail";
-import "./email.css";
+import "@/styles/modules/email.css";
 
 const CATEGORY_TABS: { key: GmailCategory; label: string }[] = [
   { key: "primary", label: "Primary" },

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { mobileBottomPages } from "./navigation";
-import "./mobile-bottom-bar.css";
+import "@/styles/layouts/mobile-bottom-bar.css";
 
 function isTabActive(pathname: string, href: string) {
   if (href === "/finance") return pathname === "/finance" || pathname.startsWith("/finance/");

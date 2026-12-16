@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
-import "./scroll-history.css";
+import "@/styles/ui/scroll-history.css";
 
 const BATCH = 5;
 

@@ -10,7 +10,7 @@ import {
   CloudSun,
   Sun,
 } from "lucide-react";
-import "./module-ambient-bar.css";
+import "@/styles/ui/module-ambient-bar.css";
 
 interface WeatherSummary {
   available: boolean;

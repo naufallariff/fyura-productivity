@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { launcherGroups, quickLauncherPages, type NavItem } from "./navigation";
-import "./mobile-home-launcher.css";
+import "@/styles/layouts/mobile-home-launcher.css";
 
 function LauncherTile({ item, compact = false }: { item: NavItem; compact?: boolean }) {
   const Icon = item.icon;

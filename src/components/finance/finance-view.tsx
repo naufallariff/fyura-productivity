@@ -33,7 +33,7 @@ import {
   formatIdrFull,
 } from "./finance-bento-charts";
 import { FinanceLedgerTable } from "./finance-ledger-table";
-import "./finance.css";
+import "@/styles/modules/finance.css";
 
 type FinanceModuleTab = "overview" | "portfolio" | "cashflow" | "explorer";
 

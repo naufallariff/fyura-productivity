@@ -34,7 +34,7 @@ import { BlockEditor, type BlockInput } from "./block-editor";
 import { CategoryEditor, type CategoryInput } from "./category-editor";
 import { MiniCalendar } from "./mini-calendar";
 import { LocalWidgets } from "./local-widgets";
-import "./daily.css";
+import "@/styles/modules/daily.css";
 
 const EMPTY_BLOCKS: TimeBlock[] = [];
 

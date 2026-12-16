@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Panel } from "@/components/ui/panel";
 import { ReportBars } from "@/components/ui/report-bars";
-import "./report-layout-preview.css";
+import "@/styles/ui/report-layout-preview.css";
 
 const RESULTS = [
   { label: "Inflow", value: 72 },

@@ -41,7 +41,7 @@ import {
 import { buildWidgetReport } from "@/shared/dashboard/report-data";
 import { WidgetCard } from "./widget-card";
 import { WidgetDrawer } from "./widget-drawer";
-import "./dashboard.css";
+import "@/styles/modules/dashboard.css";
 
 type Placement = Pick<DashboardWidget, "gridX" | "gridY" | "width" | "height">;
 type Drag = {

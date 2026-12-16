@@ -21,7 +21,7 @@ import { useProjectWorkspace, type ProjectsBootstrapPayload } from "./use-projec
 import { ProjectBoard } from "./board";
 import { ProjectEditor, ColumnEditor } from "./entity-editors";
 import { TaskEditor, type TaskInput } from "./task-editor";
-import "./project.css";
+import "@/styles/modules/project.css";
 
 type Editor =
   | { type: "project"; project?: Project }

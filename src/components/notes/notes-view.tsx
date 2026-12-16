@@ -37,7 +37,7 @@ import {
   type NotesBootstrapPayload,
 } from "@/client/notes";
 import { filterAndSortNotes, summarizeNotesByCategory, type NoteItem } from "@/shared/notes/model";
-import "./notes.css";
+import "@/styles/modules/notes.css";
 
 const CATEGORY_COLORS = ["#06d6c6", "#b7f34d", "#7c5cff", "#ec4899", "#f59e0b", "#38bdf8"];
 

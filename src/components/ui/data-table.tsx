@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { ArrowDownAZ, ArrowUpZA, Check, ListFilter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import "./data-table.css";
+import "@/styles/ui/data-table.css";
 
 export interface DataTableColumn<T> {
   key: string;

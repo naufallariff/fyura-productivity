@@ -32,7 +32,7 @@ import {
   type CalendarEventItem,
 } from "@/shared/google/calendar";
 import { localDate } from "@/shared/daily-tracker/model";
-import "./calendar.css";
+import "@/styles/modules/calendar.css";
 
 type CalendarViewMode = "day" | "week" | "month" | "schedule";
 
