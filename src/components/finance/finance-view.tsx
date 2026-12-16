@@ -527,26 +527,68 @@ export function FinanceView({
               <Panel
                 tone="neutral"
                 title="Wallets & Savings Balances"
-                subtitle="Calculated from All Records. Click any wallet to filter."
+                subtitle="Separated by liquidity. Click any wallet to filter."
                 className="bento-span-12"
               >
-                <div className="finance-wallet-list">
-                  {analytics.wallets.map((w) => (
-                    <button
-                      key={w.name}
-                      type="button"
-                      className={`finance-wallet-row ${walletFilter === w.name ? "is-active" : ""}`}
-                      onClick={() => setWalletFilter((curr) => (curr === w.name ? "all" : w.name))}
-                    >
-                      <div className="finance-wallet-name">
-                        <span>{w.name}</span>
-                        <small>
-                          {w.kind.toUpperCase()} · {w.txCount} tx
-                        </small>
-                      </div>
-                      <span className="finance-wallet-bal">{formatIdrFull(w.balance)}</span>
-                    </button>
-                  ))}
+                <div className="finance-wallet-groups">
+                  {[
+                    {
+                      key: "liquid",
+                      label: "Liquid · Cash & E-money",
+                      accent: "aqua",
+                      items: analytics.wallets.filter(
+                        (w) => w.kind === "operational" || w.kind === "emoney",
+                      ),
+                    },
+                    {
+                      key: "static",
+                      label: "Static · Savings & Assets",
+                      accent: "lime",
+                      items: analytics.wallets.filter((w) => w.kind === "savings"),
+                    },
+                    {
+                      key: "debt",
+                      label: "Liabilities & Receivables",
+                      accent: "pink",
+                      items: analytics.wallets.filter((w) => w.kind === "debt"),
+                    },
+                  ]
+                    .filter((group) => group.items.length > 0)
+                    .map((group) => {
+                      const subtotal = group.items.reduce((sum, w) => sum + w.balance, 0);
+                      return (
+                        <div
+                          key={group.key}
+                          className="finance-wallet-group"
+                          data-accent={group.accent}
+                        >
+                          <div className="finance-wallet-group-head">
+                            <span>{group.label}</span>
+                            <strong>{formatIdrFull(subtotal)}</strong>
+                          </div>
+                          <div className="finance-wallet-list">
+                            {group.items.map((w) => (
+                              <button
+                                key={w.name}
+                                type="button"
+                                className={`finance-wallet-row ${walletFilter === w.name ? "is-active" : ""}`}
+                                onClick={() =>
+                                  setWalletFilter((curr) => (curr === w.name ? "all" : w.name))
+                                }
+                              >
+                                <div className="finance-wallet-name">
+                                  <span>{w.name}</span>
+                                  <small>{w.txCount} tx</small>
+                                </div>
+                                <span className="finance-wallet-bal">
+                                  {formatIdrFull(w.balance)}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
                 </div>
               </Panel>
             </div>

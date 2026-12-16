@@ -176,6 +176,45 @@
 }
 
 /* Wallets list */
+.finance-wallet-groups {
+  display: grid;
+  gap: var(--space-4);
+}
+.finance-wallet-group {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--surface-soft) 55%, transparent);
+  border-inline-start: 3px solid var(--wallet-accent, var(--aqua));
+}
+.finance-wallet-group[data-accent="aqua"] {
+  --wallet-accent: var(--aqua);
+}
+.finance-wallet-group[data-accent="lime"] {
+  --wallet-accent: var(--lime);
+}
+.finance-wallet-group[data-accent="pink"] {
+  --wallet-accent: var(--pink);
+}
+.finance-wallet-group-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 0.78rem;
+}
+.finance-wallet-group-head span {
+  font-weight: 650;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.finance-wallet-group-head strong {
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 .finance-wallet-list {
   display: grid;
   gap: 8px;
