@@ -1,9 +1,8 @@
 "use client";
 import { ScrollHistory } from "@/components/ui/scroll-history";
 import { useEffect, useRef, useState } from "react";
-import { BriefcaseBusiness, Plus, RefreshCw, Search } from "lucide-react";
+import { Plus, RefreshCw, Search } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Button, IconButton } from "@/components/ui/button";
 import { Field, Input, Select, Switch } from "@/components/ui/field";
@@ -127,25 +126,7 @@ export function JobView({
   }
   return (
     <div className="job-workspace">
-      <PageHeading title="Job tracker" description="Track applications, stages, and follow-ups." />
-      <Panel tone="ink" className="job-intro">
-        <HeroOrbits variant="job" />
-        <div>
-          <span className="job-eyebrow">CAREER PIPELINE</span>
-          <h2>
-            Keep the possibility.
-            <br />
-            Remember the conversation.
-          </h2>
-          <p>
-            A relaxed, flexible record for your applications, stages, and follow-up dates—with full
-            timeline history preserved.
-          </p>
-        </div>
-        <span className="job-intro-icon">
-          <BriefcaseBusiness size={40} aria-hidden="true" />
-        </span>
-      </Panel>
+      <PageHeading title="Job tracker" description="Applications, stages, and follow-ups." />
       <ModuleAmbientBar caption="Your stages, your pace." />
 
       <div className="job-hero-actions">

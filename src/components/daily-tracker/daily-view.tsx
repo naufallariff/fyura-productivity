@@ -12,7 +12,6 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
@@ -249,25 +248,10 @@ export function DailyView({
   return (
     <section className="daily-workspace" aria-label="Daily tracker">
       <PageHeading
-        eyebrow="A LITTLE TIME, WELL SPENT"
+        eyebrow="Productivity"
         title="Daily tracker"
-        description="Make room for your day. See where your time really goes."
+        description="Real time blocks only, no double-counting."
       />
-      <Panel tone="ink" className="daily-intro">
-        <HeroOrbits variant="daily" />
-        <div>
-          <span className="eyebrow">PRESENT FOCUS</span>
-          <h2>
-            Every hour leaves a mark.
-            <br />
-            Honor what actually happened.
-          </h2>
-          <p>Capture real blocks of time without noise or double-counting.</p>
-        </div>
-        <span className="daily-intro-icon" aria-hidden="true">
-          <Clock3 size={34} />
-        </span>
-      </Panel>
       <ModuleAmbientBar caption="Honor what actually happened." timezone={timezone} />
 
       <div className="daily-toolbar">

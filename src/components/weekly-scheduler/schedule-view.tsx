@@ -5,7 +5,6 @@ import { Plus } from "lucide-react";
 import { requestJson } from "@/client/http";
 import { getWeeklyBootstrap, type WeeklyBootstrapPayload } from "@/client/weekly-scheduler";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Button } from "@/components/ui/button";
 import { Dialog, type DialogOrigin } from "@/components/ui/dialog";
@@ -83,31 +82,38 @@ export function ScheduleView({
       "weekly-scheduler",
       "bootstrap",
     ]);
-    queryClient.setQueryData<WeeklyBootstrapPayload>(["weekly-scheduler", "bootstrap"], (current) =>
-      current
-        ? {
-            ...current,
-            entries: id
-              ? current.entries.map((item) => (item.id === id ? optimistic : item))
-              : [...current.entries, optimistic],
-          }
-        : current,
+    queryClient.setQueryData<WeeklyBootstrapPayload>(
+      ["weekly-scheduler", "bootstrap"],
+      (current) =>
+        current
+          ? {
+              ...current,
+              entries: id
+                ? current.entries.map((item) => (item.id === id ? optimistic : item))
+                : [...current.entries, optimistic],
+            }
+          : current,
     );
     setEditor(null);
     setBusy(true);
     setMessage("Saving schedule entry…");
     try {
-      const saved = await requestJson<ScheduleEntry>(`/api/v1/weekly-schedule${id ? `/${id}` : ""}`, {
-        method: id ? "PATCH" : "POST",
-        body: JSON.stringify(input),
-      });
-      queryClient.setQueryData<WeeklyBootstrapPayload>(["weekly-scheduler", "bootstrap"], (current) =>
-        current
-          ? {
-              ...current,
-              entries: current.entries.map((item) => (item.id === tempId ? saved : item)),
-            }
-          : current,
+      const saved = await requestJson<ScheduleEntry>(
+        `/api/v1/weekly-schedule${id ? `/${id}` : ""}`,
+        {
+          method: id ? "PATCH" : "POST",
+          body: JSON.stringify(input),
+        },
+      );
+      queryClient.setQueryData<WeeklyBootstrapPayload>(
+        ["weekly-scheduler", "bootstrap"],
+        (current) =>
+          current
+            ? {
+                ...current,
+                entries: current.entries.map((item) => (item.id === tempId ? saved : item)),
+              }
+            : current,
       );
       void queryClient.invalidateQueries({ queryKey: ["daily-tracker"] });
       setMessage("Schedule updated.");
@@ -137,10 +143,12 @@ export function ScheduleView({
       "weekly-scheduler",
       "bootstrap",
     ]);
-    queryClient.setQueryData<WeeklyBootstrapPayload>(["weekly-scheduler", "bootstrap"], (current) =>
-      current
-        ? { ...current, entries: current.entries.filter((item) => item.id !== targetId) }
-        : current,
+    queryClient.setQueryData<WeeklyBootstrapPayload>(
+      ["weekly-scheduler", "bootstrap"],
+      (current) =>
+        current
+          ? { ...current, entries: current.entries.filter((item) => item.id !== targetId) }
+          : current,
     );
     setDeleting(null);
     setBusy(true);
@@ -165,28 +173,10 @@ export function ScheduleView({
       aria-label={preview ? "Weekly schedule reference preview" : "Weekly scheduler"}
     >
       <PageHeading
-        eyebrow={preview ? "REFERENCE PREVIEW" : "YOUR WEEK, YOUR RHYTHM"}
+        eyebrow={preview ? "Reference preview" : "Productivity"}
         title="Weekly scheduler"
-        description="Make space for what matters. One week, a rhythm of your own."
+        description={`${entries.length} entries · ${new Set(entries.map((item) => item.weekday)).size}/7 days active`}
       />
-      <Panel tone="ink" className="weekly-intro">
-        <HeroOrbits variant="weekly" />
-        <div>
-          <span className="eyebrow">WEEKLY RHYTHM</span>
-          <h2>
-            Shape the week
-            <br />
-            before it shapes you.
-          </h2>
-          <p>Seven open notes for a steady baseline you can adjust anytime.</p>
-        </div>
-        <div className="weekly-intro-stats" aria-label="Weekly summary">
-          <span className="weekly-intro-pill">{entries.length} total entries</span>
-          <span className="weekly-intro-pill">
-            {new Set(entries.map((item) => item.weekday)).size}/7 days active
-          </span>
-        </div>
-      </Panel>
       <ModuleAmbientBar caption="One week. Plenty of possibilities." timezone={timezone} />
       {preview && (
         <p className="field-hint">
@@ -206,10 +196,7 @@ export function ScheduleView({
             </button>
           ))}
         </div>
-        <Button
-          disabled={loading || !!loadError}
-          onClick={() => setEditor({ weekday: day || 1 })}
-        >
+        <Button disabled={loading || !!loadError} onClick={() => setEditor({ weekday: day || 1 })}>
           <Plus size={17} aria-hidden="true" />
           Add entry
         </Button>
@@ -286,7 +273,7 @@ export function ScheduleView({
             overlaps={overlaps}
             onEdit={(entry) => setEditor({ entry, weekday: entry.weekday })}
             onRemove={(entry) => {
-                        setDeleting(entry);
+              setDeleting(entry);
             }}
           />
         </div>

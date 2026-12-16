@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { Columns3, Plus, Star, Settings2, RotateCw, List, LayoutGrid } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
@@ -150,9 +149,7 @@ export function ProjectView({
           return {
             ...current,
             tasks: current.tasks.map((row) =>
-              row.id === task.id
-                ? { ...row, ...input, ...(moved ? { position } : {}) }
-                : row,
+              row.id === task.id ? { ...row, ...input, ...(moved ? { position } : {}) } : row,
             ),
           };
         }
@@ -192,29 +189,10 @@ export function ProjectView({
   return (
     <div className="project-workspace">
       <PageHeading
-        eyebrow="A little momentum"
+        eyebrow="Productivity"
         title="Project tracker"
-        description="Keep work moving, one clear next step at a time."
+        description="Kanban progress, one clear next step at a time."
       />
-      <section className="project-intro panel" data-tone="ink">
-        <HeroOrbits variant="project" />
-        <div>
-          <span className="eyebrow">CREATIVE MOMENTUM</span>
-          <h2>
-            Big ideas.
-            <br />
-            One clear step at a time.
-          </h2>
-          <p>Turn ambition into visible progress, column by column.</p>
-        </div>
-        <span
-          className="project-intro-mark"
-          aria-hidden="true"
-          style={project ? { boxShadow: `inset 0 -8px 0 ${project.color}` } : undefined}
-        >
-          <Columns3 size={42} />
-        </span>
-      </section>
       <ModuleAmbientBar caption="One clear step at a time." />
 
       <div className="project-hero-actions">
