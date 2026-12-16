@@ -65,33 +65,34 @@
     font-size: 1.2rem;
   }
   .brand-wordmark > span {
-    font-size: 7px;
+    font-size: 8px;
   }
   .brand-symbol {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
   }
   .panel {
-    padding: 18px;
+    padding: 16px;
   }
   .page-heading h1 {
-    font-size: 1.7rem;
+    font-size: 1.65rem;
   }
   .navbar {
-    padding-left: 14px;
+    padding-left: 16px;
   }
   .typography-controls {
-    gap: 14px;
+    gap: 16px;
   }
   .scene-sample {
-    height: 75px;
+    height: 76px;
   }
 }
 @media (max-width: 820px) {
   .workspace,
   .workspace[data-sidebar="collapsed"] {
     display: block;
-    padding: 10px;
+    padding: 8px;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
   .sidebar {
     display: none;
@@ -100,16 +101,16 @@
     display: flex;
   }
   .navbar {
-    top: 10px;
-    min-height: 58px;
-    padding: 6px 8px;
+    top: max(8px, env(safe-area-inset-top));
+    min-height: 56px;
+    padding: 4px 8px;
   }
   .navbar-context nav > a,
   .navbar-context nav > svg {
     display: none;
   }
   .navbar-actions {
-    gap: 1px;
+    gap: 4px;
   }
   .navbar-search {
     padding: 0;
@@ -121,26 +122,26 @@
     min-width: 44px;
   }
   .workspace-content {
-    padding: 24px 2px;
+    padding: 16px 4px 24px;
   }
   .page-heading {
     align-items: flex-start;
   }
   .page-heading h1 {
-    font-size: 1.65rem;
+    font-size: 1.5rem;
   }
   .workspace-footnote {
-    padding-bottom: 10px;
+    padding-bottom: 12px;
   }
   .mobile-navigation[open] {
     display: flex;
     flex-direction: column;
     position: fixed;
-    inset: 10px auto 10px 10px;
+    inset: max(8px, env(safe-area-inset-top)) auto max(8px, env(safe-area-inset-bottom)) 8px;
     margin: 0;
     max-height: none;
-    height: calc(100dvh - 20px);
-    width: min(320px, calc(100vw - 40px));
+    height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    width: min(320px, calc(100vw - 32px));
     padding: 12px;
   }
   .mobile-navigation > .dialog-heading {
@@ -235,15 +236,15 @@
     display: none;
   }
   .panel-heading {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
   .panel {
-    padding: 20px;
-    border-radius: 22px;
+    padding: 16px;
+    border-radius: 20px;
   }
   .save-bar {
     position: sticky;
-    bottom: 8px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
     padding: 12px;
     background: var(--surface);
     border: 1px solid var(--border);

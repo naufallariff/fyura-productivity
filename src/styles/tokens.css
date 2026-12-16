@@ -31,15 +31,20 @@
   --ribbon-a: color-mix(in srgb, var(--aqua) 30%, transparent);
   --ribbon-b: color-mix(in srgb, var(--violet) 24%, transparent);
   --ribbon-c: color-mix(in srgb, var(--pink) 24%, transparent);
-  --radius-control: 14px;
-  --radius-panel: 24px;
+  --radius-control: 12px;
+  --radius-panel: 20px;
   --radius-shell: 28px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-14: 56px;
+  --space-16: 64px;
   --control: 44px;
   --gutter: 16px;
   --panel-padding: 24px;
@@ -48,7 +53,7 @@
   --motion-feedback: 120ms;
   --motion-state: 180ms;
   --motion-overlay: 240ms;
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
   --neutral-ink: #17191f;
   --neutral-muted: #50565f;
   --neutral-surface: rgba(251, 252, 255, 0.78);
@@ -125,7 +130,7 @@
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 [data-density="compact"] {
-  --panel-padding: 18px;
+  --panel-padding: 16px;
   --grid-gap: 12px;
 }
 [data-opaque="true"] {
