@@ -1,6 +1,14 @@
 # Fyura — Progres, Evaluasi & Rencana Lanjutan
 
-**Checkpoint:** 14 Desember 2026, auth agen lokal (branch `fix/ui-taste-and-charts`, HEAD `ceae89e`, belum commit/deploy).
+**Checkpoint:** 16 Desember 2026, perbaikan diagnostik & validasi tulis Job Sheets (PR #17 & PR #18 sudah merged di `origin/main` @ `448362d`).
+
+## Job Sheets write diagnostics & validasi grid (16 Desember 2026)
+
+- Diagnosa error live `Sheets write was not confirmed` pada `POST /values:batchUpdateByDataFilter`: verifikasi dokumentasi resmi Google Sheets API memastikan scope `https://www.googleapis.com/auth/spreadsheets` (sudah dipakai `jobSheets`) mencukupi untuk operasi tulis — scope `drive` tidak diperlukan.
+- **PR #17** (`5415f02`, merged `5257141`): [sheets-transport.ts](file:///C:/dev/apps/personal/fyura-productivity/src/server/modules/job-tracker/sheets-transport.ts) menampilkan kode HTTP dan allowlist enum `error.status` Google (mis. `HTTP 400 INVALID_ARGUMENT` / `HTTP 403 PERMISSION_DENIED`) tanpa membocorkan isi body response. Hasil live mengonfirmasi status `HTTP 400 INVALID_ARGUMENT` (bukan 401/403).
+- **PR #18** (`9d65ff9`, merged `448362d`): menambah validasi `gridProperties.columnCount` di `metadata()` (minimal: `Job Applications` 19, `Job Master Data` 3, `Job History` 8), menambah `majorDimension: "ROWS"` eksplisit pada `values:batchUpdateByDataFilter`, memetakan frasa 400 Google yang aman ke hint singkat (`grid limit exceeded`, `protected cell or range`, `data validation rejected`, `invalid request field`, `invalid range`, `values exceed matched range`), dan mencatat hanya metadata ter-redaksi di `console.error`.
+- **Bukti tes PR #18**: `node node_modules/vitest/vitest.mjs run tests/job-sheets-transport.test.ts tests/job-sheets-service.test.ts tests/job-sheets.test.ts tests/job-sheets-ui.test.tsx` → **4 file, 24 tes PASS**; `tsc --noEmit` PASS; `eslint` (2 file diubah) PASS; `lint-staged` PASS (dijalankan langsung karena `pnpm` tidak tersedia di `PATH` hook Husky).
+- **Catatan lokal**: skill `impeccable` (`pbakaus/impeccable` `4.13.16`, commit `637e3adaa1adc72a38bbb80c82e1f200f239ceec`, Apache-2.0) dipasang melalui alur staging/review/promote `shared-skills-workflow.md` ke `C:/dev/ai/skills/impeccable` (78 skill terdaftar saat `reconcile`).
 
 ## Bounded response reader: review follow-up (14 Desember 2026)
 
