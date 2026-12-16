@@ -881,20 +881,59 @@ export function FinanceView({
               <Panel
                 tone="neutral"
                 title="Top Spending Categories"
-                subtitle="Highest expense categories for the selected timeframe & wallet."
+                subtitle="Proportional share for the selected timeframe & wallet."
                 className="bento-span-6"
               >
                 {analytics.topCategories.length ? (
-                  <ReportBars
-                    label="Spending categories"
-                    previewLimit={6}
-                    format={formatIdrFull}
-                    rows={analytics.topCategories.map((category) => ({
-                      label: category.name,
-                      value: category.amount,
-                      color: "var(--aqua)",
-                    }))}
-                  />
+                  (() => {
+                    const topSix = analytics.topCategories.slice(0, 6);
+                    const total = topSix.reduce((sum, c) => sum + c.amount, 0) || 1;
+                    const palette = [
+                      "var(--aqua)",
+                      "var(--lime)",
+                      "var(--violet)",
+                      "var(--orange)",
+                      "var(--blue)",
+                      "var(--pink)",
+                    ];
+                    return (
+                      <div className="finance-share-viz">
+                        <div
+                          className="finance-share-strip"
+                          role="img"
+                          aria-label="Spending share strip"
+                        >
+                          {topSix.map((cat, idx) => (
+                            <span
+                              key={cat.name}
+                              style={{
+                                width: `${Math.max((cat.amount / total) * 100, 2)}%`,
+                                background: palette[idx % palette.length],
+                              }}
+                              title={`${cat.name}: ${formatIdrFull(cat.amount)}`}
+                            />
+                          ))}
+                        </div>
+                        <ul className="finance-share-list">
+                          {topSix.map((cat, idx) => {
+                            const pct = Math.round((cat.amount / total) * 100);
+                            return (
+                              <li key={cat.name}>
+                                <span className="finance-share-label">
+                                  <i style={{ background: palette[idx % palette.length] }} />
+                                  {cat.name}
+                                </span>
+                                <span className="finance-share-meta">
+                                  <small>{pct}%</small>
+                                  <strong>{formatIdrFull(cat.amount)}</strong>
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    );
+                  })()
                 ) : (
                   <p className="field-hint">No spending categories in selected slice.</p>
                 )}
@@ -903,7 +942,7 @@ export function FinanceView({
               <Panel
                 tone="neutral"
                 title="Top Merchants & Counterparties"
-                subtitle="Net inflow minus outflow for major counterparties."
+                subtitle="Diverging net inflow (+) vs outflow (−)."
                 className="bento-span-6"
               >
                 {analytics.topCounterparties.length ? (
@@ -928,15 +967,26 @@ export function FinanceView({
                 className="bento-span-12 finance-debt-summary"
               >
                 {analytics.ifrs.debtCounterparties.length ? (
-                  <ReportBars
-                    label="Open balances by counterparty"
-                    previewLimit={6}
-                    format={formatIdrFull}
-                    rows={analytics.ifrs.debtCounterparties.map(({ counterparty, netBalance }) => ({
-                      label: counterparty,
-                      value: netBalance,
-                    }))}
-                  />
+                  <div className="finance-debt-tiles">
+                    {analytics.ifrs.debtCounterparties
+                      .slice(0, 12)
+                      .map(({ counterparty, netBalance }) => {
+                        const isReceivable = netBalance >= 0;
+                        return (
+                          <div
+                            key={counterparty}
+                            className="finance-debt-tile"
+                            data-direction={isReceivable ? "in" : "out"}
+                          >
+                            <div className="finance-debt-tile-head">
+                              <span>{counterparty}</span>
+                              <small>{isReceivable ? "Owed to you" : "You owe"}</small>
+                            </div>
+                            <strong>{formatIdrFull(netBalance)}</strong>
+                          </div>
+                        );
+                      })}
+                  </div>
                 ) : (
                   <p className="field-hint">No open counterparty balances.</p>
                 )}
