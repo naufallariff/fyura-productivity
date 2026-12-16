@@ -861,13 +861,42 @@ export function FinanceView({
               </Panel>
               <Panel
                 title="Period totals"
-                subtitle="Current filters"
+                subtitle="Net savings & inflow ratio"
                 className="bento-span-4 finance-chart-panel"
               >
-                <strong className="finance-report-primary">
-                  {formatIdrFull(analytics.summary.netSavings)}
-                </strong>
-                <small>Net savings</small>
+                <div className="finance-period-head">
+                  <div>
+                    <strong className="finance-report-primary">
+                      {formatIdrFull(analytics.summary.netSavings)}
+                    </strong>
+                    <small>
+                      Net savings ·{" "}
+                      {analytics.summary.totalInflow > 0
+                        ? `${Math.round((analytics.summary.netSavings / analytics.summary.totalInflow) * 100)}% saved`
+                        : "0% saved"}
+                    </small>
+                  </div>
+                </div>
+                <DonutChart
+                  slices={[
+                    {
+                      label: "Saved",
+                      value: Math.max(0, analytics.summary.netSavings),
+                      color: "var(--lime)",
+                    },
+                    {
+                      label: "Spent",
+                      value: Math.abs(analytics.summary.totalOutflow),
+                      color: "var(--pink)",
+                    },
+                  ]}
+                  centerLabel="Savings rate"
+                  centerValue={
+                    analytics.summary.totalInflow > 0
+                      ? `${Math.round((analytics.summary.netSavings / analytics.summary.totalInflow) * 100)}%`
+                      : "0%"
+                  }
+                />
                 <ReportBars
                   label="Cash flow totals"
                   format={formatIdrFull}
