@@ -878,18 +878,27 @@ export function FinanceView({
                   </div>
                 </div>
                 <DonutChart
-                  slices={[
-                    {
-                      label: "Saved",
-                      value: Math.max(0, analytics.summary.netSavings),
-                      color: "var(--lime)",
-                    },
-                    {
-                      label: "Spent",
-                      value: Math.abs(analytics.summary.totalOutflow),
-                      color: "var(--pink)",
-                    },
-                  ]}
+                  slices={(() => {
+                    const saved = Math.max(0, analytics.summary.netSavings);
+                    const spent = Math.abs(analytics.summary.totalOutflow);
+                    const denom = saved + spent || 1;
+                    return [
+                      {
+                        key: "saved",
+                        label: "Saved",
+                        value: saved,
+                        pct: (saved / denom) * 100,
+                        color: "var(--lime)",
+                      },
+                      {
+                        key: "spent",
+                        label: "Spent",
+                        value: spent,
+                        pct: (spent / denom) * 100,
+                        color: "var(--pink)",
+                      },
+                    ];
+                  })()}
                   centerLabel="Savings rate"
                   centerValue={
                     analytics.summary.totalInflow > 0
