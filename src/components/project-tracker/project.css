@@ -116,22 +116,38 @@
 }
 .project-board {
   display: flex;
-  gap: var(--grid-gap);
+  gap: var(--space-3);
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
   align-items: stretch;
-  padding: 4px 3px 20px;
-  min-height: 380px;
+  padding: var(--space-1) var(--space-1) var(--space-3);
+  min-height: clamp(420px, calc(100dvh - 300px), 860px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.project-board::-webkit-scrollbar {
+  height: 6px;
+}
+.project-board::-webkit-scrollbar-track {
+  background: transparent;
+}
+.project-board::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 99px;
+}
+.project-board::-webkit-scrollbar-button {
+  display: none;
 }
 .project-column {
-  flex: 1 0 270px;
-  min-width: 270px;
-  max-width: 420px;
-  padding: 16px;
+  flex: 1 0 220px;
+  min-width: 220px;
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-height: 380px;
+  gap: var(--space-3);
+  min-height: 100%;
+  scroll-snap-align: start;
 }
 .project-column > header {
   display: flex;
@@ -155,7 +171,7 @@
 }
 .project-column-cards {
   display: grid;
-  gap: 12px;
+  gap: var(--space-2);
   align-content: start;
   flex: 1;
 }
@@ -163,11 +179,20 @@
   background: var(--field-bg);
   color: var(--field-ink);
   box-shadow: var(--shadow-card);
-  border-radius: 18px;
-  padding: 16px;
+  border: 1px solid var(--rim);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
   position: relative;
   min-width: 0;
   cursor: grab;
+  transition:
+    transform var(--motion-feedback) ease-out,
+    border-color var(--motion-feedback) var(--ease);
+}
+@media (hover: hover) {
+  .project-card:hover {
+    border-color: color-mix(in srgb, var(--focus) 45%, var(--border));
+  }
 }
 .project-card.is-dragging {
   cursor: grabbing;
