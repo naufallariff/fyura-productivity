@@ -1,5 +1,12 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -21,6 +28,7 @@ import {
   LogOut,
   WifiOff,
   LayoutDashboard,
+  LayoutGrid,
 } from "lucide-react";
 import { Brand, BrandMark } from "@/components/brand/brand";
 import { Dialog } from "@/components/ui/dialog";
@@ -40,6 +48,7 @@ import {
   workspacePages,
   type ProfileSummary,
 } from "./navigation";
+import { MobileBottomBar } from "./mobile-bottom-bar";
 
 const SearchDialog = dynamic(() => import("./search-dialog"), { ssr: false });
 const subscribeOnline = (callback: () => void) => {
@@ -219,6 +228,16 @@ export function WorkspaceShell({
           className="sidebar-navigation"
           aria-label={isMobile ? "Mobile workspace" : "Workspace"}
         >
+          <Link
+            href="/home"
+            onClick={() => setMobile(false)}
+            className={`nav-link ${path === "/home" ? "is-active" : ""}`}
+            aria-current={path === "/home" ? "page" : undefined}
+            title={compact ? "Home" : undefined}
+          >
+            <LayoutGrid size={19} />
+            <span className="nav-label">Home</span>
+          </Link>
           <Link
             href="/dashboard"
             onClick={() => setMobile(false)}
@@ -533,6 +552,7 @@ export function WorkspaceShell({
       >
         {navContent(true)}
       </Dialog>
+      <MobileBottomBar />
       {search && <SearchDialog open onClose={() => setSearch(false)} />}
       <Dialog
         open={panel !== null}

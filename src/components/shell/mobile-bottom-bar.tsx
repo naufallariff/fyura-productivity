@@ -1,0 +1,36 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { mobileBottomPages } from "./navigation";
+import "./mobile-bottom-bar.css";
+
+function isTabActive(pathname: string, href: string) {
+  if (href === "/finance") return pathname === "/finance" || pathname.startsWith("/finance/");
+  return pathname === href;
+}
+
+export function MobileBottomBar() {
+  const pathname = usePathname();
+  return (
+    <nav className="mobile-bottom-bar glass" aria-label="Mobile quick navigation">
+      {mobileBottomPages.map((item) => {
+        const active = isTabActive(pathname, item.href);
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`mobile-bottom-tab ${active ? "is-active" : ""}`}
+            aria-current={active ? "page" : undefined}
+          >
+            <span className="mobile-bottom-tab__icon" aria-hidden="true">
+              <Icon size={20} strokeWidth={active ? 2.2 : 1.8} />
+            </span>
+            <span className="mobile-bottom-tab__label">{item.label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
