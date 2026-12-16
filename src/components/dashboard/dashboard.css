@@ -34,16 +34,17 @@
 }
 
 .dashboard-grid {
-  --widget-row-height: 128px;
+  --widget-row-height: 140px;
   position: relative;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-auto-rows: var(--widget-row-height);
+  grid-auto-rows: minmax(var(--widget-row-height), auto);
+  align-items: stretch;
   gap: var(--space-3);
 }
 @media (min-width: 1600px) {
   .dashboard-grid {
-    --widget-row-height: 120px;
+    --widget-row-height: 132px;
     gap: var(--space-3);
   }
 }
@@ -118,6 +119,12 @@
   align-items: flex-start;
   gap: var(--space-1);
   flex: none;
+  opacity: 0.42;
+  transition: opacity var(--motion-feedback) var(--ease);
+}
+.dashboard-widget:hover .dashboard-widget-actions,
+.dashboard-widget:focus-within .dashboard-widget-actions {
+  opacity: 1;
 }
 .dashboard-widget-actions > .icon-button {
   width: 32px;
@@ -134,8 +141,7 @@
   min-width: 0;
   min-height: 0;
   flex: 1 1 auto;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow: visible;
 }
 .dashboard-widget-footer {
   display: flex;
@@ -144,21 +150,26 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
   border-top: 1px solid var(--border);
-  padding-top: var(--space-1);
+  padding-top: var(--space-2);
 }
 .dashboard-widget-link,
 .dashboard-widget-footer > .button {
   display: inline-flex;
   gap: 4px;
   align-items: center;
-  min-height: 28px;
+  min-height: 24px;
   padding: 0;
-  font-size: 0.73rem;
-  font-weight: 650;
-  color: var(--ink);
+  font-size: 0.7rem;
+  font-weight: 560;
+  color: var(--muted);
+  transition: color var(--motion-feedback) var(--ease);
 }
-.dashboard-widget-link:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .dashboard-widget-link:hover,
+  .dashboard-widget-footer > .button:hover {
+    color: var(--ink);
+    text-decoration: none;
+  }
 }
 .widget-report-content {
   display: grid;
