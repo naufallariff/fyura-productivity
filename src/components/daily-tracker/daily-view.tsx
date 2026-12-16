@@ -467,10 +467,6 @@ export function DailyView({
             </div>
           )}
         </Panel>
-        <Panel title="Notes history">
-          <span className="soon-tag">Coming soon</span>
-          <p className="daily-hint">A place for reflections, when it is ready.</p>
-        </Panel>
       </div>
       <p className="sr-only" role="status">
         {message}
