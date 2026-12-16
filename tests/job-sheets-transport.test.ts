@@ -119,5 +119,26 @@ describe("Job Sheets transport", () => {
       );
       await expect(api.read()).rejects.not.toThrow(/private/);
     }
+    const denied = createJobSheetsTransport("synthetic", async () =>
+      Response.json(
+        { error: { status: "PERMISSION_DENIED", message: "private detail" } },
+        { status: 403 },
+      ),
+    );
+    await expect(
+      denied.write(
+        [
+          {
+            kind: "statuses",
+            id: "Applied",
+            values: { name: "Applied", outcome: "open", position: 1 },
+            row: 2,
+          },
+        ],
+        [],
+        [1, 1, 1],
+        [1000, 1000, 1000],
+      ),
+    ).rejects.toThrow(/HTTP 403 PERMISSION_DENIED/);
   });
 });

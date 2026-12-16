@@ -15,7 +15,17 @@ export function createJobSheetsTransport(token: string, fetcher: typeof fetch = 
       headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    if (!response.ok)
+    if (!response.ok) {
+      let statusLabel = `HTTP ${response.status}`;
+      try {
+        const errorBody = (await response.json()) as { error?: { status?: unknown } };
+        const code = errorBody?.error?.status;
+        if (typeof code === "string" && /^[A-Z_]{3,40}$/.test(code)) {
+          statusLabel = `HTTP ${response.status} ${code}`;
+        }
+      } catch {
+        // Ignore non-JSON or empty error bodies
+      }
       throw new DomainError(
         response.status === 401 || response.status === 403
           ? "UNAUTHORIZED"
@@ -23,9 +33,10 @@ export function createJobSheetsTransport(token: string, fetcher: typeof fetch = 
             ? "RATE_LIMITED"
             : "SERVICE_UNAVAILABLE",
         write
-          ? "Sheets write was not confirmed. Reconcile with Sync again before retrying any changes."
-          : "Could not read Job Sheets. Check Google access and try syncing later.",
+          ? `Sheets write was not confirmed (${statusLabel}). Reconcile with Sync again before retrying any changes.`
+          : `Could not read Job Sheets (${statusLabel}). Check Google access and try syncing later.`,
       );
+    }
     return response.json();
   }
   return {
