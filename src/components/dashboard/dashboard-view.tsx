@@ -335,19 +335,17 @@ export function DashboardView({
   const error = canvasError || (dashboard.isError ? "Could not load dashboard." : "");
   return (
     <div className="dashboard-workspace">
-      <PageHeading
-        eyebrow="Workspace"
-        title="Dashboard"
-        description="Build a canvas with your workspace reports."
-      />
       <div className="dashboard-canvas-toolbar">
         <div>
-          <h2>{isStarter ? "Default dashboard" : "Your canvas"}</h2>
-          <p>
-            {isStarter
-              ? "Save all reports to edit, move, or resize them."
-              : "Drag a handle to move. Use the edges to resize or open a widget's position controls."}
-          </p>
+          <PageHeading
+            eyebrow="Workspace"
+            title="Dashboard"
+            description={
+              isStarter
+                ? "Default reports preview. Save to edit or arrange."
+                : "Compact visual overview."
+            }
+          />
         </div>
         <div className="dashboard-hero-actions">
           <IconButton
