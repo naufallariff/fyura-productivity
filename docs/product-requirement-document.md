@@ -101,3 +101,9 @@ Migration 0014 is pending and AGENT_PAIRING_ENABLED defaults off. Local syntheti
 - **Private Room (`/private-room`):** Enter 4–12 char PIN -> review Brain Clarity, Streak, Effective Days, 7-day Slip-Free KPIs, 3D Brain, and Pattern/Trigger charts -> log `Clean Day`, `Resisted Urge`, or `Slip` in 2 taps -> press `Alt+B` or `Blur / Hide` anytime.
 - **Google Workspace (`/email`, `/calendar`):** Switch between Email and Calendar from the top-right workspace pill -> triage, read HTML/images, reply/forward in `/email` -> create/edit/drag events and check _Today's Focus_ in `/calendar`.
 - **PWA Lifecycle (`/settings`):** Install via browser prompt or _Install Fyura App_ in Settings -> receive automatic _App update ready · Reload_ toast when a new Service Worker is available -> uninstall via OS/browser app settings.
+
+## 7. Product Persona & Visual Tone
+
+- **Clean Hierarchy & Expressive Color:** 65-80% calm neutral/frosted glass surfaces paired with 20-35% coordinated spectrum accents (`--aqua`, `--blue`, `--violet`, `--pink`, `--orange`, `--lime`).
+- **Contrast & Surfaces:** Dark tones (`#3B5808`, `#C51B62`, `#09646B`, `#5232C9`, `#1746B5`, `#9E3E0B`, `#3F2A6E`) enforce crisp white (`#FFFFFF`) text. Small controls float with soft shadows; overlays/drawers use opaque frosted glass; floating navbar stays transparent.
+- **Plain English & Zero Slop:** All UI labels, descriptions, and code comments use simple, clear English (A2-B2 level), with zero em/en dashes and zero browser-default controls.
