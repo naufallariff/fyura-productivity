@@ -233,7 +233,10 @@ export function Timeline({
           >
             <Input
               id="job-next-follow"
-              type="date"
+              type="text"
+              inputMode="numeric"
+              pattern="\d{4}-\d{2}-\d{2}"
+              placeholder="YYYY-MM-DD"
               value={nextDate}
               onChange={(e) => setNextDate(e.target.value)}
               disabled={busy || review}

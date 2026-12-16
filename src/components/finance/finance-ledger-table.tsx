@@ -6,7 +6,6 @@ import { RotateCcw } from "lucide-react";
 import { getFinanceRecordsClient, type FinanceLedgerKey } from "@/client/finance";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
-import { Panel } from "@/components/ui/panel";
 import { formatIdrFull } from "./finance-bento-charts";
 
 interface ColumnSpec {
@@ -14,6 +13,7 @@ interface ColumnSpec {
   label: string;
   kind?: "text" | "idr" | "number";
 }
+
 export function financeColumnPriority(key: string): 1 | 2 | 3 {
   if (
     [
@@ -96,122 +96,120 @@ const LEDGER_TABS: { key: FinanceLedgerKey; label: string; columns: ColumnSpec[]
     label: "Crypto Assets",
     columns: [
       { key: "timestamp", label: "Timestamp" },
-      { key: "network", label: "Wallet" },
+      { key: "platform", label: "Platform" },
       { key: "action", label: "Action" },
-      { key: "ticker", label: "Asset" },
+      { key: "ticker", label: "Coin" },
       { key: "strategy", label: "Strategy" },
-      { key: "fiatCostBasis", label: "Fiat Value", kind: "idr" },
-      { key: "netUnits", label: "Units", kind: "number" },
-      { key: "entryPrice", label: "Price", kind: "idr" },
+      { key: "netTokenAmount", label: "Tokens", kind: "number" },
+      { key: "executionPriceIdr", label: "Price IDR", kind: "idr" },
+      { key: "netSettlement", label: "Settlement", kind: "idr" },
       { key: "notes", label: "Notes" },
     ],
   },
 ];
 
-const DEFAULT_BATCH_SIZE = 6;
-
 export function FinanceLedgerTable() {
   const [ledger, setLedger] = useState<FinanceLedgerKey>("allRecords");
-  const [sortBy, setSortBy] = useState<string>("");
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("date");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [filters, setFilters] = useState<Record<string, string>>({});
 
   const activeSpec = LEDGER_TABS.find((t) => t.key === ledger) ?? LEDGER_TABS[0]!;
 
   const recordsQuery = useInfiniteQuery({
-    queryKey: [
-      "finance",
-      "records",
-      "adaptive-v1",
-      ledger,
-      DEFAULT_BATCH_SIZE,
-      sortBy,
-      sortDir,
-      filters,
-    ],
+    queryKey: ["finance", "records", ledger, search, sortBy, sortDir, filters],
     initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) =>
-      getFinanceRecordsClient(
+    queryFn: ({ pageParam, signal }) => {
+      const mergedFilters: Record<string, string> = { ...filters };
+      if (search.trim()) mergedFilters.q = search.trim();
+      return getFinanceRecordsClient(
         {
           ledger,
           page: pageParam,
-          pageSize: DEFAULT_BATCH_SIZE,
-          sortBy: sortBy || undefined,
+          pageSize: 6,
+          sortBy,
           sortDir,
-          filters,
+          filters: Object.keys(mergedFilters).length ? mergedFilters : undefined,
         },
         signal,
-      ),
-    getNextPageParam: (lastPage, allPages) =>
-      allPages.length < lastPage.totalPages ? allPages.length + 1 : undefined,
+      );
+    },
+    getNextPageParam: (lastPage) =>
+      lastPage.page < lastPage.totalPages ? lastPage.page + 1 : undefined,
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
   });
 
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = recordsQuery;
-
-  const tableColumns: DataTableColumn<Record<string, unknown>>[] = activeSpec.columns.map(
-    (col) => ({
-      key: col.key,
-      label: col.label,
-      priority: financeColumnPriority(col.key),
-      kind: col.kind,
-      cellClassName: (row) => {
-        if (col.kind !== "idr") return undefined;
-        if (col.key !== "flow" && col.key !== "netSettlement") return undefined;
-        const raw = row[col.key];
-        const num = typeof raw === "number" ? raw : Number(raw ?? 0);
-        return num >= 0 ? "finance-flow-pos" : "finance-flow-neg";
-      },
-      render: (row) => {
-        const raw = row[col.key];
-        if (col.kind === "idr") {
-          const num = typeof raw === "number" ? raw : Number(raw ?? 0);
-          return formatIdrFull(num);
-        }
-        if (col.kind === "number") {
-          const num = typeof raw === "number" ? raw : Number(raw ?? 0);
-          return new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 }).format(num);
-        }
-        return String(raw ?? "-");
-      },
-    }),
-  );
-
-  function switchLedger(next: FinanceLedgerKey) {
-    setLedger(next);
-    setSortBy("");
-    setSortDir("desc");
-    setFilters({});
-  }
-
-  function updateColumnFilter(colKey: string, val: string) {
-    setFilters((curr) => ({ ...curr, [colKey]: val }));
-  }
-
-  function applySort(colKey: string, dir: "asc" | "desc") {
-    setSortBy(colKey);
-    setSortDir(dir);
-  }
-
-  const firstPage = recordsQuery.data?.pages[0];
   const rows = recordsQuery.data?.pages.flatMap((p) => p.rows) ?? [];
-  const facets = firstPage?.facets ?? {};
-  const totalItems = firstPage?.totalItems ?? 0;
+  const totalCount = recordsQuery.data?.pages[0]?.totalItems ?? 0;
+  const facets = recordsQuery.data?.pages[0]?.facets ?? {};
+  const filteredFlowSum = recordsQuery.data?.pages[0]?.totalFlow ?? 0;
+
+  const columns: DataTableColumn<Record<string, unknown>>[] = activeSpec.columns.map((col) => ({
+    key: col.key,
+    label: col.label,
+    kind: col.kind ?? "text",
+    priority: financeColumnPriority(col.key),
+    sortable: true,
+    filterable: true,
+    filterOptions: facets[col.key] ?? [],
+    render: (row) => {
+      const val = row[col.key];
+      if (col.kind === "idr" && typeof val === "number") {
+        const cls = val > 0 ? "fin-lime" : val < 0 ? "fin-rose" : "";
+        return <span className={`fin-num ${cls}`}>{formatIdrFull(val)}</span>;
+      }
+      if (col.kind === "number" && typeof val === "number") {
+        return (
+          <span className="fin-num">
+            {val.toLocaleString("id-ID", { maximumFractionDigits: 6 })}
+          </span>
+        );
+      }
+      return <span>{String(val ?? "-")}</span>;
+    },
+  }));
+
+  function switchLedger(nextKey: FinanceLedgerKey) {
+    setLedger(nextKey);
+    setFilters({});
+    setSortBy(nextKey === "allRecords" ? "date" : "timestamp");
+    setSortDir("desc");
+  }
 
   return (
-    <Panel
-      title="Multi-Ledger Explorer"
-      subtitle="Click any column header to sort A–Z or filter by checkboxes and numeric ranges."
-      className="finance-explorer-panel"
-    >
-      <div className="finance-explorer-top">
-        <div className="finance-ledger-tabs" role="tablist" aria-label="Finance ledgers">
+    <section className="fin-card fin-ledger-card" aria-label="Transactions">
+      <div className="fin-ledger-head">
+        <h2>Transactions</h2>
+
+        <div className="fin-ledger-search-wrap">
+          <input
+            type="search"
+            className="fin-search-input"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search transactions..."
+            aria-label="Search synced finance records"
+          />
+          {Object.keys(filters).length > 0 && (
+            <Button variant="ghost" onClick={() => setFilters({})}>
+              <RotateCcw size={14} aria-hidden="true" />
+              Reset
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="fin-ledger-tabs-row">
+        <div className="fin-subtabs" role="tablist" aria-label="Finance sub-ledgers">
           {LEDGER_TABS.map((tab) => (
             <button
               key={tab.key}
               type="button"
               role="tab"
               aria-selected={ledger === tab.key}
-              className={`finance-tab-btn ${ledger === tab.key ? "is-active" : ""}`}
+              className={ledger === tab.key ? "is-active" : ""}
               onClick={() => switchLedger(tab.key)}
             >
               {tab.label}
@@ -219,47 +217,50 @@ export function FinanceLedgerTable() {
           ))}
         </div>
 
-        <div className="finance-explorer-meta">
-          <span>
-            Showing {rows.length} of {totalItems} rows · Filtered net flow:{" "}
-            <strong>{formatIdrFull(firstPage?.totalFlow ?? 0)}</strong>
-          </span>
-          {(Object.values(filters).some((v) => v.trim()) || sortBy) && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setFilters({});
-                setSortBy("");
-                setSortDir("desc");
-              }}
-            >
-              <RotateCcw size={14} aria-hidden="true" />
-              Reset table
-            </Button>
-          )}
-        </div>
+        <span className="fin-muted fin-num">
+          Showing {rows.length} of {totalCount} rows · Net flow:{" "}
+          <strong className={filteredFlowSum >= 0 ? "fin-lime" : "fin-rose"}>
+            {formatIdrFull(filteredFlowSum)}
+          </strong>
+        </span>
       </div>
 
       <DataTable
+        columns={columns}
+        rows={rows}
+        getRowKey={(row) =>
+          String(
+            row.id ??
+              `${String(row.date ?? row.timestamp ?? "")}:${String(row.notes ?? row.counterparty ?? row.ticker ?? "")}`,
+          )
+        }
         ariaLabel={`${activeSpec.label} ledger table`}
-        tableClassName="finance-table finance-table--explorer"
-        columns={tableColumns}
-        rows={rows as Record<string, unknown>[]}
-        getRowKey={(row) => String(row.id ?? Math.random())}
-        getRowLabel={(row) => String(row.date ?? row.timestamp ?? row.id)}
-        batchSize={DEFAULT_BATCH_SIZE}
-        hasMore={Boolean(hasNextPage)}
-        loading={recordsQuery.isLoading}
-        loadingMore={isFetchingNextPage}
-        onLoadMore={() => void fetchNextPage()}
+        emptyMessage={
+          recordsQuery.isLoading
+            ? "Loading ledger records..."
+            : "No records match the current filters."
+        }
         sortBy={sortBy}
         sortDir={sortDir}
+        onSort={(col, dir) => {
+          setSortBy(col);
+          setSortDir(dir);
+        }}
         filters={filters}
-        facets={facets}
-        onSort={applySort}
-        onFilterChange={updateColumnFilter}
-        emptyMessage="No rows match your filters."
+        onFilterChange={(col, val) => {
+          setFilters((prev) => {
+            const next = { ...prev };
+            if (!val) delete next[col];
+            else next[col] = val;
+            return next;
+          });
+        }}
+        hasMore={recordsQuery.hasNextPage}
+        loadingMore={recordsQuery.isFetchingNextPage}
+        onLoadMore={() => {
+          void recordsQuery.fetchNextPage();
+        }}
       />
-    </Panel>
+    </section>
   );
 }

@@ -1,17 +1,26 @@
 ﻿"use client";
 
-import { ReportBars } from "@/components/ui/report-bars";
-import { ReportDetails } from "@/components/ui/report-details";
 import { DataTable } from "@/components/ui/data-table";
-import { DonutChart } from "./widget-charts";
+import {
+  DonutChart,
+  HabitDotMatrix,
+  MiniColumnPattern,
+  StackedProportionStrip,
+  WafflePattern,
+} from "./widget-charts";
 import { CashflowTrendChart, formatIdrFull } from "@/components/finance/finance-bento-charts";
-import { formatMinutes, type WidgetChart } from "@/shared/dashboard/model";
+import { formatMinutes, type WidgetChart, type WidgetKey } from "@/shared/dashboard/model";
 import type { WidgetReport, WidgetRow, WidgetUnit } from "@/shared/dashboard/report-data";
 
 function formatValue(value: number, unit: WidgetUnit): string {
   if (unit === "idr") return formatIdrFull(value);
   if (unit === "minutes") return formatMinutes(value);
   return unit === "percent" ? value + "%" : String(value);
+}
+
+function shortDateLabel(raw: string): string {
+  const match = raw.match(/(\d{2}-\d{2})/);
+  return match ? match[1]! : raw.slice(0, 6);
 }
 
 function ValuesTable({
@@ -61,10 +70,6 @@ function TrendLine({ rows, unit, scale }: { rows: WidgetRow[]; unit: WidgetUnit;
   const y = (value: number) => 112 - (100 * (value - low)) / (high - low);
   return (
     <div className="widget-line">
-      <div className="widget-line-scale" aria-hidden="true">
-        <span>{formatValue(high, unit)}</span>
-        <span>{formatValue(low, unit)}</span>
-      </div>
       <svg
         viewBox="0 0 320 124"
         preserveAspectRatio="none"
@@ -77,11 +82,7 @@ function TrendLine({ rows, unit, scale }: { rows: WidgetRow[]; unit: WidgetUnit;
           className="widget-line-path"
         />
         {rows.map((row, index) => (
-          <circle key={index} cx={x(index)} cy={y(row.value)} r="3.5">
-            <title>
-              {row.label}: {formatValue(row.value, unit)}
-            </title>
-          </circle>
+          <circle key={index} cx={x(index)} cy={y(row.value)} r="3.5" />
         ))}
       </svg>
       <div className="widget-line-labels">
@@ -93,11 +94,13 @@ function TrendLine({ rows, unit, scale }: { rows: WidgetRow[]; unit: WidgetUnit;
 }
 
 export function WidgetReportContent({
+  widgetKey,
   report,
   chart,
   label,
   rowLimit,
 }: {
+  widgetKey?: WidgetKey;
   report: WidgetReport;
   chart: WidgetChart;
   label: string;
@@ -106,59 +109,89 @@ export function WidgetReportContent({
   const unit = report.unit;
   const primary =
     report.primary.value === null
-      ? "—"
+      ? "-"
       : formatValue(report.primary.value, report.primary.unit ?? unit);
   const series = report.rows.map((row, i) => ({
     id: String(i),
     ...row,
+    label: widgetKey === "night-sleep" ? shortDateLabel(row.label) : row.label,
     color:
       row.color ??
       ["var(--aqua)", "var(--violet)", "var(--lime)", "var(--pink)", "var(--orange)"][i % 5]!,
   }));
-  const fullTable = (
-    <ReportDetails title={label + " data"} label="View values">
-      <ValuesTable rows={report.rows} unit={unit} label={label} />
-    </ReportDetails>
-  );
-  return (
-    <div className="widget-report-content">
-      {report.scope && <small className="dashboard-widget-subtitle">{report.scope}</small>}
-      {chart === "donut" ? (
+
+  if (chart === "donut") {
+    return (
+      <div className="widget-report-content widget-donut-row">
         <DonutChart
           centerLabel={report.primary.label}
           centerValue={primary}
           segments={series}
+          size={92}
+          strokeWidth={10}
           ariaLabel={label}
         />
-      ) : (
-        <div className="dashboard-primary-stat">
-          <span>{report.primary.label}</span>
-          <strong>{primary}</strong>
-        </div>
-      )}
-      {report.secondary && (
-        <dl className="widget-extra-metrics">
-          {report.secondary.map((item) => (
-            <div key={item.label}>
-              <dt>{item.label}</dt>
-              <dd>{formatValue(item.value, item.unit ?? unit)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+        {series.length > 0 ? (
+          <ul className="widget-legend">
+            {series.slice(0, Math.min(4, rowLimit)).map((row) => (
+              <li key={row.id}>
+                <span>
+                  <i style={{ backgroundColor: row.color }} aria-hidden="true" />
+                  {row.label}
+                </span>
+                <strong>{row.hint ?? formatValue(row.value, unit)}</strong>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="dashboard-widget-subtitle">No records.</p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="widget-report-content">
+      <div className="dashboard-primary-stat">
+        <strong>{primary}</strong>
+        <span>{report.primary.label}</span>
+      </div>
       {report.rows.length === 0 ? (
-        <p className="dashboard-widget-subtitle">No records for this scope.</p>
+        <p className="dashboard-widget-subtitle">No records.</p>
       ) : (
         <>
-          {chart === "bars" && (
-            <ReportBars
-              label={label}
-              rows={report.rows}
-              previewLimit={rowLimit}
-              scale={report.scale}
+          {chart === "bars" && widgetKey === "night-sleep" && (
+            <MiniColumnPattern
+              ariaLabel={label}
+              segments={series.slice(0, rowLimit)}
+              format={(value) => formatValue(value, unit)}
+              targetValue={480}
+            />
+          )}
+          {chart === "bars" && widgetKey === "job-pipeline" && (
+            <WafflePattern
+              ariaLabel={label}
+              segments={series.slice(0, rowLimit)}
               format={(value) => formatValue(value, unit)}
             />
           )}
+          {chart === "bars" && widgetKey === "daily-routine" && (
+            <HabitDotMatrix
+              ariaLabel={label}
+              segments={series.slice(0, rowLimit)}
+              format={(value) => formatValue(value, unit)}
+            />
+          )}
+          {chart === "bars" &&
+            widgetKey !== "night-sleep" &&
+            widgetKey !== "job-pipeline" &&
+            widgetKey !== "daily-routine" && (
+              <StackedProportionStrip
+                ariaLabel={label}
+                segments={series.slice(0, rowLimit)}
+                format={(value) => formatValue(value, unit)}
+              />
+            )}
           {chart === "table" && (
             <ValuesTable rows={report.rows.slice(0, rowLimit)} label={label} unit={unit} />
           )}
@@ -166,28 +199,6 @@ export function WidgetReportContent({
             <CashflowTrendChart points={report.months} maxPoints={report.months.length} />
           )}
           {chart === "line" && <TrendLine rows={report.rows} unit={unit} scale={report.scale} />}
-          {chart === "donut" && (
-            <ul className="widget-legend">
-              {series.slice(0, rowLimit).map((row) => (
-                <li key={row.id}>
-                  <span>
-                    <i style={{ backgroundColor: row.color }} aria-hidden="true" />
-                    {row.label}
-                  </span>
-                  <strong>
-                    {formatValue(row.value, unit)}
-                    {row.hint ? " · " + row.hint : ""}
-                  </strong>
-                </li>
-              ))}
-            </ul>
-          )}
-          {(chart === "line" ||
-            chart === "trend" ||
-            chart === "stat" ||
-            chart === "donut" ||
-            (chart === "table" && report.rows.length > rowLimit)) &&
-            fullTable}
         </>
       )}
     </div>

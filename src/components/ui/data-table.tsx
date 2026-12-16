@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { ArrowDownAZ, ArrowUpZA, Check, ListFilter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import "./data-table.css";
+import "@/styles/ui/data-table.css";
 
 export interface DataTableColumn<T> {
   key: string;
@@ -448,18 +448,6 @@ export function DataTable<T>({
       {showControls && (
         <div className="ui-table-controls">
           <span className="field-hint">{displayedRows.length} rows shown</span>
-          {columns.some((col) => col.filterable !== false) && (
-            <details className="ui-table-all-filters">
-              <summary>Filter columns</summary>
-              <div>
-                {columns
-                  .filter((col) => col.filterable !== false)
-                  .map((col) => (
-                    <div key={col.key}>{renderFilter(col)}</div>
-                  ))}
-              </div>
-            </details>
-          )}
           <div role="group" aria-label={`${ariaLabel} density`}>
             {["compact", "comfortable"].map((value) => (
               <button

@@ -1,9 +1,17 @@
 "use client";
-import { useEffect, useState } from "react";
-import { Columns3, Plus, Star, Settings2, RotateCw, List, LayoutGrid } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  Calendar,
+  Columns3,
+  Inbox,
+  Plus,
+  Star,
+  Settings2,
+  RotateCw,
+  List,
+  LayoutGrid,
+} from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
-import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -19,10 +27,51 @@ import {
   type ProjectTask,
 } from "@/shared/project-tracker/model";
 import { useProjectWorkspace, type ProjectsBootstrapPayload } from "./use-project-workspace";
-import { ProjectBoard } from "./board";
+import { ProjectWorkspaceStage, type InboxCardItem } from "./board";
 import { ProjectEditor, ColumnEditor } from "./entity-editors";
 import { TaskEditor, type TaskInput } from "./task-editor";
-import "./project.css";
+import "@/styles/modules/project.css";
+
+const EMPTY_INBOX: InboxCardItem[] = [];
+const inboxListeners = new Set<() => void>();
+const inboxCache = new Map<string, InboxCardItem[]>();
+const inboxRawCache = new Map<string, string>();
+
+function readInboxSnapshot(projectId: string): InboxCardItem[] {
+  if (!projectId || typeof window === "undefined") return EMPTY_INBOX;
+  try {
+    const raw = localStorage.getItem(`fyura-project-inbox:${projectId}`) ?? "";
+    if (inboxRawCache.get(projectId) === raw && inboxCache.has(projectId)) {
+      return inboxCache.get(projectId)!;
+    }
+    const parsed = raw ? (JSON.parse(raw) as InboxCardItem[]) : EMPTY_INBOX;
+    inboxRawCache.set(projectId, raw);
+    inboxCache.set(projectId, parsed);
+    return parsed;
+  } catch {
+    return EMPTY_INBOX;
+  }
+}
+
+function writeInboxSnapshot(projectId: string, next: InboxCardItem[]) {
+  if (!projectId || typeof window === "undefined") return;
+  try {
+    const raw = JSON.stringify(next);
+    localStorage.setItem(`fyura-project-inbox:${projectId}`, raw);
+    inboxRawCache.set(projectId, raw);
+    inboxCache.set(projectId, next);
+    for (const listener of inboxListeners) listener();
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function subscribeInbox(listener: () => void) {
+  inboxListeners.add(listener);
+  return () => {
+    inboxListeners.delete(listener);
+  };
+}
 
 type Editor =
   | { type: "project"; project?: Project }
@@ -51,7 +100,13 @@ export function ProjectView({
   } = workspace;
   const [editor, setEditor] = useState<Editor | null>(null);
   const [search, setSearch] = useState("");
-  const [mode, setMode] = useState<"board" | "list">("board");
+  const [mode, setMode] = useState<"board" | "list" | "upcoming">("board");
+  const [showInbox, setShowInbox] = useState(true);
+  const inboxItems = useSyncExternalStore(
+    subscribeInbox,
+    () => readInboxSnapshot(selectedId),
+    () => EMPTY_INBOX,
+  );
   const [archived, setArchived] = useState(false);
   const [filter, setFilter] = useState("all");
   const [actionError, setActionError] = useState("");
@@ -67,6 +122,62 @@ export function ProjectView({
       window.removeEventListener("focus", update);
     };
   }, [timezone]);
+  function addInboxItem(title: string) {
+    writeInboxSnapshot(selectedId, [
+      { id: crypto.randomUUID(), title, createdAt: new Date().toISOString() },
+      ...inboxItems,
+    ]);
+  }
+  function removeInboxItem(inboxId: string) {
+    writeInboxSnapshot(
+      selectedId,
+      inboxItems.filter((item) => item.id !== inboxId),
+    );
+  }
+  function moveInboxToColumn(inboxId: string, columnId: string) {
+    const item = inboxItems.find((row) => row.id === inboxId);
+    if (!item || !selectedId) return;
+    removeInboxItem(inboxId);
+    const position =
+      Math.max(
+        -1,
+        ...board.tasks.filter((row) => row.columnId === columnId).map((row) => row.position),
+      ) + 1;
+    const tempId = crypto.randomUUID();
+    setActionError("");
+    setMessage("Moved from Inbox to board.");
+    void enqueueOptimistic(
+      (current) => ({
+        ...current,
+        tasks: [
+          ...current.tasks,
+          {
+            id: tempId,
+            projectId: selectedId,
+            columnId,
+            title: item.title,
+            description: null,
+            position,
+            dueOn: null,
+            archivedAt: null,
+          },
+        ],
+      }),
+      () =>
+        writeProjectResource<ProjectTask>("project-tasks", "POST", {
+          projectId: selectedId,
+          columnId,
+          title: item.title,
+          description: null,
+          dueOn: null,
+          position,
+        }),
+      (saved, current) => ({
+        ...current,
+        tasks: current.tasks.map((row) => (row.id === tempId ? saved : row)),
+      }),
+    ).catch((failure: Error) => setActionError(failure.message));
+  }
   const project = projects.find((row) => row.id === selectedId);
   const metrics = boardMetrics(board, today, shiftDate(today, 6));
   const disabled = busy || loading || Boolean(error) || Boolean(project?.archivedAt);
@@ -150,9 +261,7 @@ export function ProjectView({
           return {
             ...current,
             tasks: current.tasks.map((row) =>
-              row.id === task.id
-                ? { ...row, ...input, ...(moved ? { position } : {}) }
-                : row,
+              row.id === task.id ? { ...row, ...input, ...(moved ? { position } : {}) } : row,
             ),
           };
         }
@@ -189,33 +298,15 @@ export function ProjectView({
     ).catch((failure: Error) => setActionError(failure.message));
   }
   const showMetrics = project && !loading && !error;
+  const archivedCount = board.tasks.filter((task) => Boolean(task.archivedAt)).length;
+  const progressPct = metrics.total > 0 ? Math.round((metrics.done / metrics.total) * 100) : 0;
   return (
     <div className="project-workspace">
       <PageHeading
-        eyebrow="A little momentum"
+        eyebrow="Productivity"
         title="Project tracker"
-        description="Keep work moving, one clear next step at a time."
+        description="Kanban progress, one clear next step at a time."
       />
-      <section className="project-intro panel" data-tone="ink">
-        <HeroOrbits variant="project" />
-        <div>
-          <span className="eyebrow">CREATIVE MOMENTUM</span>
-          <h2>
-            Big ideas.
-            <br />
-            One clear step at a time.
-          </h2>
-          <p>Turn ambition into visible progress, column by column.</p>
-        </div>
-        <span
-          className="project-intro-mark"
-          aria-hidden="true"
-          style={project ? { boxShadow: `inset 0 -8px 0 ${project.color}` } : undefined}
-        >
-          <Columns3 size={42} />
-        </span>
-      </section>
-      <ModuleAmbientBar caption="One clear step at a time." />
 
       <div className="project-hero-actions">
         <Button onClick={() => setEditor({ type: "project" })} disabled={busy}>
@@ -349,47 +440,92 @@ export function ProjectView({
           )}
           <section className="project-metrics" aria-label="Selected project metrics">
             {[
-              ["Active tasks", metrics.total, "Unarchived tasks, including done"],
-              ["Due next 7 days", metrics.dueSoon, `${today} – ${shiftDate(today, 6)}`],
-              ["Overdue", metrics.overdue, "Incomplete tasks before today"],
-              [
-                "Project progress",
-                `${metrics.done}/${metrics.total}`,
-                "Tasks in completed columns",
-              ],
-            ].map(([label, value, hint], index) => (
-              <Panel key={label} className={`project-metric project-metric--${index}`}>
-                <span>{label}</span>
-                <strong>{showMetrics ? value : "—"}</strong>
-                <small>{hint}</small>
+              {
+                label: "Active tasks",
+                value: metrics.total,
+                hint: "Unarchived tasks across lists",
+                badge: "",
+                danger: false,
+                progress: null,
+              },
+              {
+                label: "Due next 7 days",
+                value: metrics.dueSoon,
+                hint: `${today} to ${shiftDate(today, 6)}`,
+                badge: "",
+                danger: false,
+                progress: null,
+              },
+              {
+                label: "Overdue",
+                value: metrics.overdue,
+                hint: "Incomplete tasks before today",
+                badge: "",
+                danger: metrics.overdue > 0,
+                progress: null,
+              },
+              {
+                label: "Project progress",
+                value: `${metrics.done}/${metrics.total}`,
+                hint: "",
+                badge: `${progressPct}%`,
+                danger: false,
+                progress: progressPct,
+              },
+            ].map((item, index) => (
+              <Panel key={item.label} className={`project-metric project-metric--${index}`}>
+                <div className="project-metric-head">
+                  <span>{item.label}</span>
+                  {item.badge && <span className="project-metric-pct">{item.badge}</span>}
+                </div>
+                <strong className={item.danger ? "is-danger" : ""}>
+                  {showMetrics ? item.value : "-"}
+                </strong>
+                {item.progress !== null ? (
+                  <div className="project-metric-bar" aria-hidden="true">
+                    <i style={{ width: `${Math.min(100, item.progress)}%` }} />
+                  </div>
+                ) : (
+                  <small>{item.hint}</small>
+                )}
               </Panel>
             ))}
           </section>
           <div className="project-toolbar">
-            <div className="project-actions">
-              <Button
-                variant={mode === "board" ? "primary" : "secondary"}
-                aria-pressed={mode === "board"}
-                onClick={() => setMode("board")}
+            <div className="project-segmented" role="group" aria-label="Project view mode">
+              <button
+                type="button"
+                aria-pressed={mode === "board" && !archived}
+                onClick={() => {
+                  setArchived(false);
+                  setMode("board");
+                }}
               >
-                <LayoutGrid size={16} aria-hidden="true" />
+                <LayoutGrid size={15} aria-hidden="true" />
                 Board
-              </Button>
-              <Button
-                variant={mode === "list" ? "primary" : "secondary"}
-                aria-pressed={mode === "list"}
-                onClick={() => setMode("list")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === "list" && !archived}
+                onClick={() => {
+                  setArchived(false);
+                  setMode("list");
+                }}
               >
-                <List size={16} aria-hidden="true" />
-                List
-              </Button>
-              <Button
-                variant={archived ? "primary" : "secondary"}
-                aria-pressed={archived}
-                onClick={() => setArchived((value) => !value)}
+                <List size={15} aria-hidden="true" />
+                Table / List
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === "upcoming" && !archived}
+                onClick={() => {
+                  setArchived(false);
+                  setMode("upcoming");
+                }}
               >
-                Archived tasks
-              </Button>
+                <Calendar size={15} aria-hidden="true" />
+                Coming up
+              </button>
             </div>
             <div className="project-filter">
               <Field label="Show tasks" htmlFor="project-filter">
@@ -404,6 +540,13 @@ export function ProjectView({
                   ]}
                 />
               </Field>
+              <Button
+                variant={archived ? "primary" : "secondary"}
+                aria-pressed={archived}
+                onClick={() => setArchived((value) => !value)}
+              >
+                Archived ({archivedCount})
+              </Button>
               <Button disabled={disabled} onClick={() => setEditor({ type: "column" })}>
                 <Plus size={16} aria-hidden="true" />
                 Add column
@@ -419,73 +562,173 @@ export function ProjectView({
               </Button>
             </Panel>
           )}
-          {columns.length > 0 &&
-            (mode === "board" && !archived ? (
-              <ProjectBoard
+          {columns.length > 0 && (
+            <>
+              <ProjectWorkspaceStage
                 board={board}
                 tasks={visibleTasks}
                 disabled={disabled}
                 today={today}
+                showInbox={showInbox}
+                inboxItems={inboxItems}
+                onAddInbox={addInboxItem}
+                onRemoveInbox={removeInboxItem}
+                onHideInbox={() => setShowInbox(false)}
+                onMoveInboxToColumn={moveInboxToColumn}
                 onOpen={(task) => setEditor({ type: "task", task, columnId: task.columnId })}
                 onAdd={(columnId) => setEditor({ type: "task", columnId })}
+                onAddColumn={() => setEditor({ type: "column" })}
                 onEditColumn={(column) => setEditor({ type: "column", column })}
                 onMove={(taskId, columnId, beforeId) =>
                   report(() => move(taskId, columnId, beforeId))
                 }
-              />
-            ) : (
-              <Panel className="project-list">
-                <h2>{archived ? "Archived tasks" : "All tasks"}</h2>
-                {visibleTasks.length ? (
-                  visibleTasks
-                    .sort((a, b) => a.columnId.localeCompare(b.columnId) || byPosition(a, b))
-                    .map((task) => (
-                      <button
-                        type="button"
-                        className="project-list-row"
-                        key={task.id}
-                        disabled={busy || loading || Boolean(error) || Boolean(project.archivedAt)}
-                        onClick={() => setEditor({ type: "task", task, columnId: task.columnId })}
-                      >
-                        <strong>{task.title}</strong>
-                        <span>{columns.find((column) => column.id === task.columnId)?.title}</span>
-                        <span>{task.dueOn ?? "No due date"}</span>
-                      </button>
-                    ))
-                ) : (
-                  <p>No tasks match this view.</p>
-                )}
-              </Panel>
-            ))}
-          {!loading && !error && (
-            <Panel
-              title="Coming up"
-              subtitle="Due dates for incomplete tasks in this project."
-              className="project-upcoming"
-            >
-              <div>
-                {metrics.upcoming.slice(0, 6).map((task) => (
-                  <button
-                    type="button"
-                    className="project-upcoming-task"
-                    key={task.id}
-                    disabled={disabled}
-                    onClick={() => setEditor({ type: "task", task, columnId: task.columnId })}
+              >
+                {mode === "board" && !archived ? undefined : mode === "upcoming" && !archived ? (
+                  <Panel
+                    title="Coming up & Scheduled Milestones"
+                    subtitle="Due dates for incomplete tasks in this project."
+                    className="project-upcoming"
                   >
-                    <span className={task.dueOn! < today ? "project-overdue" : ""}>
-                      {task.dueOn}
-                      {task.dueOn! < today ? " · Overdue" : ""}
-                    </span>
-                    <strong>{task.title}</strong>
-                  </button>
-                ))}
-                {!metrics.upcoming.length && <p>No upcoming due dates. A little breathing room.</p>}
+                    <div>
+                      {metrics.upcoming.slice(0, 9).map((task) => {
+                        const col = columns.find((column) => column.id === task.columnId);
+                        return (
+                          <button
+                            type="button"
+                            className="project-upcoming-task"
+                            key={task.id}
+                            disabled={disabled}
+                            onClick={() =>
+                              setEditor({ type: "task", task, columnId: task.columnId })
+                            }
+                          >
+                            <div className="project-upcoming-head">
+                              <span className={task.dueOn! < today ? "project-overdue" : ""}>
+                                {task.dueOn}
+                                {task.dueOn! < today ? " · Overdue" : ""}
+                              </span>
+                              {col && <span className="project-upcoming-col">{col.title}</span>}
+                            </div>
+                            <strong>{task.title}</strong>
+                            {task.description && <small>{task.description}</small>}
+                          </button>
+                        );
+                      })}
+                      {!metrics.upcoming.length && (
+                        <p>No upcoming due dates. A little breathing room.</p>
+                      )}
+                    </div>
+                    <p className="field-hint">
+                      Checklist: {metrics.checklistDone}/{metrics.checklistTotal} items complete.
+                    </p>
+                  </Panel>
+                ) : (
+                  <Panel className="project-list">
+                    <div className="project-list-header">
+                      <div>
+                        <h2>{archived ? "Archived tasks" : "All project tasks · Table view"}</h2>
+                        <p className="field-hint">Click any row to open card details.</p>
+                      </div>
+                    </div>
+                    {visibleTasks.length ? (
+                      <div className="project-table-wrap">
+                        <div className="project-table-head" aria-hidden="true">
+                          <span>Task</span>
+                          <span>List / Status</span>
+                          <span>Due date</span>
+                          <span>Checklist</span>
+                        </div>
+                        {visibleTasks
+                          .sort((a, b) => a.columnId.localeCompare(b.columnId) || byPosition(a, b))
+                          .map((task) => {
+                            const col = columns.find((column) => column.id === task.columnId);
+                            const taskChecklist = board.checklist.filter(
+                              (c) => c.taskId === task.id,
+                            );
+                            const doneItems = taskChecklist.filter((c) => c.isDone).length;
+                            const isOverdue = Boolean(
+                              task.dueOn && !col?.isDone && task.dueOn < today,
+                            );
+                            return (
+                              <button
+                                type="button"
+                                className="project-list-row"
+                                key={task.id}
+                                disabled={
+                                  busy || loading || Boolean(error) || Boolean(project.archivedAt)
+                                }
+                                onClick={() =>
+                                  setEditor({ type: "task", task, columnId: task.columnId })
+                                }
+                              >
+                                <strong>{task.title}</strong>
+                                <span className="project-list-col">
+                                  <i
+                                    className={`project-column-dot ${col?.isDone ? "project-column-dot--done" : "project-column-dot--1"}`}
+                                    aria-hidden="true"
+                                  />
+                                  {col?.title ?? "-"}
+                                </span>
+                                <span className={isOverdue ? "project-overdue" : ""}>
+                                  {task.dueOn ?? "No date"}
+                                </span>
+                                <span>
+                                  {taskChecklist.length
+                                    ? `${doneItems}/${taskChecklist.length}`
+                                    : "-"}
+                                </span>
+                              </button>
+                            );
+                          })}
+                      </div>
+                    ) : (
+                      <p className="field-hint">No tasks match this view.</p>
+                    )}
+                  </Panel>
+                )}
+              </ProjectWorkspaceStage>
+              <div className="project-dock" role="navigation" aria-label="Quick workspace dock">
+                <button
+                  type="button"
+                  aria-pressed={showInbox}
+                  onClick={() => setShowInbox((v) => !v)}
+                >
+                  <Inbox size={14} aria-hidden="true" />
+                  Inbox
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mode === "board" && !archived}
+                  onClick={() => {
+                    setArchived(false);
+                    setMode("board");
+                  }}
+                >
+                  <LayoutGrid size={14} aria-hidden="true" />
+                  Board
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={mode === "list" && !archived}
+                  onClick={() => {
+                    setArchived(false);
+                    setMode("list");
+                  }}
+                >
+                  <List size={14} aria-hidden="true" />
+                  List
+                </button>
+                <span className="project-dock-sep" aria-hidden="true" />
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => setEditor({ type: "column" })}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  Add list
+                </button>
               </div>
-              <p className="field-hint">
-                Checklist: {metrics.checklistDone}/{metrics.checklistTotal} items complete.
-                Checklist checks do not move tasks to Done.
-              </p>
-            </Panel>
+            </>
           )}
         </>
       )}

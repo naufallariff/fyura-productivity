@@ -1,9 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
   Link2,
@@ -15,7 +15,6 @@ import {
   Video,
 } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
@@ -34,7 +33,7 @@ import {
   type CalendarEventItem,
 } from "@/shared/google/calendar";
 import { localDate } from "@/shared/daily-tracker/model";
-import "./calendar.css";
+import "@/styles/modules/calendar.css";
 
 type CalendarViewMode = "day" | "week" | "month" | "schedule";
 
@@ -139,6 +138,17 @@ export function CalendarView({ timezone }: { timezone: string }) {
     year: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${anchorDate}T12:00:00Z`));
+
+  const todaySummary = useMemo(() => {
+    const todays = events.filter((ev) => ev.dateKey === todayIso);
+    const totalMins = todays.reduce(
+      (sum, ev) => sum + Math.max(0, ev.endMinutes - ev.startMinutes),
+      0,
+    );
+    const hours = Math.round((totalMins / 60) * 10) / 10;
+    const nextUp = todays.find((ev) => !ev.isAllDay) ?? todays[0] ?? null;
+    return { count: todays.length, hours, nextUp };
+  }, [events, todayIso]);
 
   function formatMins(mins: number) {
     const clamped = Math.max(0, Math.min(23 * 60 + 45, mins));
@@ -256,32 +266,24 @@ export function CalendarView({ timezone }: { timezone: string }) {
 
   return (
     <div className="calendar-workspace">
-      <PageHeading
-        eyebrow="Google Workspace · Calendar"
-        title="Calendar"
-        description="Full interactive Google Calendar grid with multi-calendar visibility, Meet links, and direct event creation."
-      />
-
-      <Panel tone="ink" className="calendar-intro">
-        <HeroOrbits variant="weekly" />
+      <div className="gws-top-header">
         <div>
-          <span className="eyebrow">GOOGLE CALENDAR</span>
-          <h2>
-            Plan in real time.
-            <br />
-            Sync directly with Google.
-          </h2>
-          <p>
-            Create, reschedule, and inspect events, guests, locations, and Google Meet rooms across
-            all your Google calendars.
-          </p>
+          <PageHeading
+            eyebrow="Google Workspace"
+            title="Calendar"
+            description="Live two-way Google Calendar grid."
+          />
         </div>
-        <span className="calendar-intro-icon" aria-hidden="true">
-          <CalendarIcon size={32} />
-        </span>
-      </Panel>
-
-      <ModuleAmbientBar caption="Live two-way Google Calendar sync." timezone={timezone} />
+        <div className="gws-top-right">
+          <div className="gws-hub-switch" role="navigation" aria-label="Google Workspace modules">
+            <Link href="/email">Email</Link>
+            <Link href="/calendar" className="is-active">
+              Calendar
+            </Link>
+          </div>
+          <ModuleAmbientBar caption="Live two-way Google Calendar sync." timezone={timezone} />
+        </div>
+      </div>
 
       <div className="calendar-hero-actions">
         <div className="calendar-nav-group">
@@ -303,7 +305,7 @@ export function CalendarView({ timezone }: { timezone: string }) {
             placeholder="Filter events…"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            style={{ width: 175 }}
+            style={{ width: 160, maxWidth: "100%" }}
           />
           <div className="calendar-view-tabs" role="tablist" aria-label="Calendar view">
             {(["day", "week", "month", "schedule"] as const).map((mode) => (
@@ -433,6 +435,27 @@ export function CalendarView({ timezone }: { timezone: string }) {
                     );
                   })
                 )}
+              </div>
+            </Panel>
+
+            <Panel tone="neutral" className="cal-focus-summary">
+              <div className="cal-focus-head">
+                <strong>Today&apos;s Focus</strong>
+                <span className="cal-focus-pill">{todayIso.slice(5)}</span>
+              </div>
+              <div className="cal-focus-stat">
+                <span>Scheduled today</span>
+                <strong className="cal-num">
+                  {todaySummary.hours} hrs ({todaySummary.count} blocks)
+                </strong>
+              </div>
+              <div className="cal-focus-next">
+                <small>
+                  {todaySummary.nextUp
+                    ? `Next · ${formatHourRange(todaySummary.nextUp.startMinutes, todaySummary.nextUp.endMinutes)}`
+                    : "Schedule clear"}
+                </small>
+                <strong>{todaySummary.nextUp?.title || "No upcoming blocks today"}</strong>
               </div>
             </Panel>
           </aside>
@@ -701,10 +724,12 @@ export function CalendarView({ timezone }: { timezone: string }) {
           </Field>
 
           <div className="cal-time-row">
-            <Field label="Date" htmlFor="cal-ev-date">
+            <Field label="Date (YYYY-MM-DD)" htmlFor="cal-ev-date">
               <Input
                 id="cal-ev-date"
-                type="date"
+                type="text"
+                inputMode="numeric"
+                pattern="\d{4}-\d{2}-\d{2}"
                 required
                 value={evDate}
                 onChange={(e) => setEvDate(e.target.value)}
@@ -712,18 +737,22 @@ export function CalendarView({ timezone }: { timezone: string }) {
             </Field>
             {!evAllDay && (
               <>
-                <Field label="Start" htmlFor="cal-ev-start">
+                <Field label="Start (HH:MM)" htmlFor="cal-ev-start">
                   <Input
                     id="cal-ev-start"
-                    type="time"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="\d{2}:\d{2}"
                     value={evStart}
                     onChange={(e) => setEvStart(e.target.value)}
                   />
                 </Field>
-                <Field label="End" htmlFor="cal-ev-end">
+                <Field label="End (HH:MM)" htmlFor="cal-ev-end">
                   <Input
                     id="cal-ev-end"
-                    type="time"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="\d{2}:\d{2}"
                     value={evEnd}
                     onChange={(e) => setEvEnd(e.target.value)}
                   />

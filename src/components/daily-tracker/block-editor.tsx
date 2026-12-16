@@ -110,19 +110,25 @@ export function BlockEditor({
           />
         </Field>
         <div className="daily-form-pair">
-          <Field htmlFor="block-start-date" label="Start date">
+          <Field htmlFor="block-start-date" label="Start date (YYYY-MM-DD)">
             <Input
               id="block-start-date"
-              type="date"
+              type="text"
+              inputMode="numeric"
+              pattern="\d{4}-\d{2}-\d{2}"
+              placeholder="YYYY-MM-DD"
               value={startDate}
               required
               onChange={(event) => setStartDate(event.target.value)}
             />
           </Field>
-          <Field htmlFor="block-start" label="Start time">
+          <Field htmlFor="block-start" label="Start time (HH:MM)">
             <Input
               id="block-start"
-              type="time"
+              type="text"
+              inputMode="numeric"
+              pattern="\d{2}:\d{2}"
+              placeholder="HH:MM"
               value={startClock}
               required
               onChange={(event) => setStartClock(event.target.value)}
@@ -130,19 +136,25 @@ export function BlockEditor({
           </Field>
         </div>
         <div className="daily-form-pair">
-          <Field htmlFor="block-end-date" label="End date">
+          <Field htmlFor="block-end-date" label="End date (YYYY-MM-DD)">
             <Input
               id="block-end-date"
-              type="date"
+              type="text"
+              inputMode="numeric"
+              pattern="\d{4}-\d{2}-\d{2}"
+              placeholder="YYYY-MM-DD"
               value={endDate}
               required
               onChange={(event) => setEndDate(event.target.value)}
             />
           </Field>
-          <Field htmlFor="block-end" label="End time">
+          <Field htmlFor="block-end" label="End time (HH:MM)">
             <Input
               id="block-end"
-              type="time"
+              type="text"
+              inputMode="numeric"
+              pattern="\d{2}:\d{2}"
+              placeholder="HH:MM"
               value={endClock}
               required
               onChange={(event) => setEndClock(event.target.value)}

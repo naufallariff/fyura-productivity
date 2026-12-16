@@ -76,11 +76,11 @@ export function MarkdownToolbar({
   );
 }
 
-function renderInline(
+export function renderInline(
   text: string,
   onNavigateWikiLink: (title: string) => void,
 ): ReactNode[] {
-  const tokens = text.split(/(\[\[[^\]]+\]\]|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  const tokens = text.split(/(\[\[[^\]]+\]\]|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|https?:\/\/[^\s)]+)/g);
   return tokens.map((token, idx) => {
     if (token.startsWith("[[") && token.endsWith("]]")) {
       const inner = token.slice(2, -2);
@@ -91,7 +91,10 @@ function renderInline(
           key={idx}
           type="button"
           className="notes-wikilink"
-          onClick={() => onNavigateWikiLink(cleanTarget)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onNavigateWikiLink(cleanTarget);
+          }}
         >
           {(alias ?? cleanTarget).trim()}
         </button>
@@ -110,6 +113,20 @@ function renderInline(
         </code>
       );
     }
+    if (/^https?:\/\/[^\s)]+$/.test(token)) {
+      return (
+        <a
+          key={idx}
+          href={token}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="notes-ext-link"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {token}
+        </a>
+      );
+    }
     return token;
   });
 }
@@ -120,12 +137,16 @@ function renderInline(
 export function MarkdownPreview({
   content,
   onNavigateWikiLink,
+  onToggleChecklistLine,
 }: {
   content: string;
   onNavigateWikiLink: (title: string) => void;
+  onToggleChecklistLine?: (lineIndex: number) => void;
 }) {
   if (!content.trim()) {
-    return <p className="field-hint">Nothing written yet. Type `/` for commands or `[[` to link.</p>;
+    return (
+      <p className="field-hint">Nothing written yet. Type `/` for commands or `[[` to link.</p>
+    );
   }
 
   const lines = content.split(/\r?\n/);
@@ -171,7 +192,15 @@ export function MarkdownPreview({
       const checked = line[3] === "x" || line[3] === "X";
       blocks.push(
         <div key={i} className={`notes-check-line ${checked ? "is-checked" : ""}`}>
-          <span aria-hidden="true">{checked ? "☑" : "☐"}</span>
+          <button
+            type="button"
+            className={`notes-check-box ${checked ? "is-checked" : ""}`}
+            aria-label={checked ? "Mark task incomplete" : "Mark task complete"}
+            aria-pressed={checked}
+            onClick={() => onToggleChecklistLine?.(i)}
+          >
+            {checked ? "✓" : ""}
+          </button>
           <span>{renderInline(line.slice(6), onNavigateWikiLink)}</span>
         </div>,
       );

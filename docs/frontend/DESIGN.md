@@ -1,22 +1,22 @@
 # Fyura — Design System & Frontend Architecture
 
-**Version:** 2.0 (30 November 2026)  
-**Scope:** Public exhibition (`/foundation`, `/login`) and authenticated workspace (`/dashboard`, `/daily-tracker`, `/weekly-scheduler`, `/projects`, `/jobs`, `/settings`, `/profile`).
+**Version:** 3.0 (16 December 2026)  
+**Scope:** Public identity (`/login`, `/foundation`), mobile app launcher (`/home`), and authenticated workspace (`/dashboard`, `/daily-tracker`, `/weekly-scheduler`, `/projects`, `/jobs`, `/finance/*`, `/notes`, `/private-room`, `/email`, `/calendar`, `/settings`, `/profile`).
 
 ---
 
 ## 1. Design Philosophy & Visual Language
 
-Data tables use one adaptive component across Job, Finance and Dashboard value reports: six initial rows, Compact/Comfortable, full width automatic column layout, container-based priority hiding with row disclosure, then labelled cards below 600px. Essential identity/amount/action columns remain visible; hidden-column filters stay available through Filter columns. Native filter dialogs restore focus on Escape. The Job Sheets panel reports linking, sync time and explicit conflicts without credential fields. Contract and browser evidence: [adaptive tables and Job Sheets](../job-sheets-and-adaptive-tables.md).
+Fyura is a personal productivity workspace built on **Apple-clean hierarchy**, **strict 4px spacing rhythm**, **expressive spectrum accents**, and **liquid/frosted glass depth**.
 
-Settings includes an authenticated AI agents tab with a credential-free local stdio setup guide, tool scope, account separation and verification checklist. The guide has no save action or credential fields; four tabs use two columns on narrow screens. Foundation retains its three appearance preview tabs. Connection status remains explicitly unverified by the UI. See [MCP contract](../mcp.md).
-
-Fyura is a personal productivity workspace built on **Apple-clean hierarchy** paired with **expressive spectrum color** and **liquid/frosted glass depth**.
-
-- **65–80% Calm Neutral / Frosted Workspace:** Content, tables, calendars, and forms live on high-legibility neutral glass surfaces so data leads.
-- **20–35% Purposeful Spectrum Accents:** Six coordinated spectrum tokens drive primary actions, KPI indicators, orbit motifs, and pocket notes.
-- **Full-Width Desktop Composition:** Zero narrow global `max-width` wrappers; outer gutter `16px` (`8px` mobile), sidebar `244px` (`76px` collapsed), navbar `56px` transparent glass.
-- **Deliberate Dark Mode:** Navy-tinted neutral surfaces (`#101522` canvas, `rgba(31, 39, 59, 0.84)` surface), crisp rim highlights, and independent foreground/background pairs—never a mechanical light-mode inversion.
+- **65–80% Calm Neutral / Frosted Workspace:** Content, charts, tables, calendars, and forms sit on high-legibility neutral glass surfaces so data leads immediately.
+- **20–35% Purposeful Spectrum Accents:** Six coordinated spectrum tokens drive primary actions, data series, active states, and module launcher icons—never random rainbow badges or fake sparklines.
+- **Strict 4px Apple Spacing Scale:** Every margin, padding, gap, and control height snaps to multiples of `4px` (`4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64`).
+- **Full-Width Desktop & One-Thumb Mobile:** Desktop uses a single collapsible sidebar (`244px` to `76px`) with zero narrow `max-width` wrappers. Mobile (`<= 820px`) uses a **5-item labeled bottom tab bar** (`Dashboard`, `Today`, **Home** [elevated center button], `Finance`, `Notes`) plus the **`/home` module launcher hub** (one-thumb icon grid).
+- **Zero Browser-Default UI:** No visible browser scrollbars (`scrollbar-width: none`), no native `<input type="date">`, `type="time"`, `type="datetime-local"`, `<datalist>`, or unstyled `<input type="checkbox">` (styled globally in `src/styles/controls.css`).
+- **PWA Support:** Standalone installable app (`src/app/manifest.ts`, `public/sw.js`, `PwaController`) for mobile and desktop with offline static shell caching and update reload banner.
+- **Operational Pages Are Data-First:** Black orbit hero cards are reserved exclusively for identity/exhibition pages (`/foundation`, `/login`, `/profile`). Operational screens open directly with a compact heading and live visual data above the fold.
+- **Deliberate Dark Mode:** Navy-tinted neutral surfaces (`#101522` canvas, `rgba(31, 39, 59, 0.84)` surface), crisp rim highlights, and independent foreground/background pairs.
 
 ---
 
@@ -26,74 +26,85 @@ Source of truth: [`src/styles/tokens.css`](../../src/styles/tokens.css), [`src/s
 
 ### 2.1 Core Spectrum Tokens
 
-| Token      | Value     | Primary Role                                          |
-| ---------- | --------- | ----------------------------------------------------- |
-| `--aqua`   | `#06d6c6` | Flow, clarity, Account access surface, orbit accents  |
-| `--blue`   | `#185be8` | Structural depth, Bento exhibition, orbit accents     |
-| `--violet` | `#6842f5` | Focus identity, interactive states, orbit accents     |
-| `--pink`   | `#c51b62` | High-priority signals (follow-ups due), orbit accents |
-| `--orange` | `#ff853c` | Warm contrast, Saturday pocket note, orbit accents    |
-| `--lime`   | `#c6f32f` | Primary CTA (`--accent`), active nav, orbit accents   |
+| Token      | Value     | Primary Role                                                |
+| ---------- | --------- | ----------------------------------------------------------- |
+| `--aqua`   | `#06d6c6` | Flow, clarity, Account access surface, Calendar/Daily cues  |
+| `--blue`   | `#185be8` | Structural depth, Projects/Portfolio cues                   |
+| `--violet` | `#6842f5` | Focus identity, interactive states, Private Room/Notes cues |
+| `--pink`   | `#c51b62` | High-priority signals (follow-ups due), Jobs cues           |
+| `--orange` | `#ff853c` | Warm contrast, Email/Saturday pocket cues                   |
+| `--lime`   | `#c6f32f` | Primary CTA (`--accent`), active navigation indicator       |
 
-### 2.2 Derived Ambient & Surface Tokens
+### 2.2 Spacing & Radius Tokens (4px Grid)
 
-All background ambient glows (`--ambient-a/b/c`), edge orbits, and Weekly Scheduler dark pocket notes (`--note-lime` through `--note-orange`, plus `--note-teal: #1b1d22`) are derived via `color-mix()` from the six core spectrum tokens and `--canvas`/`--ink`. Updating a core token propagates across the entire UI automatically.
+| Token              | Value  | Typical Use                                                   |
+| ------------------ | ------ | ------------------------------------------------------------- |
+| `--space-1`        | `4px`  | Micro icon gaps, tight label offsets                          |
+| `--space-2`        | `8px`  | Inside controls, compact mobile outer gutter                  |
+| `--space-3`        | `12px` | Compact grid gap, list row padding                            |
+| `--space-4`        | `16px` | Default grid gap, compact panel padding, desktop outer gutter |
+| `--space-5`        | `20px` | Medium section spacing, comfortable mobile panel padding      |
+| `--space-6`        | `24px` | Comfortable panel padding, section breaks                     |
+| `--space-8`        | `32px` | Major layout breaks                                           |
+| `--radius-control` | `12px` | Buttons, inputs, compact chips                                |
+| `--radius-panel`   | `20px` | Standard glass cards and panels                               |
+| `--radius-shell`   | `28px` | Floating desktop sidebar & large hero containers              |
 
-### 2.3 Surface & Contrast Contract
+### 2.3 Surface, Safe-Area & Contrast Contract
 
-- **Every surface owns its foreground pair:** Dark surfaces (`tone="ink"`, dark pocket notes, `Account access` white-text card) enforce `#ffffff` primary text and `rgba(255, 255, 255, 0.86–0.9)` secondary text.
-- **Nested inputs & buttons:** Controls never blindly inherit colored parent text; `.button--secondary` and `.field-input` use `--field-bg` / `--field-ink` (`#f8faff` / `#20263c` light; `#222e46` / `#f0f4ff` dark).
-- **Focus visibility:** All interactive controls preserve a visible `3px` `--focus` ring. Pill containers like `.command-input` apply `:focus-within` on the outer pill so no harsh inner box appears.
-
----
-
-## 3. Global Backdrop & Hero Orbit System
-
-- **Global Workspace Backdrop ([`background.tsx`](../../src/components/foundation/background.tsx)):** Subtle radial ambient washes paired with signature circular SVG orbits (`--aqua`, `--lime`, `--violet`, `--pink`, `--blue`) across all pages. Respects `aurora`, `mist`, and `solid` background preferences.
-- **Black Orbit Hero Cards ([`hero-orbits.tsx`](../../src/components/foundation/hero-orbits.tsx)):** Every workspace page (`/dashboard`, `/daily-tracker`, `/weekly-scheduler`, `/projects`, `/jobs`, `/settings`, `/profile`) opens below `PageHeading` with a black (`tone="ink"`) card featuring a **unique SVG orbit arrangement** and concise **design-essence typography** (no quotation marks, no duplicated page titles).
-
----
-
-## 4. Typography, Spacing & Motion
-
-- **Font:** Self-hosted `InterVariable.woff2` (`--font-inter`) with `System` fallback; tabular numerals (`font-variant-numeric: tabular-nums`) on all KPIs, durations, and counts.
-- **Scale & Density:** Supports user `fontScale` (`90–120%`) and `density` (`comfortable` / `compact`).
-- **Motion:** `100–140ms` feedback, `160–200ms` state transitions, `200–260ms` overlays with `cubic-bezier(0.2, 0.8, 0.2, 1)`. Zero `transition: all`. Canvas drag/resize uses `requestAnimationFrame` throttling with zero CSS lag during active pointer movement.
+- **Every surface owns its foreground pair:** Dark surfaces (`tone="ink"`, dark pocket notes) enforce `#ffffff` primary text and `rgba(255, 255, 255, 0.86–0.9)` secondary text.
+- **Safe areas:** `viewportFit: "cover"` is enabled in `src/app/layout.tsx` so `env(safe-area-inset-*)` protects notches and home indicators.
+- **Focus visibility:** All interactive controls preserve a visible `3px` `--focus` ring on `:focus-visible`.
 
 ---
 
-## 5. Layout & Module Patterns
+## 3. Navigation Architecture
 
-| Module / Route                                 | Key Pattern & Contract                                                                                                                                  |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Foundation** (`/foundation`)                 | Public Design System Exhibition: live appearance studio + asymmetric 12-col Bento showcase of spectrum, orbits, and controls.                           |
-| **Dashboard** (`/dashboard`)                   | Customizable 12-column report bento with a complete default layout and a widget builder with preview.                                                   |
-| **Daily Tracker** (`/daily-tracker`)           | Actual `time_blocks` only (`uniqueMinutes` primary); 15-min drag create/move/resize; browser-local weekly-resetting timer & agenda checkmarks.          |
-| **Weekly Scheduler** (`/weekly-scheduler`)     | 7 hanging pocket notes in dark spectrum tones with white text, independent scroll, fold/unfold, and full-day frosted dialog.                            |
-| **Project Tracker** (`/projects`)              | Hero card above board selector; optimistic drag-anywhere Kanban cards + serialized background queue (`0ms` live KPI updates).                           |
-| **Job Tracker** (`/jobs`)                      | Table/board views; relaxed optional entry (`"-"` fallback, safe URI filtering); dated confirmation & follow-up timeline.                                |
-| **Profile** (`/profile`)                       | Single oversized circular avatar (`124px`) in black orbit hero + aqua `Account access` card with white text and adaptive dark/light personalize button. |
-| **Personal Finance** (`/finance/*`)            | Cash-flow trends, allocation, and comparison bars in bento cards. Keep long ranked lists in details and give balances and debts room to scan.           |
-| **Private Room** (`/private-room`)             | Filterable habit bento with signed counts, recorded-day coverage, period comparison, and a continuously scrolling edit history.                         |
-| **Notes** (`/notes`)                           | Category-colored note grid, focused editor dialog, and separate graph view.                                                                             |
-| **Gmail and Calendar** (`/email`, `/calendar`) | Connected operational views. Calendar Day/Week keeps event controls aligned in one scrollport.                                                          |
+- **Desktop (`> 820px`):** Single left collapsible sidebar (`Workspace`, grouped collapsible modules, footer dock) + sticky transparent glass topbar (`56px`). Zero bottom bar.
+- **Mobile (`<= 820px`):**
+  - Sticky compact topbar (`56px`) with menu button, page context, search, theme toggle, and account avatar.
+  - **Minimal Bottom Tab Bar:** Fixed frosted bar at the bottom with **4 labeled destinations** (`Home`, `Dashboard`, `Today`, `Finance`), `48px` minimum tap targets, and `padding-bottom: env(safe-area-inset-bottom)`.
+  - **`/home` App Launcher Hub:** Visual icon-tile grid (styled like native mobile super-apps such as GoPay/ShopeePay) grouping Productivity, Finance, Personal, Google Workspace, and Account modules with zero clutter.
 
 ---
 
-## 6. Accessibility, Security & Verification
+## 4. Typography, Motion & Psychology
 
-- **Accessibility:** `44px` minimum touch targets, keyboard navigation across `Select`, `Dialog`, `Tabs`, and `SearchDialog`, `aria-live` / `role="status"` feedback, and `prefers-reduced-motion` / `reduceTransparency` support.
-- **Public vs Protected Boundary:** Only `/login` and `/foundation` (plus `/api/health`, `/api/auth/*`, `/icon.svg`) are publicly accessible. All workspace pages enforce `requireAccount()`, and `/api/v1/*` enforces session, `ALLOWED_EMAILS`, `Origin` match, rate limits, and PostgreSQL RLS.
+- **Font:** Self-hosted `InterVariable.woff2` (`--font-inter`) with system fallback; `tabular-nums` on all KPIs, amounts, dates, and counts.
+- **Psychology & Visual Hierarchy:**
+  - **50ms Clarity:** Crisp alignment, balanced whitespace, and direct visual KPIs answer the primary screen question in `<5s`.
+  - **Chunking:** Related controls and stats live in compact visual blocks; avoid walls of prose.
+  - **Compositor-Only Motion:** Animate `transform`, `opacity`, and `filter` only. Never use `transition: all`.
+- **Timing & Press:**
+  - Feedback / press scale (`0.96`): `120ms` `ease-out`
+  - State transitions: `160–180ms` `cubic-bezier(0.2, 0, 0, 1)`
+  - Overlays & drawers: `240ms` (exits faster than enters)
+  - Respect `@media (prefers-reduced-motion: reduce)` and user `reduceMotion` preference.
+  - Gate hover styles with `@media (hover: hover)` so touch taps never latch hover states.
 
-## Report bento layout (13 December 2026)
+---
 
-- Dashboard uses one canvas for default and custom widgets. A fresh canvas previews 11 editable report presets, with separate charts for daily routine and habit tracking. Users can save the full default dashboard or add missing reports to an existing canvas. The editor shows each source, compatible measures and charts, calculations, preview and placement. Desktop drag or resize snaps to grid tracks. Row, column, width and height controls offer the same placement options. Tablet and mobile reflow preserve the order of saved coordinates.
-- Editor research: [Google Sheets chart setup](https://support.google.com/docs/answer/63824?hl=en), [Grafana panel editor](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/panel-editor-overview/), and [Grafana custom dashboard layout](https://grafana.com/docs/grafana/latest/visualizations/dashboards/build-dashboards/create-dashboard/).
+## 5. Module Patterns
 
-- Keep reading order in the DOM and place cards in the same order on the grid. Start cards at the top of the row and let each card use its content height. Use the saved density tokens for card padding and grid gap. Small screens stack cards.
-- Keep the first screen readable. Use a few ranked rows at the same scale as the complete data, and open the full list in a dialog so adjacent cards stay put. Place longer groups that benefit from horizontal scanning, such as wallet balances and debts, on their own grid row.
-- Daily time-block history, Job follow-up and application history, and Private Room history start with five entries and reveal more during scrolling. Keep row actions available as the history grows.
-- The Calendar Day/Week time grid begins directly under the date header. A header count on dates with all-day events opens their list. Event editing and the Month and Schedule views keep the original event type.
-- Settings previews report density. Profile previews dates in the selected reporting time zone and shows the weekly reset rule. Foundation Studio provides a synthetic chart and detail dialog with its own density toggle.
+| Route                                  | Pattern                                                                                               |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/home`                                | Mobile-first visual app launcher hub with quick module tiles grouped by category                      |
+| `/dashboard`                           | Data-first 12-column customizable report bento (no decorative hero banner)                            |
+| `/daily-tracker`                       | Actual `time_blocks` only (`uniqueMinutes` primary), visual meters, 15-min drag + keyboard controls   |
+| `/weekly-scheduler`                    | 7 hanging dark spectrum pocket notes with white text and independent scroll                           |
+| `/projects`                            | Optimistic Kanban board + compact KPI header                                                          |
+| `/jobs`                                | Adaptive `<DataTable>` + board view + Job Sheets sync panel                                           |
+| `/finance/*`                           | Overview, Portfolio, Cashflow & Debt, and Explorer using shared `<DataTable>` and range-synced charts |
+| `/notes`                               | Category-colored sticky grid, Write/Preview dialog, Wiki-links & Graph view                           |
+| `/private-room`                        | Protected habit bento with signed counts, coverage, period comparison, and edit history               |
+| `/email`, `/calendar`                  | Connected Google Workspace views with aligned scrollports and continuous scroll                       |
+| `/settings`, `/profile`, `/foundation` | Appearance/AI agents settings, Profile identity hero (orbit), public Foundation studio (orbit)        |
 
-References: [Microsoft Learn, dashboard hierarchy and clutter](https://learn.microsoft.com/en-us/power-bi/create-reports/service-dashboards-design-tips), [MDN, grid auto-placement and source order](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Grid_layout/Auto-placement).
+---
+
+## 6. Accessibility & Verification Standards
+
+- Minimum touch targets: `44×44px` globally, `48px` height in mobile bottom bar.
+- Single `<main>` landmark, skip link, semantic `<nav>`/`<button>`/`<a>`, `aria-current="page"` on active links.
+- Adaptive tables use container-based Priority+ columns, row disclosure (`+`), and labelled mobile cards below `600px`.
+- Verify changes across `320px`, `360px`, `375px`, `390px`, `1280px`, and `1440px` in light & dark modes alongside `vitest`, `tsc --noEmit`, `eslint`, and production `next build`.

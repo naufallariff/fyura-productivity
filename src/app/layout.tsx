@@ -8,15 +8,16 @@ import { normalizeAppearance } from "@/shared/appearance/schema";
 import { AppearanceProvider } from "@/client/appearance/provider";
 import { QueryProvider } from "@/client/query-provider";
 import { WorkspaceBackground } from "@/components/foundation/background";
+import { PwaController } from "@/components/pwa/pwa-controller";
 import "@/styles/tokens.css";
 import "@/styles/base.css";
-import "@/styles/shell.css";
+import "@/styles/layouts/shell.css";
 import "@/styles/components.css";
 import "@/styles/surfaces.css";
 import "@/styles/controls.css";
-import "@/styles/auth.css";
-import "@/styles/responsive.css";
-import "@/components/weekly-scheduler/schedule.css";
+import "@/styles/layouts/auth.css";
+import "@/styles/layouts/responsive.css";
+import "@/styles/modules/schedule.css";
 
 const inter = localFont({
   src: "../assets/fonts/InterVariable.woff2",
@@ -30,13 +31,22 @@ export const metadata: Metadata = {
   description:
     "A clearer space for your everyday. A personal workspace for your days, projects, and next steps.",
   robots: { index: false, follow: false },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Fyura",
+  },
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eceeea" },
-    { media: "(prefers-color-scheme: dark)", color: "#101113" },
+    { media: "(prefers-color-scheme: light)", color: "#f1f3fc" },
+    { media: "(prefers-color-scheme: dark)", color: "#101522" },
   ],
 };
 
@@ -80,6 +90,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <QueryProvider>
           <AppearanceProvider initial={initial} canPersist={!!account}>
             <WorkspaceBackground />
+            <PwaController />
             {children}
           </AppearanceProvider>
         </QueryProvider>

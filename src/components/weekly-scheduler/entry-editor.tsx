@@ -84,19 +84,25 @@ export function EntryEditor({
           />
         </Field>
         <div className="weekly-time-fields">
-          <Field htmlFor="agenda-start" label="Starts">
+          <Field htmlFor="agenda-start" label="Starts (HH:MM)">
             <Input
               id="agenda-start"
-              type="time"
+              type="text"
+              inputMode="numeric"
+              pattern="\d{2}:\d{2}"
+              placeholder="HH:MM"
               required
               value={draft.start}
               onChange={(e) => update("start", e.target.value)}
             />
           </Field>
-          <Field htmlFor="agenda-end" label="Ends">
+          <Field htmlFor="agenda-end" label="Ends (HH:MM)">
             <Input
               id="agenda-end"
-              type="time"
+              type="text"
+              inputMode="numeric"
+              pattern="\d{2}:\d{2}"
+              placeholder="HH:MM"
               required
               value={draft.end}
               onChange={(e) => update("end", e.target.value)}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -19,7 +20,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
@@ -32,7 +32,7 @@ import {
   sendGmailClient,
 } from "@/client/google-workspace";
 import type { DecodedGmailMessage, GmailCategory } from "@/shared/google/gmail";
-import "./email.css";
+import "@/styles/modules/email.css";
 
 const CATEGORY_TABS: { key: GmailCategory; label: string }[] = [
   { key: "primary", label: "Primary" },
@@ -86,7 +86,9 @@ export function EmailView({ timezone }: { timezone: string }) {
         signal,
       ),
     getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
-    staleTime: 30_000,
+    staleTime: 3 * 60_000,
+    gcTime: 15 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = listQuery;
@@ -112,6 +114,9 @@ export function EmailView({ timezone }: { timezone: string }) {
     queryKey: ["gmail", "detail", activeId],
     queryFn: ({ signal }) => getGmailDetailClient(activeId!, signal),
     enabled: Boolean(activeId),
+    staleTime: 10 * 60_000,
+    gcTime: 20 * 60_000,
+    refetchOnWindowFocus: false,
   });
 
   const data = listQuery.data?.pages[0];
@@ -141,7 +146,24 @@ export function EmailView({ timezone }: { timezone: string }) {
     setActiveId(msg.id);
     setReplyOpen(false);
     if (msg.isUnread) {
-      await runAction([msg.id], "markRead");
+      // Optimistically mark read in cache so clicking an email never triggers a full list refetch
+      queryClient.setQueriesData<{
+        pages: { messages: DecodedGmailMessage[] }[];
+        pageParams: unknown[];
+      }>({ queryKey: ["gmail", "list"] }, (old) =>
+        old
+          ? {
+              ...old,
+              pages: old.pages.map((p) => ({
+                ...p,
+                messages: p.messages.map((m) => (m.id === msg.id ? { ...m, isUnread: false } : m)),
+              })),
+            }
+          : old,
+      );
+      void mutateGmailClient({ ids: [msg.id], action: "markRead" }).catch(() => {
+        // Ignore background mark-read failure
+      });
     }
   }
 
@@ -210,34 +232,66 @@ export function EmailView({ timezone }: { timezone: string }) {
       minute: "2-digit",
     }).format(new Date(ms));
 
+  const AVATAR_TONES = [
+    "var(--lime)",
+    "var(--aqua)",
+    "var(--violet)",
+    "var(--blue)",
+    "var(--pink)",
+    "var(--orange)",
+  ];
+
+  const getInitials = (name: string) => {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0]![0]}${parts[1]![0]}`.toUpperCase();
+    return (name.trim().slice(0, 2) || "GM").toUpperCase();
+  };
+
+  const getAvatarTone = (name: string) => {
+    let hash = 0;
+    for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) | 0;
+    return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length]!;
+  };
+
+  const wrapEmailHtml = (html: string) => `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="referrer" content="no-referrer" />
+<base target="_blank" />
+<style>
+  html, body { margin: 0; padding: 16px; font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif; font-size: 14px; line-height: 1.55; color: #111827; background: #ffffff; word-break: break-word; }
+  img { max-width: 100% !important; height: auto !important; }
+  table { max-width: 100% !important; }
+  a { color: #0f766e; }
+</style>
+</head>
+<body>${html}</body>
+</html>`;
+
   return (
     <div className="email-workspace">
-      <PageHeading
-        eyebrow="Google Workspace · Gmail"
-        title="Email"
-        description="Split-pane Gmail inbox with category tabs, search filters, batch triage, and instant compose/reply."
-      />
-
-      <Panel tone="ink" className="email-intro">
-        <HeroOrbits variant="daily" />
+      <div className="gws-top-header">
         <div>
-          <span className="eyebrow">GMAIL WORKSPACE</span>
-          <h2>
-            Clear your inbox.
-            <br />
-            Keep focus on what matters.
-          </h2>
-          <p>
-            Search messages, filter by category or unread status, triage in batches, and reply
-            without leaving your Fyura workspace.
-          </p>
+          <PageHeading
+            eyebrow="Google Workspace"
+            title="Email"
+            description="Compact split-pane Gmail inbox."
+          />
         </div>
-        <span className="email-intro-icon" aria-hidden="true">
-          <Mail size={32} />
-        </span>
-      </Panel>
-
-      <ModuleAmbientBar caption="Live Gmail API sync · Send & Modify enabled." timezone={timezone} />
+        <div className="gws-top-right">
+          <div className="gws-hub-switch" role="navigation" aria-label="Google Workspace modules">
+            <Link href="/email" className="is-active">
+              Email
+            </Link>
+            <Link href="/calendar">Calendar</Link>
+          </div>
+          <ModuleAmbientBar
+            caption="Live Gmail API sync · Send & Modify enabled."
+            timezone={timezone}
+          />
+        </div>
+      </div>
 
       <div className="email-hero-actions">
         <form
@@ -304,8 +358,8 @@ export function EmailView({ timezone }: { timezone: string }) {
           <h2>Connect Gmail permissions</h2>
           <p className="field-hint">
             Enable <strong>Gmail API</strong> and <strong>Google Calendar API</strong> in Google
-            Cloud Console, then click <strong>Authorize Gmail &amp; Calendar</strong> above to
-            grant read, organize, and send permissions.
+            Cloud Console, then click <strong>Authorize Gmail &amp; Calendar</strong> above to grant
+            read, organize, and send permissions.
           </p>
         </Panel>
       ) : (
@@ -450,14 +504,26 @@ export function EmailView({ timezone }: { timezone: string }) {
                       >
                         <Star size={14} fill={msg.isStarred ? "currentColor" : "none"} />
                       </button>
-                      <span className="email-row-sender">{msg.fromName}</span>
-                      <span className="email-row-subject">
-                        {msg.subject}{" "}
-                        <span className="email-row-snippet">— {msg.snippet}</span>
+                      <span
+                        className="email-avatar"
+                        style={{ background: getAvatarTone(msg.fromName || msg.fromEmail) }}
+                        aria-hidden="true"
+                      >
+                        {getInitials(msg.fromName || msg.fromEmail)}
                       </span>
-                      <div className="email-row-actions">
-                        {msg.hasAttachments && <Paperclip size={12} aria-hidden="true" />}
-                        <small>{formatTime(msg.dateMs)}</small>
+                      <div className="email-row-main">
+                        <div className="email-row-top">
+                          <span className="email-row-sender">
+                            {msg.isUnread && <i className="email-unread-dot" aria-hidden="true" />}
+                            {msg.fromName}
+                          </span>
+                          <div className="email-row-actions">
+                            {msg.hasAttachments && <Paperclip size={12} aria-hidden="true" />}
+                            <small>{formatTime(msg.dateMs)}</small>
+                          </div>
+                        </div>
+                        <div className="email-row-subject">{msg.subject}</div>
+                        <div className="email-row-snippet">{msg.snippet}</div>
                       </div>
                     </div>
                   );
@@ -477,7 +543,9 @@ export function EmailView({ timezone }: { timezone: string }) {
 
           <Panel tone="neutral" className="email-reader-panel">
             {!activeMsg ? (
-              <p className="field-hint">Select any email from the list to read, reply, or triage.</p>
+              <p className="field-hint">
+                Select any email from the list to read, reply, or triage.
+              </p>
             ) : (
               <>
                 <div className="email-reader-head">
@@ -530,8 +598,8 @@ export function EmailView({ timezone }: { timezone: string }) {
                   <iframe
                     title={activeMsg.subject}
                     className="email-reader-iframe"
-                    sandbox=""
-                    srcDoc={activeMsg.htmlBody}
+                    sandbox="allow-popups allow-popups-to-escape-sandbox"
+                    srcDoc={wrapEmailHtml(activeMsg.htmlBody)}
                   />
                 ) : (
                   <div className="email-reader-plain">
@@ -556,7 +624,9 @@ export function EmailView({ timezone }: { timezone: string }) {
                     onClick={() => {
                       setReplyMode("forward");
                       setReplyTo("");
-                      setReplyText(`\n\n--- Forwarded message ---\n${activeMsg.textBody || activeMsg.snippet}`);
+                      setReplyText(
+                        `\n\n--- Forwarded message ---\n${activeMsg.textBody || activeMsg.snippet}`,
+                      );
                       setReplyOpen(true);
                     }}
                   >
@@ -580,7 +650,9 @@ export function EmailView({ timezone }: { timezone: string }) {
                       </Field>
                     )}
                     <Field
-                      label={replyMode === "reply" ? `Replying to ${activeMsg.fromEmail}` : "Message"}
+                      label={
+                        replyMode === "reply" ? `Replying to ${activeMsg.fromEmail}` : "Message"
+                      }
                       htmlFor="reply-body"
                     >
                       <textarea

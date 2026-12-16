@@ -1,0 +1,92 @@
+.mobile-bottom-bar {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .mobile-bottom-bar {
+    position: fixed;
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    z-index: 45;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 4px 6px;
+    border-radius: 22px;
+    background: var(--menu-bg);
+    box-shadow: var(--shadow-overlay);
+    border: 1px solid var(--border);
+  }
+
+  .mobile-bottom-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 48px;
+    padding: 4px 4px;
+    border-radius: 16px;
+    color: var(--muted);
+    text-decoration: none;
+    transition:
+      background var(--motion-state) var(--ease),
+      color var(--motion-state) var(--ease),
+      transform var(--motion-feedback) ease-out;
+  }
+
+  .mobile-bottom-tab.is-home {
+    position: relative;
+    transform: translateY(-6px);
+  }
+
+  .mobile-bottom-tab.is-home .mobile-bottom-tab__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  .mobile-bottom-tab.is-home.is-active .mobile-bottom-tab__icon {
+    background: var(--lime);
+    border-color: transparent;
+    color: var(--accent-ink);
+  }
+
+  .mobile-bottom-tab:active {
+    transform: scale(0.96);
+  }
+
+  .mobile-bottom-tab__icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 24px;
+    border-radius: 12px;
+    transition: background var(--motion-state) var(--ease);
+  }
+
+  .mobile-bottom-tab__label {
+    font-size: 0.6875rem;
+    font-weight: 560;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .mobile-bottom-tab.is-active {
+    color: var(--ink);
+  }
+
+  .mobile-bottom-tab.is-active .mobile-bottom-tab__icon {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .mobile-bottom-tab.is-active .mobile-bottom-tab__label {
+    font-weight: 700;
+  }
+}

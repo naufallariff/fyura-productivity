@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ReportDetails } from "./report-details";
-import "./report-bars.css";
+import "@/styles/ui/report-bars.css";
 
 export function ReportBars({
   rows,

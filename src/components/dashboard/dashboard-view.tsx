@@ -12,6 +12,7 @@ import { Plus, RefreshCw } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
 import { Button, IconButton } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
+import { BentoOverview } from "./bento-overview";
 import { getTimeSummary } from "@/client/daily-tracker";
 import {
   createDashboardWidget,
@@ -41,7 +42,7 @@ import {
 import { buildWidgetReport } from "@/shared/dashboard/report-data";
 import { WidgetCard } from "./widget-card";
 import { WidgetDrawer } from "./widget-drawer";
-import "./dashboard.css";
+import "@/styles/modules/dashboard.css";
 
 type Placement = Pick<DashboardWidget, "gridX" | "gridY" | "width" | "height">;
 type Drag = {
@@ -95,6 +96,7 @@ export function DashboardView({
   const isStarter = widgets.length === 0;
   const visible = isStarter ? STARTER : widgets;
   const today = data?.overview.today ?? localDate(new Date(), timezone);
+  const [mode, setMode] = useState<"overview" | "custom">("overview");
   const [drawer, setDrawer] = useState<{ widget?: DashboardWidget } | null>(null);
   const [preview, setPreview] = useState<{ key: WidgetKey; days?: number }>();
   const [busy, setBusy] = useState(false);
@@ -335,21 +337,37 @@ export function DashboardView({
   const error = canvasError || (dashboard.isError ? "Could not load dashboard." : "");
   return (
     <div className="dashboard-workspace">
-      <PageHeading
-        eyebrow="Workspace"
-        title="Dashboard"
-        description="Build a canvas with your workspace reports."
-      />
       <div className="dashboard-canvas-toolbar">
         <div>
-          <h2>{isStarter ? "Default dashboard" : "Your canvas"}</h2>
-          <p>
-            {isStarter
-              ? "Save all reports to edit, move, or resize them."
-              : "Drag a handle to move. Use the edges to resize or open a widget's position controls."}
-          </p>
+          <PageHeading
+            eyebrow="Workspace"
+            title="Dashboard"
+            description={
+              isStarter
+                ? "Default reports preview. Save to edit or arrange."
+                : "Compact visual overview."
+            }
+          />
         </div>
         <div className="dashboard-hero-actions">
+          <div className="bento-v2-segmented" role="tablist" aria-label="Dashboard mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "overview"}
+              onClick={() => setMode("overview")}
+            >
+              Overview
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "custom"}
+              onClick={() => setMode("custom")}
+            >
+              Custom grid
+            </button>
+          </div>
           <IconButton
             label="Refresh dashboard"
             onClick={() => {
@@ -366,7 +384,7 @@ export function DashboardView({
           >
             <RefreshCw size={17} />
           </IconButton>
-          {!!missingStarter.length && (
+          {mode === "custom" && !!missingStarter.length && (
             <Button variant="secondary" disabled={!data || busy} onClick={() => void addStarter()}>
               {isStarter
                 ? "Use default dashboard"
@@ -389,6 +407,13 @@ export function DashboardView({
             {dashboard.isLoading ? "Loading your canvas…" : "Dashboard unavailable."}
           </p>
         </Panel>
+      ) : mode === "overview" ? (
+        <BentoOverview
+          overview={data.overview}
+          time={summaries[7]}
+          categories={data.categories}
+          source={source}
+        />
       ) : (
         <section
           className="dashboard-grid"

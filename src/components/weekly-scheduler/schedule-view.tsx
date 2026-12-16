@@ -5,13 +5,13 @@ import { Plus } from "lucide-react";
 import { requestJson } from "@/client/http";
 import { getWeeklyBootstrap, type WeeklyBootstrapPayload } from "@/client/weekly-scheduler";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
-import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Button } from "@/components/ui/button";
 import { Dialog, type DialogOrigin } from "@/components/ui/dialog";
 import { PocketNote } from "./pocket-note";
 import { DayAgenda } from "./day-agenda";
 import { Panel } from "@/components/ui/panel";
+import { useDailyBrowserState } from "@/client/use-daily-browser-state";
+import { shiftDate } from "@/shared/daily-tracker/model";
 import {
   WEEKDAYS,
   overlappingEntryIds,
@@ -23,15 +23,18 @@ import { EntryEditor } from "./entry-editor";
 const EMPTY_ENTRIES: ScheduleEntry[] = [];
 
 export function ScheduleView({
+  userId,
   timezone,
   referenceEntries,
   initialData,
 }: {
+  userId?: string;
   timezone: string;
   referenceEntries?: ScheduleEntry[];
   initialData?: WeeklyBootstrapPayload;
 }) {
   const preview = referenceEntries !== undefined;
+  const browser = useDailyBrowserState(userId ?? "weekly-preview", timezone);
   const queryClient = useQueryClient();
   const [previewEntries, setPreviewEntries] = useState<ScheduleEntry[]>(referenceEntries ?? []);
   const weeklyQuery = useQuery({
@@ -47,6 +50,25 @@ export function ScheduleView({
   );
   const categories = preview ? [] : (weeklyQuery.data?.categories ?? []);
   const overlaps = useMemo(() => overlappingEntryIds(entries), [entries]);
+  const weekDateForDay = (weekdayNum: number) =>
+    browser.state ? shiftDate(browser.state.week, weekdayNum - 1) : "";
+  const checkedIdsForDay = (weekdayNum: number) => {
+    const dayDate = weekDateForDay(weekdayNum);
+    if (!dayDate || !browser.state) return new Set<string>();
+    const set = new Set<string>();
+    for (const entry of entries) {
+      if (entry.weekday === weekdayNum && browser.state.checks[`${dayDate}:${entry.id}`]) {
+        set.add(entry.id);
+      }
+    }
+    return set;
+  };
+  const weeklyCheckedTotal = browser.state
+    ? entries.filter((entry) => {
+        const dayDate = weekDateForDay(entry.weekday);
+        return dayDate ? Boolean(browser.state?.checks[`${dayDate}:${entry.id}`]) : false;
+      }).length
+    : 0;
   const loading = !preview && weeklyQuery.isLoading && !weeklyQuery.data;
   const loadError =
     !preview && weeklyQuery.isError
@@ -83,31 +105,38 @@ export function ScheduleView({
       "weekly-scheduler",
       "bootstrap",
     ]);
-    queryClient.setQueryData<WeeklyBootstrapPayload>(["weekly-scheduler", "bootstrap"], (current) =>
-      current
-        ? {
-            ...current,
-            entries: id
-              ? current.entries.map((item) => (item.id === id ? optimistic : item))
-              : [...current.entries, optimistic],
-          }
-        : current,
+    queryClient.setQueryData<WeeklyBootstrapPayload>(
+      ["weekly-scheduler", "bootstrap"],
+      (current) =>
+        current
+          ? {
+              ...current,
+              entries: id
+                ? current.entries.map((item) => (item.id === id ? optimistic : item))
+                : [...current.entries, optimistic],
+            }
+          : current,
     );
     setEditor(null);
     setBusy(true);
     setMessage("Saving schedule entry…");
     try {
-      const saved = await requestJson<ScheduleEntry>(`/api/v1/weekly-schedule${id ? `/${id}` : ""}`, {
-        method: id ? "PATCH" : "POST",
-        body: JSON.stringify(input),
-      });
-      queryClient.setQueryData<WeeklyBootstrapPayload>(["weekly-scheduler", "bootstrap"], (current) =>
-        current
-          ? {
-              ...current,
-              entries: current.entries.map((item) => (item.id === tempId ? saved : item)),
-            }
-          : current,
+      const saved = await requestJson<ScheduleEntry>(
+        `/api/v1/weekly-schedule${id ? `/${id}` : ""}`,
+        {
+          method: id ? "PATCH" : "POST",
+          body: JSON.stringify(input),
+        },
+      );
+      queryClient.setQueryData<WeeklyBootstrapPayload>(
+        ["weekly-scheduler", "bootstrap"],
+        (current) =>
+          current
+            ? {
+                ...current,
+                entries: current.entries.map((item) => (item.id === tempId ? saved : item)),
+              }
+            : current,
       );
       void queryClient.invalidateQueries({ queryKey: ["daily-tracker"] });
       setMessage("Schedule updated.");
@@ -137,10 +166,12 @@ export function ScheduleView({
       "weekly-scheduler",
       "bootstrap",
     ]);
-    queryClient.setQueryData<WeeklyBootstrapPayload>(["weekly-scheduler", "bootstrap"], (current) =>
-      current
-        ? { ...current, entries: current.entries.filter((item) => item.id !== targetId) }
-        : current,
+    queryClient.setQueryData<WeeklyBootstrapPayload>(
+      ["weekly-scheduler", "bootstrap"],
+      (current) =>
+        current
+          ? { ...current, entries: current.entries.filter((item) => item.id !== targetId) }
+          : current,
     );
     setDeleting(null);
     setBusy(true);
@@ -165,29 +196,10 @@ export function ScheduleView({
       aria-label={preview ? "Weekly schedule reference preview" : "Weekly scheduler"}
     >
       <PageHeading
-        eyebrow={preview ? "REFERENCE PREVIEW" : "YOUR WEEK, YOUR RHYTHM"}
+        eyebrow={preview ? "Reference preview" : "Productivity"}
         title="Weekly scheduler"
-        description="Make space for what matters. One week, a rhythm of your own."
+        description={`${entries.length} entries · ${new Set(entries.map((item) => item.weekday)).size}/7 days active`}
       />
-      <Panel tone="ink" className="weekly-intro">
-        <HeroOrbits variant="weekly" />
-        <div>
-          <span className="eyebrow">WEEKLY RHYTHM</span>
-          <h2>
-            Shape the week
-            <br />
-            before it shapes you.
-          </h2>
-          <p>Seven open notes for a steady baseline you can adjust anytime.</p>
-        </div>
-        <div className="weekly-intro-stats" aria-label="Weekly summary">
-          <span className="weekly-intro-pill">{entries.length} total entries</span>
-          <span className="weekly-intro-pill">
-            {new Set(entries.map((item) => item.weekday)).size}/7 days active
-          </span>
-        </div>
-      </Panel>
-      <ModuleAmbientBar caption="One week. Plenty of possibilities." timezone={timezone} />
       {preview && (
         <p className="field-hint">
           Reference preview · edits are temporary and never change your account.
@@ -206,10 +218,7 @@ export function ScheduleView({
             </button>
           ))}
         </div>
-        <Button
-          disabled={loading || !!loadError}
-          onClick={() => setEditor({ weekday: day || 1 })}
-        >
+        <Button disabled={loading || !!loadError} onClick={() => setEditor({ weekday: day || 1 })}>
           <Plus size={17} aria-hidden="true" />
           Add entry
         </Button>
@@ -231,36 +240,125 @@ export function ScheduleView({
         </Panel>
       ) : (
         !loading && (
-          <div className="weekly-clothesline" data-filtered={day !== 0}>
-            {["first", "second", "third", "fourth"].map((row) => (
-              <svg
-                key={row}
-                className={`weekly-cord weekly-cord--${row}`}
-                viewBox="0 0 1200 90"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path d="M-20 12 Q600 130 1220 12" />
-              </svg>
-            ))}
-            <div className="weekly-days">
-              {WEEKDAYS.map(
-                (label, index) =>
-                  (!day || day === index + 1) && (
+          <div className="desk-jemuran-board">
+            <div className="jemuran-row">
+              <div className="jemuran-rail" aria-hidden="true">
+                <div className="jemuran-eyelet" />
+                <div className="jemuran-twine" />
+                <div className="jemuran-eyelet" />
+              </div>
+              <div className="jemuran-grid">
+                {WEEKDAYS.slice(0, 4).map((label, index) => {
+                  const weekdayNum = index + 1;
+                  const dayDate = weekDateForDay(weekdayNum);
+                  return (
                     <PocketNote
                       key={label}
-                      weekday={index + 1}
+                      weekday={weekdayNum}
                       entries={entries}
                       categories={categories}
                       overlaps={overlaps}
+                      checkedIds={checkedIdsForDay(weekdayNum)}
+                      dimmed={day !== 0 && day !== weekdayNum}
+                      onQuickAdd={(weekday) => setEditor({ weekday })}
+                      onToggleEntry={
+                        !preview && dayDate
+                          ? (entryId) => browser.toggle(dayDate, entryId)
+                          : undefined
+                      }
                       onOpen={(weekday, bounds) => {
                         setFocusedDay(weekday);
                         setOrigin(bounds);
                         setDayOpen(true);
                       }}
                     />
-                  ),
-              )}
+                  );
+                })}
+              </div>
+            </div>
+            <div className="jemuran-row">
+              <div className="jemuran-rail" aria-hidden="true">
+                <div className="jemuran-eyelet" />
+                <div className="jemuran-twine" />
+                <div className="jemuran-eyelet" />
+              </div>
+              <div className="jemuran-grid">
+                {WEEKDAYS.slice(4).map((label, offset) => {
+                  const index = offset + 4;
+                  const weekdayNum = index + 1;
+                  const dayDate = weekDateForDay(weekdayNum);
+                  return (
+                    <PocketNote
+                      key={label}
+                      weekday={weekdayNum}
+                      entries={entries}
+                      categories={categories}
+                      overlaps={overlaps}
+                      checkedIds={checkedIdsForDay(weekdayNum)}
+                      dimmed={day !== 0 && day !== weekdayNum}
+                      onQuickAdd={(weekday) => setEditor({ weekday })}
+                      onToggleEntry={
+                        !preview && dayDate
+                          ? (entryId) => browser.toggle(dayDate, entryId)
+                          : undefined
+                      }
+                      onOpen={(weekday, bounds) => {
+                        setFocusedDay(weekday);
+                        setOrigin(bounds);
+                        setDayOpen(true);
+                      }}
+                    />
+                  );
+                })}
+                <article
+                  className="weekly-note hanging-note-wrapper weekly-rhythm-wrapper"
+                  aria-label="Weekly rhythm summary"
+                >
+                  <div className="clothespin-clip" aria-hidden="true">
+                    <span className="clothespin-top-prong" />
+                    <span className="clothespin-spring" />
+                    <span className="clothespin-jaw" />
+                  </div>
+                  <div className="desk-note-card weekly-rhythm-card">
+                    <span className="desk-tape" aria-hidden="true" />
+                    <div className="weekly-rhythm-head">
+                      <strong>Weekly Rhythm</strong>
+                      <span className="weekly-rhythm-badge">WEEKLY</span>
+                    </div>
+                    <dl className="weekly-rhythm-stats">
+                      <div>
+                        <dt>Active blocks</dt>
+                        <dd>{entries.length}</dd>
+                      </div>
+                      <div>
+                        <dt>Active days</dt>
+                        <dd>{new Set(entries.map((item) => item.weekday)).size}/7</dd>
+                      </div>
+                      <div>
+                        <dt>Checked this week</dt>
+                        <dd>
+                          {weeklyCheckedTotal}/{entries.length}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Overlap alerts</dt>
+                        <dd>{overlaps.size}</dd>
+                      </div>
+                    </dl>
+                    <div className="weekly-note-footer-bar">
+                      <span className="weekly-rhythm-hint">Recurring plan</span>
+                      <button
+                        type="button"
+                        className="weekly-note-add"
+                        onClick={() => setEditor({ weekday: day || 1 })}
+                      >
+                        <Plus size={12} aria-hidden="true" />
+                        Add
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              </div>
             </div>
           </div>
         )
@@ -286,7 +384,7 @@ export function ScheduleView({
             overlaps={overlaps}
             onEdit={(entry) => setEditor({ entry, weekday: entry.weekday })}
             onRemove={(entry) => {
-                        setDeleting(entry);
+              setDeleting(entry);
             }}
           />
         </div>

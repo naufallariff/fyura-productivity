@@ -243,15 +243,30 @@ export function WidgetDrawer({
                 max={366}
                 value={days}
                 required
-                list="widget-day-presets"
                 onChange={(event) => setDays(event.target.valueAsNumber || 1)}
                 disabled={busy}
               />
-              <datalist id="widget-day-presets">
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
                 {DAY_PRESETS.map((item) => (
-                  <option key={item.days} value={item.days} />
+                  <button
+                    key={item.days}
+                    type="button"
+                    onClick={() => setDays(item.days)}
+                    style={{
+                      padding: "4px 10px",
+                      borderRadius: 999,
+                      border: "1px solid var(--rim)",
+                      background: days === item.days ? "var(--lime)" : "var(--field-bg)",
+                      color: days === item.days ? "var(--accent-ink)" : "var(--muted)",
+                      fontSize: "0.72rem",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {item.label}
+                  </button>
                 ))}
-              </datalist>
+              </div>
             </Field>
           )}
           {meta.supportsMonths && (

@@ -628,7 +628,7 @@ kbd {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--grid-gap);
-  align-items: start;
+  align-items: stretch;
 }
 .foundation-span-3 {
   grid-column: span 3;

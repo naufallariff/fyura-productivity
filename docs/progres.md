@@ -1,6 +1,24 @@
 # Fyura — Progres, Evaluasi & Rencana Lanjutan
 
-**Checkpoint:** 14 Desember 2026, auth agen lokal (branch `fix/ui-taste-and-charts`, HEAD `ceae89e`, belum commit/deploy).
+**Checkpoint:** 16 Desember 2026 (`feat/ui-visual-mobile-overhaul`). Overhaul UI visual, kontrol kustom bebas bawaan browser, ergonomi mobile satu jari, dan dukungan PWA penuh.
+
+## UI Visual, Mobile & PWA Overhaul (16 Desember 2026)
+
+- **Dashboard & Produktivitas:** Dashboard Bento terstruktur, Daily Tracker dengan timeline 15 menit & mobile scroll handling, Weekly Scheduler grid 7 kolom + sticky pocket notes, Project Tracker Kanban pola Trello (drag-and-drop halus + inbox & quick-add), dan Job Tracker 2-arah Google Sheets.
+- **Personal Finance Unified Hub (`/finance`):** Dikonsolidasikan menjadi satu halaman terpadu (rute lama `/finance/*` tetap redirect). Filter bar horizontal di bawah header utama, kartu Wallets visual-first dengan bar likuiditas & gridline, grafik Top Inflows vs Outflows 2 kolom, pencarian Receivables/Payables multi-field, Growth Simulator dengan input angka bebas tersinkronisasi slider, serta tabel transaksi virtual.
+- **Notes (`/notes`):** Papan sticky notes taktil dengan pilihan warna per catatan (`localStorage`), Knowledge Graph interaktif, dan Notion-style right-side peek drawer yang bisa di-resize (`sessionStorage`, reset saat browser ditutup) pada desktop serta layar penuh di mobile. Mode default `Preview` (Visual Rich-Text Editor dengan auto-convert `#`, `-`, `- [ ]`, `/`, `[[`, dan toolbar) serta toggle ringkas `Eye / MD`, plus statistik kata, karakter, dan estimasi waktu baca.
+- **Private Room (`/private-room`):** 4 kartu KPI visual (Radial Arc Brain Clarity, 7-Bead Streak Ribbon, 10×10 Waffle Dot-Matrix, Rolling Sparkline), `Brain3D` dengan progres warna obsidian-ke-aqua berbasis `clarityPercent` & `regionHealth`, 4-Axis Radar Chart, form input cepat, chart Lollipop/Trend (`7d`/`14d`/`30d`), Heatmap/Emotion Polar Rose, dan riwayat visual 5 kolom.
+- **Google Workspace (`/email` & `/calendar`):** Switcher **Email | Calendar** terpadu. Perbaikan root cause gambar email Gmail (`cid:` inline attachment resolution di `gmail-service.ts`, scoped CSP `img-src` & `style-src` untuk `/email` di `src/proxy.ts`, `<meta name="referrer" content="no-referrer">`, dekode entitas HTML snippet), serta optimistic `markRead` tanpa refetch ulang daftar email. Calendar dilengkapi panel _Today's Focus_.
+- **Kontrol Kustom, Mobile 5-Tab & PWA:** Menghapus seluruh scrollbar bawaan browser secara global (`base.css`), mengganti seluruh checkbox dengan desain kustom (`controls.css`), mengganti seluruh `type="date"`, `type="time"`, `type="datetime-local"`, dan `<datalist>` dengan kontrol kustom, memperbarui bottom bar mobile menjadi 5 modul dengan **Home** terbesar di tengah, serta menambahkan PWA lengkap (`manifest.ts`, `public/sw.js`, `PwaController`, ikon PNG, dan panel _Install & App Updates_ di Settings).
+- **Bukti verifikasi akhir:** `node node_modules/vitest/vitest.mjs run` → **56 file, 209 tes PASS**; `tsc --noEmit` → **0 error**; `eslint` → **0 error**; PostCSS seluruh CSS yang diubah → **OK**.
+
+## Job Sheets write diagnostics & validasi grid (16 Desember 2026)
+
+- Diagnosa error live `Sheets write was not confirmed` pada `POST /values:batchUpdateByDataFilter`: verifikasi dokumentasi resmi Google Sheets API memastikan scope `https://www.googleapis.com/auth/spreadsheets` (sudah dipakai `jobSheets`) mencukupi untuk operasi tulis — scope `drive` tidak diperlukan.
+- **PR #17** (`5415f02`, merged `5257141`): [sheets-transport.ts](file:///C:/dev/apps/personal/fyura-productivity/src/server/modules/job-tracker/sheets-transport.ts) menampilkan kode HTTP dan allowlist enum `error.status` Google (mis. `HTTP 400 INVALID_ARGUMENT` / `HTTP 403 PERMISSION_DENIED`) tanpa membocorkan isi body response. Hasil live mengonfirmasi status `HTTP 400 INVALID_ARGUMENT` (bukan 401/403).
+- **PR #18** (`9d65ff9`, merged `448362d`): menambah validasi `gridProperties.columnCount` di `metadata()` (minimal: `Job Applications` 19, `Job Master Data` 3, `Job History` 8), menambah `majorDimension: "ROWS"` eksplisit pada `values:batchUpdateByDataFilter`, memetakan frasa 400 Google yang aman ke hint singkat (`grid limit exceeded`, `protected cell or range`, `data validation rejected`, `invalid request field`, `invalid range`, `values exceed matched range`), dan mencatat hanya metadata ter-redaksi di `console.error`.
+- **Bukti tes PR #18**: `node node_modules/vitest/vitest.mjs run tests/job-sheets-transport.test.ts tests/job-sheets-service.test.ts tests/job-sheets.test.ts tests/job-sheets-ui.test.tsx` → **4 file, 24 tes PASS**; `tsc --noEmit` PASS; `eslint` (2 file diubah) PASS; `lint-staged` PASS (dijalankan langsung karena `pnpm` tidak tersedia di `PATH` hook Husky).
+- **Catatan lokal**: skill `impeccable` (`pbakaus/impeccable` `4.13.16`, commit `637e3adaa1adc72a38bbb80c82e1f200f239ceec`, Apache-2.0) dipasang melalui alur staging/review/promote `shared-skills-workflow.md` ke `C:/dev/ai/skills/impeccable` (78 skill terdaftar saat `reconcile`).
 
 ## Bounded response reader: review follow-up (14 Desember 2026)
 

@@ -19,7 +19,8 @@ const GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me";
 
 function hasGmailScope(scopes: string[]): boolean {
   return scopes.some(
-    (s) => s.includes("gmail.modify") || s.includes("gmail.readonly") || s.includes("mail.google.com"),
+    (s) =>
+      s.includes("gmail.modify") || s.includes("gmail.readonly") || s.includes("mail.google.com"),
   );
 }
 
@@ -119,7 +120,39 @@ export async function getGmailMessageDetail(
     throw new DomainError("NOT_FOUND", "Email message could not be loaded.");
   }
   const raw = (await res.json()) as RawGmailMessage;
-  return decodeGmailMessage(raw);
+  const decoded = decodeGmailMessage(raw);
+
+  // Resolve cid: inline images from Gmail attachment parts so <img> tags render in the reader
+  const pendingInline = (decoded.inlineImages ?? []).filter(
+    (img) => !img.dataUri && img.attachmentId && decoded.htmlBody.includes(`cid:${img.cid}`),
+  );
+  if (pendingInline.length > 0) {
+    let resolvedHtml = decoded.htmlBody;
+    await Promise.all(
+      pendingInline.slice(0, 12).map(async (img) => {
+        try {
+          const attRes = await fetch(
+            `${GMAIL_API}/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(img.attachmentId)}`,
+            { headers: { Authorization: `Bearer ${accessToken}` } },
+          );
+          if (!attRes.ok) return;
+          const attJson = (await attRes.json()) as { data?: string };
+          if (!attJson.data) return;
+          const b64 = attJson.data.replace(/-/g, "+").replace(/_/g, "/");
+          const pad = b64.length % 4;
+          const padded = pad === 0 ? b64 : b64 + "=".repeat(4 - pad);
+          resolvedHtml = resolvedHtml
+            .split(`cid:${img.cid}`)
+            .join(`data:${img.mimeType};base64,${padded}`);
+        } catch {
+          // Ignore individual inline image fetch errors
+        }
+      }),
+    );
+    return { ...decoded, htmlBody: resolvedHtml };
+  }
+
+  return decoded;
 }
 
 const mutateSchema = z
@@ -168,7 +201,10 @@ export async function mutateGmailMessages(userId: string, body: unknown) {
   });
 
   if (!res.ok) {
-    throw new DomainError("SERVICE_UNAVAILABLE", "Gmail update failed. Reconnect if write scope is missing.");
+    throw new DomainError(
+      "SERVICE_UNAVAILABLE",
+      "Gmail update failed. Reconnect if write scope is missing.",
+    );
   }
   return { updated: ids.length };
 }
@@ -187,7 +223,10 @@ const sendSchema = z
 export async function sendGmailMessage(userId: string, body: unknown) {
   const parsed = sendSchema.safeParse(body);
   if (!parsed.success) {
-    throw new DomainError("VALIDATION_FAILED", "Valid recipient, subject, and message body are required.");
+    throw new DomainError(
+      "VALIDATION_FAILED",
+      "Valid recipient, subject, and message body are required.",
+    );
   }
 
   const accessToken = await getValidGoogleAccessToken(userId);
