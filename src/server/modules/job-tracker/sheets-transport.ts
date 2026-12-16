@@ -17,15 +17,37 @@ export function createJobSheetsTransport(token: string, fetcher: typeof fetch = 
     });
     if (!response.ok) {
       let statusLabel = `HTTP ${response.status}`;
+      let hint = "";
+      let googleStatus: string | undefined;
+      let rawMessage: string | undefined;
       try {
-        const errorBody = (await response.json()) as { error?: { status?: unknown } };
+        const errorBody = (await response.json()) as {
+          error?: { status?: unknown; message?: unknown };
+        };
         const code = errorBody?.error?.status;
         if (typeof code === "string" && /^[A-Z_]{3,40}$/.test(code)) {
+          googleStatus = code;
           statusLabel = `HTTP ${response.status} ${code}`;
+        }
+        if (typeof errorBody?.error?.message === "string") {
+          rawMessage = errorBody.error.message.slice(0, 300);
+          if (/exceeds grid limits/i.test(rawMessage)) hint = " · grid limit exceeded";
+          else if (/protected/i.test(rawMessage)) hint = " · protected cell or range";
+          else if (/data validation/i.test(rawMessage)) hint = " · data validation rejected";
+          else if (/invalid value at/i.test(rawMessage)) hint = " · invalid request field";
+          else if (/unable to parse range/i.test(rawMessage)) hint = " · invalid range";
+          else if (/range.*exceed/i.test(rawMessage)) hint = " · values exceed matched range";
         }
       } catch {
         // Ignore non-JSON or empty error bodies
       }
+      console.error("[job-sheets] Google API error", {
+        path,
+        write,
+        status: response.status,
+        googleStatus,
+        hint: hint || undefined,
+      });
       throw new DomainError(
         response.status === 401 || response.status === 403
           ? "UNAUTHORIZED"
@@ -33,8 +55,8 @@ export function createJobSheetsTransport(token: string, fetcher: typeof fetch = 
             ? "RATE_LIMITED"
             : "SERVICE_UNAVAILABLE",
         write
-          ? `Sheets write was not confirmed (${statusLabel}). Reconcile with Sync again before retrying any changes.`
-          : `Could not read Job Sheets (${statusLabel}). Check Google access and try syncing later.`,
+          ? `Sheets write was not confirmed (${statusLabel}${hint}). Reconcile with Sync again before retrying any changes.`
+          : `Could not read Job Sheets (${statusLabel}${hint}). Check Google access and try syncing later.`,
       );
     }
     return response.json();
@@ -42,12 +64,17 @@ export function createJobSheetsTransport(token: string, fetcher: typeof fetch = 
   return {
     async metadata(): Promise<number[]> {
       const result = (await request(
-        "?fields=sheets.properties(sheetId,title,gridProperties.rowCount)",
+        "?fields=sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))",
       )) as {
         sheets?: {
-          properties?: { sheetId?: number; title?: string; gridProperties?: { rowCount?: number } };
+          properties?: {
+            sheetId?: number;
+            title?: string;
+            gridProperties?: { rowCount?: number; columnCount?: number };
+          };
         }[];
       };
+      const minCols = [19, 3, 8];
       gridRows = SHEET_TABS.map((title, index) => {
         const tab = result.sheets?.find(
           (s) => s.properties?.sheetId === JOB_SHEET_IDS[index],
@@ -62,6 +89,12 @@ export function createJobSheetsTransport(token: string, fetcher: typeof fetch = 
           throw new DomainError(
             "VALIDATION_FAILED",
             `${title} supports a grid of at most 5000 data rows plus its header. Reduce empty rows or split the data before syncing.`,
+          );
+        const cols = tab.gridProperties?.columnCount;
+        if (typeof cols === "number" && cols < minCols[index]!)
+          throw new DomainError(
+            "VALIDATION_FAILED",
+            `${title} needs at least ${minCols[index]} columns to sync. Add columns before syncing.`,
           );
         return rows;
       });
@@ -131,6 +164,7 @@ export function createJobSheetsTransport(token: string, fetcher: typeof fetch = 
               endColumnIndex: end,
             },
           },
+          majorDimension: "ROWS",
           values: [rowValues(record)],
         };
       });
