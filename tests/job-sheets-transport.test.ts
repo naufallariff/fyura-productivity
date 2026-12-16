@@ -58,6 +58,7 @@ describe("Job Sheets transport", () => {
               endColumnIndex: 3,
             },
           },
+          majorDimension: "ROWS",
           values: [["Applied", "open", 1]],
         },
       ],
@@ -140,5 +141,40 @@ describe("Job Sheets transport", () => {
         [1000, 1000, 1000],
       ),
     ).rejects.toThrow(/HTTP 403 PERMISSION_DENIED/);
+    const badRange = createJobSheetsTransport("synthetic", async () =>
+      Response.json(
+        { error: { status: "INVALID_ARGUMENT", message: "Range exceeds grid limits secret-id" } },
+        { status: 400 },
+      ),
+    );
+    await expect(
+      badRange.write(
+        [
+          {
+            kind: "statuses",
+            id: "Applied",
+            values: { name: "Applied", outcome: "open", position: 1 },
+            row: 2,
+          },
+        ],
+        [],
+        [1, 1, 1],
+        [1000, 1000, 1000],
+      ),
+    ).rejects.toThrow(/HTTP 400 INVALID_ARGUMENT · grid limit exceeded/);
+  });
+  it("rejects tabs with too few columns for sync writes", async () => {
+    const api = createJobSheetsTransport("synthetic", async () =>
+      Response.json({
+        sheets: SHEET_TABS.map((title, index) => ({
+          properties: {
+            title,
+            sheetId: JOB_SHEET_IDS[index],
+            gridProperties: { rowCount: 100, columnCount: index === 0 ? 18 : 10 },
+          },
+        })),
+      }),
+    );
+    await expect(api.metadata()).rejects.toThrow(/at least 19 columns/);
   });
 });
