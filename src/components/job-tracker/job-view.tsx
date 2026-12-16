@@ -135,7 +135,6 @@ export function JobView({
           Add application
         </Button>
       </div>
-      <JobSheetsConnection onSynced={reload} />
       <div className="job-metrics">
         {[
           ["Applications", metrics.total, "Unarchived records"],
@@ -295,6 +294,7 @@ export function JobView({
         )}
         {!loading && !error && !followUps.length && <p>No follow-ups scheduled.</p>}
       </Panel>
+      <JobSheetsConnection onSynced={reload} />
       <Dialog
         open={!!modal}
         onClose={close}

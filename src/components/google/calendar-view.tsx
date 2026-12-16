@@ -281,7 +281,7 @@ export function CalendarView({ timezone }: { timezone: string }) {
             placeholder="Filter events…"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            style={{ width: 175 }}
+            style={{ width: 160, maxWidth: "100%" }}
           />
           <div className="calendar-view-tabs" role="tablist" aria-label="Calendar view">
             {(["day", "week", "month", "schedule"] as const).map((mode) => (

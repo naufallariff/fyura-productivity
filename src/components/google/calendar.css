@@ -48,21 +48,25 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
+  position: relative;
+  z-index: 2;
 }
 
 .calendar-nav-group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .calendar-month-title {
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  margin: 0 6px;
+  margin: 0 var(--space-2);
+  white-space: nowrap;
 }
 
 .calendar-view-tabs {

@@ -486,6 +486,7 @@ export function NotesView({ timezone }: { timezone: string }) {
           setWikiQuery(null);
         }}
         title={activeNote?.title || "Edit note"}
+        className="notes-editor-dialog"
       >
         {activeNote && (
           <div className="notes-modal-editor">

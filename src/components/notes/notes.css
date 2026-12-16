@@ -118,7 +118,9 @@
   background: var(--surface-soft);
   text-align: left;
   color: var(--ink);
-  transition: background var(--motion-feedback), transform var(--motion-feedback);
+  transition:
+    background var(--motion-feedback),
+    transform var(--motion-feedback);
 }
 
 .notes-card:hover {
@@ -264,7 +266,9 @@
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  transition: transform var(--motion-feedback), box-shadow var(--motion-feedback);
+  transition:
+    transform var(--motion-feedback),
+    box-shadow var(--motion-feedback);
 }
 
 .notes-sticky-card:hover {
@@ -288,10 +292,33 @@
   flex: 1;
 }
 
+.notes-editor-dialog {
+  width: min(860px, calc(100vw - 32px));
+  max-width: min(860px, calc(100vw - 32px));
+  overflow-x: hidden;
+}
+
 .notes-modal-editor {
   display: grid;
   gap: 12px;
-  min-width: min(76vw, 680px);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.notes-modal-editor .notes-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.notes-modal-editor textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .notes-mode-switch {
