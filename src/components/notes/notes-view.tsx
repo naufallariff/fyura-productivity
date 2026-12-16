@@ -11,7 +11,6 @@ import {
   PenLine,
   Pin,
   Plus,
-  StickyNote,
   Trash2,
 } from "lucide-react";
 import { buildNotesGraph, extractWikiLinks } from "@/shared/notes/markdown";
@@ -23,7 +22,6 @@ import {
   type SlashCommandItem,
 } from "./notes-markdown";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
@@ -38,11 +36,7 @@ import {
   updateNoteClient,
   type NotesBootstrapPayload,
 } from "@/client/notes";
-import {
-  filterAndSortNotes,
-  summarizeNotesByCategory,
-  type NoteItem,
-} from "@/shared/notes/model";
+import { filterAndSortNotes, summarizeNotesByCategory, type NoteItem } from "@/shared/notes/model";
 import "./notes.css";
 
 const CATEGORY_COLORS = ["#06d6c6", "#b7f34d", "#7c5cff", "#ec4899", "#f59e0b", "#38bdf8"];
@@ -93,10 +87,7 @@ export function NotesView({ timezone }: { timezone: string }) {
     [allNotes, categories],
   );
 
-  const notesGraph = useMemo(
-    () => buildNotesGraph(allNotes, categories),
-    [allNotes, categories],
-  );
+  const notesGraph = useMemo(() => buildNotesGraph(allNotes, categories), [allNotes, categories]);
 
   const activeNote: NoteItem | null =
     visibleNotes.find((n) => n.id === activeId) ?? visibleNotes[0] ?? null;
@@ -218,9 +209,7 @@ export function NotesView({ timezone }: { timezone: string }) {
     })
       .then((saved) => {
         queryClient.setQueryData<NotesBootstrapPayload>(["notes", "bootstrap"], (curr) =>
-          curr
-            ? { ...curr, notes: curr.notes.map((n) => (n.id === tempId ? saved : n)) }
-            : curr,
+          curr ? { ...curr, notes: curr.notes.map((n) => (n.id === tempId ? saved : n)) } : curr,
         );
         setActiveId((curr) => (curr === tempId ? saved.id : curr));
       })
@@ -253,11 +242,7 @@ export function NotesView({ timezone }: { timezone: string }) {
                     ...n,
                     ...patch,
                     archivedAt:
-                      patch.archived === undefined
-                        ? n.archivedAt
-                        : patch.archived
-                          ? nowIso
-                          : null,
+                      patch.archived === undefined ? n.archivedAt : patch.archived ? nowIso : null,
                     updatedAt: nowIso,
                   }
                 : n,
@@ -334,30 +319,10 @@ export function NotesView({ timezone }: { timezone: string }) {
   return (
     <div className="notes-workspace">
       <PageHeading
-        eyebrow="Knowledge & capture"
+        eyebrow="Personal"
         title="Notes"
-        description="Unified general notes with custom categories for study notes, ideas, and personal reflection."
+        description="Quick capture with custom categories and wiki-links."
       />
-
-      <Panel tone="ink" className="notes-intro">
-        <HeroOrbits variant="project" />
-        <div>
-          <span className="eyebrow">GENERAL NOTES</span>
-          <h2>
-            Capture everything once.
-            <br />
-            Filter by your own categories.
-          </h2>
-          <p>
-            Create custom categories like Study Notes, Daily Notes, Ideas, or Reflections, pin key
-            pages, and search across all your writing in milliseconds.
-          </p>
-        </div>
-        <span className="notes-intro-icon" aria-hidden="true">
-          <StickyNote size={32} />
-        </span>
-      </Panel>
-
       <ModuleAmbientBar caption="Instant capture · Custom categories." timezone={timezone} />
 
       <div className="notes-hero-actions">
@@ -487,9 +452,7 @@ export function NotesView({ timezone }: { timezone: string }) {
                       <strong>{note.title || "Untitled note"}</strong>
                       {note.pinned && <Pin size={14} aria-hidden="true" />}
                     </div>
-                    <p className="notes-sticky-snippet">
-                      {note.content || "Empty sticky note…"}
-                    </p>
+                    <p className="notes-sticky-snippet">{note.content || "Empty sticky note…"}</p>
                     <div className="notes-card-meta">
                       <span>
                         {cat ? (
@@ -535,9 +498,7 @@ export function NotesView({ timezone }: { timezone: string }) {
                     { value: "", label: "Uncategorized" },
                     ...categories.map((c) => ({ value: c.id, label: c.name })),
                   ]}
-                  onValueChange={(val) =>
-                    commitPatch(activeNote.id, { categoryId: val || null })
-                  }
+                  onValueChange={(val) => commitPatch(activeNote.id, { categoryId: val || null })}
                 />
               </div>
 
@@ -573,11 +534,7 @@ export function NotesView({ timezone }: { timezone: string }) {
                     setEditorOpen(false);
                   }}
                 >
-                  {activeNote.archivedAt ? (
-                    <ArchiveRestore size={16} />
-                  ) : (
-                    <Archive size={16} />
-                  )}
+                  {activeNote.archivedAt ? <ArchiveRestore size={16} /> : <Archive size={16} />}
                 </IconButton>
                 <IconButton
                   label="Delete note"
@@ -621,11 +578,7 @@ export function NotesView({ timezone }: { timezone: string }) {
                       const slashMatch = before.match(/(?:^|\s)\/([a-z0-9]*)$/i);
                       setWikiQuery(wikiMatch ? (wikiMatch[1] ?? "") : null);
                       setSlashQuery(!wikiMatch && slashMatch ? (slashMatch[1] ?? "") : null);
-                      scheduleTextSave(
-                        activeNote.id,
-                        draftTitle ?? activeNote.title,
-                        nextContent,
-                      );
+                      scheduleTextSave(activeNote.id, draftTitle ?? activeNote.title, nextContent);
                     }}
                     onKeyDown={(e) => {
                       if (e.key === "Escape") {

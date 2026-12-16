@@ -6,7 +6,6 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, KeyRound, Lock, ShieldCheck, Pencil, Trash2 } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Button } from "@/components/ui/button";
@@ -241,19 +240,7 @@ export function PrivateRoomView({ timezone }: { timezone: string }) {
     }
   }
 
-  const heroBanner = (
-    <Panel tone="ink" className="private-intro">
-      <HeroOrbits variant="daily" />
-      <div>
-        <span className="eyebrow">PRIVATE SANCTUARY</span>
-        <h2>Your private journal</h2>
-        <p>Review your habits, urges and triggers in a passcode-locked journal.</p>
-      </div>
-      <span className="private-intro-icon" aria-hidden="true">
-        <ShieldCheck size={34} />
-      </span>
-    </Panel>
-  );
+  const heroBanner = null;
 
   if (statusQuery.isLoading) {
     return (

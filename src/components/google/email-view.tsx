@@ -19,7 +19,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
@@ -213,31 +212,14 @@ export function EmailView({ timezone }: { timezone: string }) {
   return (
     <div className="email-workspace">
       <PageHeading
-        eyebrow="Google Workspace · Gmail"
+        eyebrow="Google Workspace"
         title="Email"
-        description="Split-pane Gmail inbox with category tabs, search filters, batch triage, and instant compose/reply."
+        description="Compact split-pane Gmail inbox."
       />
-
-      <Panel tone="ink" className="email-intro">
-        <HeroOrbits variant="daily" />
-        <div>
-          <span className="eyebrow">GMAIL WORKSPACE</span>
-          <h2>
-            Clear your inbox.
-            <br />
-            Keep focus on what matters.
-          </h2>
-          <p>
-            Search messages, filter by category or unread status, triage in batches, and reply
-            without leaving your Fyura workspace.
-          </p>
-        </div>
-        <span className="email-intro-icon" aria-hidden="true">
-          <Mail size={32} />
-        </span>
-      </Panel>
-
-      <ModuleAmbientBar caption="Live Gmail API sync · Send & Modify enabled." timezone={timezone} />
+      <ModuleAmbientBar
+        caption="Live Gmail API sync · Send & Modify enabled."
+        timezone={timezone}
+      />
 
       <div className="email-hero-actions">
         <form
@@ -304,8 +286,8 @@ export function EmailView({ timezone }: { timezone: string }) {
           <h2>Connect Gmail permissions</h2>
           <p className="field-hint">
             Enable <strong>Gmail API</strong> and <strong>Google Calendar API</strong> in Google
-            Cloud Console, then click <strong>Authorize Gmail &amp; Calendar</strong> above to
-            grant read, organize, and send permissions.
+            Cloud Console, then click <strong>Authorize Gmail &amp; Calendar</strong> above to grant
+            read, organize, and send permissions.
           </p>
         </Panel>
       ) : (
@@ -452,8 +434,7 @@ export function EmailView({ timezone }: { timezone: string }) {
                       </button>
                       <span className="email-row-sender">{msg.fromName}</span>
                       <span className="email-row-subject">
-                        {msg.subject}{" "}
-                        <span className="email-row-snippet">— {msg.snippet}</span>
+                        {msg.subject} <span className="email-row-snippet">— {msg.snippet}</span>
                       </span>
                       <div className="email-row-actions">
                         {msg.hasAttachments && <Paperclip size={12} aria-hidden="true" />}
@@ -477,7 +458,9 @@ export function EmailView({ timezone }: { timezone: string }) {
 
           <Panel tone="neutral" className="email-reader-panel">
             {!activeMsg ? (
-              <p className="field-hint">Select any email from the list to read, reply, or triage.</p>
+              <p className="field-hint">
+                Select any email from the list to read, reply, or triage.
+              </p>
             ) : (
               <>
                 <div className="email-reader-head">
@@ -556,7 +539,9 @@ export function EmailView({ timezone }: { timezone: string }) {
                     onClick={() => {
                       setReplyMode("forward");
                       setReplyTo("");
-                      setReplyText(`\n\n--- Forwarded message ---\n${activeMsg.textBody || activeMsg.snippet}`);
+                      setReplyText(
+                        `\n\n--- Forwarded message ---\n${activeMsg.textBody || activeMsg.snippet}`,
+                      );
                       setReplyOpen(true);
                     }}
                   >
@@ -580,7 +565,9 @@ export function EmailView({ timezone }: { timezone: string }) {
                       </Field>
                     )}
                     <Field
-                      label={replyMode === "reply" ? `Replying to ${activeMsg.fromEmail}` : "Message"}
+                      label={
+                        replyMode === "reply" ? `Replying to ${activeMsg.fromEmail}` : "Message"
+                      }
                       htmlFor="reply-body"
                     >
                       <textarea

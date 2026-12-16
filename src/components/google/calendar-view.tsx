@@ -3,7 +3,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
   Link2,
@@ -15,7 +14,6 @@ import {
   Video,
 } from "lucide-react";
 import { PageHeading } from "@/components/foundation/page-heading";
-import { HeroOrbits } from "@/components/foundation/hero-orbits";
 import { ModuleAmbientBar } from "@/components/foundation/module-ambient-bar";
 import { Panel } from "@/components/ui/panel";
 import { Button, IconButton } from "@/components/ui/button";
@@ -257,30 +255,10 @@ export function CalendarView({ timezone }: { timezone: string }) {
   return (
     <div className="calendar-workspace">
       <PageHeading
-        eyebrow="Google Workspace · Calendar"
+        eyebrow="Google Workspace"
         title="Calendar"
-        description="Full interactive Google Calendar grid with multi-calendar visibility, Meet links, and direct event creation."
+        description="Live two-way Google Calendar grid."
       />
-
-      <Panel tone="ink" className="calendar-intro">
-        <HeroOrbits variant="weekly" />
-        <div>
-          <span className="eyebrow">GOOGLE CALENDAR</span>
-          <h2>
-            Plan in real time.
-            <br />
-            Sync directly with Google.
-          </h2>
-          <p>
-            Create, reschedule, and inspect events, guests, locations, and Google Meet rooms across
-            all your Google calendars.
-          </p>
-        </div>
-        <span className="calendar-intro-icon" aria-hidden="true">
-          <CalendarIcon size={32} />
-        </span>
-      </Panel>
-
       <ModuleAmbientBar caption="Live two-way Google Calendar sync." timezone={timezone} />
 
       <div className="calendar-hero-actions">
